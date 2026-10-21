@@ -8,9 +8,13 @@ import os
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 PROJECT_DIR = os.path.dirname(BASE_DIR)
 
-# 默认路径（中期产出）
-_DEFAULT_DATA_DIR = os.path.join(PROJECT_DIR, "数据分析")
-_DEFAULT_CLEANED_DIR = os.path.join(PROJECT_DIR, "预处理")
+# 默认基线数据随工作副本保存，避免依赖原始项目的上级目录结构
+BASELINE_DATA_DIR = os.path.join(BASE_DIR, "baseline_data")
+_DEFAULT_DATA_DIR = BASELINE_DATA_DIR
+_DEFAULT_CLEANED_DIR = BASELINE_DATA_DIR
+
+# 上传新 CSV 后使用的动态数据目录
+DYNAMIC_DATA_DIR = os.path.join(BASE_DIR, "dynamic_data")
 
 # 当前活跃路径（可被 set_dynamic_data_dir 切换）
 SALES_MODEL_PATH = os.path.join(_DEFAULT_DATA_DIR, "sales_predictor.pkl")
@@ -20,7 +24,6 @@ CUSTOMER_SEGMENTS_PATH = os.path.join(_DEFAULT_DATA_DIR, "customer_segments.csv"
 CLEANED_DATA_PATH = os.path.join(_DEFAULT_CLEANED_DIR, "预处理结果.csv")
 
 # ── 动态数据目录 ──────────────────────────────────
-DYNAMIC_DATA_DIR = os.path.join(BASE_DIR, "dynamic_data")
 _using_dynamic = False
 
 

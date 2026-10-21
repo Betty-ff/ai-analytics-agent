@@ -9,6 +9,8 @@ __pycache__/
 temp_upload_v3.jpg
 
 # Local model and processed-data artifacts
+baseline_data/*
+!baseline_data/.gitkeep
 dynamic_data/*
 !dynamic_data/.gitkeep
 
