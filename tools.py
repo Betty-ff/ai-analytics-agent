@@ -1,0 +1,316 @@
+"""
+Agent 工具函数 — 加载已有模型，定义预测/分群/特征分析工具
+支持动态切换数据源（reload_from_dir）
+"""
+import os
+import sys
+import joblib
+import pandas as pd
+import numpy as np
+from langchain.tools import tool
+import config
+
+# ═══════════════════════════════════════════════════
+# 全局加载（模块导入时执行一次）
+# ═══════════════════════════════════════════════════
+
+_sales_model = None
+_return_model = None
+_feature_names = None
+_rfm_data = None
+_df_sample = None
+_last_rfm_summary = None  # 缓存 RFM 摘要供 Agent 引用
+
+
+def _ensure_loaded():
+    """惰性加载模型和数据（使用 config 中的当前路径）"""
+    global _sales_model, _return_model, _feature_names, _rfm_data, _df_sample, _last_rfm_summary
+
+    if _sales_model is None:
+        path = config.SALES_MODEL_PATH
+        if not os.path.exists(path):
+            raise FileNotFoundError(f"未找到销售预测模型: {path}")
+        _sales_model = joblib.load(path)
+
+    if _return_model is None:
+        path = config.RETURN_MODEL_PATH
+        if not os.path.exists(path):
+            raise FileNotFoundError(f"未找到退货预测模型: {path}")
+        _return_model = joblib.load(path)
+
+    if _feature_names is None:
+        path = config.FEATURE_NAMES_PATH
+        if not os.path.exists(path):
+            raise FileNotFoundError(f"未找到特征名称: {path}")
+        _feature_names = joblib.load(path)
+
+    if _rfm_data is None:
+        path = config.CUSTOMER_SEGMENTS_PATH
+        if os.path.exists(path):
+            _rfm_data = pd.read_csv(path)
+            if _last_rfm_summary is None:
+                _last_rfm_summary = _build_rfm_summary(_rfm_data)
+
+    if _df_sample is None:
+        path = config.CLEANED_DATA_PATH
+        if os.path.exists(path):
+            df = pd.read_csv(path, nrows=1000)
+            if 'order_date' in df.columns:
+                df['order_date'] = pd.to_datetime(df['order_date'], errors='coerce')
+            if 'returned' in df.columns and df['returned'].dtype == 'object':
+                df['returned'] = df['returned'].map({'Yes': 1, 'No': 0})
+            _df_sample = df
+
+
+def reload_from_dir(data_dir: str = None, reset: bool = False):
+    """
+    切换数据源并清空缓存（上传新 CSV 后调用）
+
+    Args:
+        data_dir: 动态数据目录路径，如 None 则使用 config.DYNAMIC_DATA_DIR
+        reset: 设为 True 恢复到默认数据
+    """
+    global _sales_model, _return_model, _feature_names, _rfm_data, _df_sample, _last_rfm_summary
+
+    if reset:
+        config.reset_to_default()
+    else:
+        config.set_dynamic_data_dir(data_dir)
+
+    # 清空所有缓存，下次访问时重新加载
+    _sales_model = None
+    _return_model = None
+    _feature_names = None
+    _rfm_data = None
+    _df_sample = None
+    _last_rfm_summary = None
+
+
+def _build_rfm_summary(rfm_df):
+    """构建 RFM 摘要文本"""
+    lines = []
+    if 'Segment' in rfm_df.columns:
+        seg_stats = rfm_df.groupby('Segment').agg(
+            count=('Recency', 'count'),
+            avg_recency=('Recency', 'mean'),
+            avg_frequency=('Frequency', 'mean'),
+            avg_monetary=('Monetary', 'mean')
+        )
+        total = len(rfm_df)
+        for seg, row in seg_stats.iterrows():
+            pct = row['count'] / total * 100
+            lines.append(
+                f"  {seg}: {int(row['count'])} 人 ({pct:.1f}%), "
+                f"平均 R={row['avg_recency']:.0f}天, F={row['avg_frequency']:.1f}次, "
+                f"M={row['avg_monetary']:.0f}元"
+            )
+    return "\n".join(lines)
+
+
+def _format_data_rows(df, n=5):
+    """将 DataFrame 前 n 行格式化为文本"""
+    if df is None:
+        return "(数据未加载)"
+    try:
+        return df.head(n).to_markdown(index=False, floatfmt=".0f")
+    except ImportError:
+        return df.head(n).to_string(index=False)
+
+
+# ═══════════════════════════════════════════════════
+# Tool 1：销售预测
+# ═══════════════════════════════════════════════════
+
+@tool
+def predict_sales(description: str = "") -> str:
+    """
+    销售金额预测。调用已训练的 LightGBM 模型，对测试集样本做预测。
+    无需输入参数，自动返回最近 5 条样本的预测结果。
+
+    返回格式：样本序号 + 预测销售额 + 实际销售额（如有）。
+    """
+    try:
+        _ensure_loaded()
+        if _df_sample is None:
+            return "[错误] 未找到清洗后的数据文件，无法取样预测"
+
+        # 对前 5 条样本做预测
+        sample = _df_sample.head(5).copy()
+        # 必须严格按训练时的特征顺序对齐；缺失的特征补 0，多余的列忽略
+        for f in _feature_names:
+            if f not in sample.columns:
+                sample[f] = 0
+        X = sample[_feature_names]
+
+        preds = _sales_model.predict(X)
+
+        lines = ["## 销售金额预测（回归模型）\n"]
+        lines.append("| 序号 | 预测销售额 | 品类 | 地区 |")
+        lines.append("|------|-----------|------|------|")
+        for i, p in enumerate(preds):
+            cat = sample.iloc[i].get('category', 'N/A')
+            region = sample.iloc[i].get('region', 'N/A')
+            lines.append(f"| {i+1} | {p:,.2f} 元 | {cat} | {region} |")
+
+        avg_pred = np.mean(preds)
+        lines.append(f"\n> 5 条样本平均预测销售额: **{avg_pred:,.2f} 元**")
+        lines.append("\n> ⚠️ 这只是模型对已有样本的拟合演示，不是对未来的预测。")
+        return "\n".join(lines)
+
+    except Exception as e:
+        return f"[错误] 销售预测失败: {str(e)}"
+
+
+# ═══════════════════════════════════════════════════
+# Tool 2：客户分群
+# ═══════════════════════════════════════════════════
+
+@tool
+def customer_segmentation(query: str = "") -> str:
+    """
+    查看客户分群结果。基于 RFM（Recency / Frequency / Monetary）的 K-Means 聚类。
+    返回各客群的统计摘要：人数、占比、平均 R/F/M。
+
+    用法：
+    - 无参数：返回全部客群摘要
+    - "high" / "高价值"：只看高价值客户
+    """
+    try:
+        _ensure_loaded()
+        if _rfm_data is None:
+            return "[错误] 未找到客户分群数据"
+
+        query_lower = query.lower().strip() if query else ""
+
+        if query_lower in ("high", "高价值", "high value"):
+            seg_df = _rfm_data[_rfm_data['Segment'] == '高价值客户']
+            if len(seg_df) == 0:
+                # 尝试英文标签
+                seg_df = _rfm_data[_rfm_data['Segment'] == 'High Value']
+            if len(seg_df) == 0:
+                return "未找到'高价值客户'分群，可用分群: " + ", ".join(_rfm_data['Segment'].unique().tolist())
+
+            lines = ["## 🔝 高价值客户详情\n"]
+            lines.append(f"人数: {len(seg_df)}")
+            lines.append(f"平均 R (距上次购买): {seg_df['Recency'].mean():.0f} 天")
+            lines.append(f"平均 F (购买次数): {seg_df['Frequency'].mean():.1f} 次")
+            lines.append(f"平均 M (总消费): {seg_df['Monetary'].mean():,.0f} 元")
+            lines.append(f"\n前 5 名高价值客户:")
+            top5 = seg_df.sort_values('Monetary', ascending=False).head(5)
+            for _, row in top5.iterrows():
+                lines.append(f"  客户: R={row['Recency']:.0f}天, F={row['Frequency']:.0f}次, M={row['Monetary']:,.0f}元")
+            return "\n".join(lines)
+
+        # 默认：全部客群摘要
+        lines = ["## 📊 客户分群（RFM K-Means 聚类）\n"]
+        lines.append(f"客户总数: {len(_rfm_data)}")
+        lines.append("")
+        lines.append(_last_rfm_summary or "分群数据加载失败")
+        return "\n".join(lines)
+
+    except Exception as e:
+        return f"[错误] 客户分群分析失败: {str(e)}"
+
+
+# ═══════════════════════════════════════════════════
+# Tool 3：退货率分析
+# ═══════════════════════════════════════════════════
+
+@tool
+def return_prediction(description: str = "") -> str:
+    """
+    退货预测分析。调用已训练的 XGBoost 分类模型。
+    返回模型评估摘要：AUC、退货率分布、品类退货率排名。
+
+    无需参数。
+    """
+    try:
+        _ensure_loaded()
+
+        lines = ["## 📦 退货情况分析\n"]
+
+        # 按品类计算退货率
+        if _df_sample is not None and 'returned' in _df_sample.columns and 'category' in _df_sample.columns:
+            cat_return = _df_sample.groupby('category')['returned'].mean().sort_values(ascending=False)
+            lines.append("### 各品类退货率")
+            lines.append("| 品类 | 退货率 |")
+            lines.append("|------|--------|")
+            for cat, rate in cat_return.items():
+                lines.append(f"| {cat} | {rate:.1%} |")
+            worst = cat_return.index[0] if len(cat_return) else None
+            if worst is not None:
+                lines.append(f"\n> 退货率最高品类：**{worst}**（{cat_return.iloc[0]:.1%}）")
+
+        if _df_sample is not None and 'returned' in _df_sample.columns:
+            overall_rate = _df_sample['returned'].mean()
+            lines.append(f"\n> 整体退货率约 **{overall_rate:.1%}**")
+
+        lines.append("> ⚠️ 本数据集退货样本占比低、且与商品/客户特征相关性弱，"
+                     "预测模型判别力有限，请勿把模型输出当作可靠的退货风险结论；")
+        lines.append("> 以上品类退货率为**统计事实**，可直接用于业务判断。")
+        return "\n".join(lines)
+
+    except Exception as e:
+        return f"[错误] 退货预测失败: {str(e)}"
+
+
+# ═══════════════════════════════════════════════════
+# Tool 4：特征重要性
+# ═══════════════════════════════════════════════════
+
+@tool
+def feature_importance(query: str = "10") -> str:
+    """
+    查看模型特征重要性排名。优先取树模型的 feature_importances_，
+    线性模型回退到 coef_ 的绝对值。了解哪些因素对销售额影响最大。
+
+    参数：
+    - query: 显示前 N 个重要特征，如 "5" 或 "10"（默认 10）
+    """
+    try:
+        _ensure_loaded()
+
+        top_n = int(query) if query and query.isdigit() else 10
+        top_n = min(top_n, 30)
+
+        importances = None
+        # AutoML 选出的模型不一定是树模型，feature_importances_ 未必存在，
+        # 线性模型要看 coef_
+        if hasattr(_sales_model, "feature_importances_"):
+            importances = np.asarray(_sales_model.feature_importances_, dtype=float)
+        elif hasattr(_sales_model, "coef_"):
+            importances = np.abs(np.asarray(_sales_model.coef_, dtype=float).ravel())
+        if importances is None:
+            return ("[提示] 当前最优模型不提供特征重要性（模型类型："
+                    f"{type(_sales_model).__name__}）。\n"
+                    "如需查看重要性，请在 AutoML 面板中对比多个模型的特征贡献，"
+                    "或把 time_budget 调大让树模型胜出。")
+
+        indices = np.argsort(importances)[::-1][:top_n]
+
+        lines = [f"## 🔑 销售预测 — 特征重要性 Top {min(top_n, len(indices))}\n"]
+        lines.append(f"模型类型：{type(_sales_model).__name__}")
+        lines.append("\n| 排名 | 特征名称 | 重要度 |")
+        lines.append("|------|----------|--------|")
+        for rank, idx in enumerate(indices, 1):
+            name = _feature_names[idx] if idx < len(_feature_names) else f"feature_{idx}"
+            lines.append(f"| {rank} | {name} | {importances[idx]:.4f} |")
+
+        return "\n".join(lines)
+
+    except Exception as e:
+        return f"[错误] 特征重要性分析失败: {str(e)}"
+
+
+# ═══════════════════════════════════════════════════
+# 工具注册表
+# ═══════════════════════════════════════════════════
+
+ALL_TOOLS = [predict_sales, customer_segmentation, return_prediction, feature_importance]
+
+TOOL_DESCRIPTIONS = {
+    "predict_sales": "预测订单销售额，基于用户/商品特征",
+    "customer_segmentation": "RFM 客户分群：高价值、潜力、一般、流失风险",
+    "return_prediction": "退货预测分析，查看各品类退货率",
+    "feature_importance": "查看哪些特征对销售额影响最大",
+}

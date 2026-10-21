@@ -1,0 +1,79 @@
+"""
+AI 智能模块 — 全局配置
+支持动态切换数据源（上传新 CSV 后热更新所有路径）
+"""
+import os
+
+# ── 路径 ──────────────────────────────────────────
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+PROJECT_DIR = os.path.dirname(BASE_DIR)
+
+# 默认路径（中期产出）
+_DEFAULT_DATA_DIR = os.path.join(PROJECT_DIR, "数据分析")
+_DEFAULT_CLEANED_DIR = os.path.join(PROJECT_DIR, "预处理")
+
+# 当前活跃路径（可被 set_dynamic_data_dir 切换）
+SALES_MODEL_PATH = os.path.join(_DEFAULT_DATA_DIR, "sales_predictor.pkl")
+RETURN_MODEL_PATH = os.path.join(_DEFAULT_DATA_DIR, "return_predictor.pkl")
+FEATURE_NAMES_PATH = os.path.join(_DEFAULT_DATA_DIR, "feature_names.pkl")
+CUSTOMER_SEGMENTS_PATH = os.path.join(_DEFAULT_DATA_DIR, "customer_segments.csv")
+CLEANED_DATA_PATH = os.path.join(_DEFAULT_CLEANED_DIR, "预处理结果.csv")
+
+# ── 动态数据目录 ──────────────────────────────────
+DYNAMIC_DATA_DIR = os.path.join(BASE_DIR, "dynamic_data")
+_using_dynamic = False
+
+
+def set_dynamic_data_dir(data_dir: str = None):
+    """
+    将所有路径切换到动态数据目录（上传新 CSV 后调用）
+
+    Args:
+        data_dir: 动态数据目录，默认为 ./dynamic_data/
+    """
+    global SALES_MODEL_PATH, RETURN_MODEL_PATH, FEATURE_NAMES_PATH
+    global CUSTOMER_SEGMENTS_PATH, CLEANED_DATA_PATH
+    global DYNAMIC_DATA_DIR, _using_dynamic
+
+    if data_dir:
+        DYNAMIC_DATA_DIR = data_dir
+
+    SALES_MODEL_PATH = os.path.join(DYNAMIC_DATA_DIR, "sales_predictor.pkl")
+    RETURN_MODEL_PATH = os.path.join(DYNAMIC_DATA_DIR, "return_predictor.pkl")
+    FEATURE_NAMES_PATH = os.path.join(DYNAMIC_DATA_DIR, "feature_names.pkl")
+    CUSTOMER_SEGMENTS_PATH = os.path.join(DYNAMIC_DATA_DIR, "customer_segments.csv")
+    CLEANED_DATA_PATH = os.path.join(DYNAMIC_DATA_DIR, "预处理结果.csv")
+    _using_dynamic = True
+
+
+def reset_to_default():
+    """恢复到默认数据路径"""
+    global SALES_MODEL_PATH, RETURN_MODEL_PATH, FEATURE_NAMES_PATH
+    global CUSTOMER_SEGMENTS_PATH, CLEANED_DATA_PATH
+    global _using_dynamic
+
+    SALES_MODEL_PATH = os.path.join(_DEFAULT_DATA_DIR, "sales_predictor.pkl")
+    RETURN_MODEL_PATH = os.path.join(_DEFAULT_DATA_DIR, "return_predictor.pkl")
+    FEATURE_NAMES_PATH = os.path.join(_DEFAULT_DATA_DIR, "feature_names.pkl")
+    CUSTOMER_SEGMENTS_PATH = os.path.join(_DEFAULT_DATA_DIR, "customer_segments.csv")
+    CLEANED_DATA_PATH = os.path.join(_DEFAULT_CLEANED_DIR, "预处理结果.csv")
+    _using_dynamic = False
+
+
+def is_using_dynamic() -> bool:
+    """是否正在使用动态数据"""
+    return _using_dynamic
+
+
+# ── Ollama ────────────────────────────────────────
+OLLAMA_BASE_URL = "http://localhost:11434"
+LLM_MODEL = "qwen2.5:7b"          # 主 Agent 模型（4.7GB，RTX 4060 8GB 最佳选择）
+VLM_MODEL = "llava:7b"             # 多模态视觉模型（qwen2.5-vl 在 Ollama 上不可用，改用 llava）
+
+# ── Agent ─────────────────────────────────────────
+AGENT_TEMPERATURE = 0.1           # 低温度保证稳定输出
+AGENT_MAX_ITERATIONS = 5          # 最多推理轮数
+
+# ── AutoML ────────────────────────────────────────
+AUTOML_TIME_BUDGET = 60           # 自动训练时间预算（秒）
+AUTOML_TASK = "classification"    # 分类 or regression
