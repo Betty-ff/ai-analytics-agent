@@ -39,6 +39,29 @@ knowledge/schema_card.md
 
 当前只提供结构化知识，尚未接入 Agent 查询流程。
 
+## SQL 安全护栏
+
+只读 SQLite 执行模块：
+
+```text
+sql_rag/sql_guard.py
+```
+
+当前能力：
+
+- 使用 SQLite `mode=ro` 只读连接。
+- 设置 `PRAGMA query_only = ON`。
+- 使用 SQLite Authorizer 拒绝写操作和危险数据库操作。
+- 只允许单条 `SELECT` 或只读 `WITH`。
+- 限制返回行数。
+- 设置执行超时。
+
+运行测试：
+
+```powershell
+python -m unittest discover -s tests -v
+```
+
 ## 版本控制
 
 - 大型测试数据、模型文件、日志和缓存不进入 Git。
