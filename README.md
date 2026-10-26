@@ -55,6 +55,7 @@ sql_rag/sql_guard.py
 - 只允许单条 `SELECT` 或只读 `WITH`。
 - 限制返回行数。
 - 设置执行超时。
+- 通过 `sql_rag/query_tool.py` 的 `run_approved_sql()` 返回统一结构。
 
 运行测试：
 
