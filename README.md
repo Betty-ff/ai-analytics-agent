@@ -91,6 +91,16 @@ evaluation/baseline_results.json
 当前基线为 10 题通过 4 题。主要失败模式是模型错误判断 Schema 缺少字段，
 以及把“有效订单状态”误解成“表中只有这些状态”。
 
+紧凑 Schema 对照实验：
+
+```text
+knowledge/schema_card_compact.md
+evaluation/compact_schema_results.json
+```
+
+同一套 10 题使用紧凑 Schema 仅通过 2 题，低于完整 Schema 的 4 题。
+因此当前不采用紧凑版本作为默认 Text-to-SQL 上下文。
+
 ## 版本控制
 
 - 大型测试数据、模型文件、日志和缓存不进入 Git。
