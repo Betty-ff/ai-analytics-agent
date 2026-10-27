@@ -3,6 +3,30 @@
 from __future__ import annotations
 
 import json
+import re
+from dataclasses import dataclass
+
+from .sql_guard import SQLGuardError, validate_readonly_sql
+
+
+class TextToSQLParseError(ValueError):
+    """Raised when model output is not an acceptable SQL candidate."""
+
+
+@dataclass(frozen=True)
+class SQLCandidate:
+    """Structured result of parsing model output."""
+
+    status: str
+    sql: str | None = None
+    reason: str | None = None
+
+
+_UNANSWERABLE_RE = re.compile(r"^UNANSWERABLE\s*:\s*(.*)$", re.IGNORECASE | re.DOTALL)
+_FENCED_SQL_RE = re.compile(
+    r"^```(?:sql)?\s*\r?\n(.*?)\r?\n```\s*$",
+    re.IGNORECASE | re.DOTALL,
+)
 
 
 def build_text_to_sql_prompt(question: str, schema_card: str) -> str:
@@ -42,4 +66,31 @@ UNANSWERABLE: 简短原因
 
 {question_json}
 """
+
+
+def parse_sql_candidate(model_output: str) -> SQLCandidate:
+    """Parse one model response into SQL or an unanswerable result."""
+    if not isinstance(model_output, str) or not model_output.strip():
+        raise TextToSQLParseError("模型输出不能为空")
+
+    output = model_output.strip()
+    unanswerable_match = _UNANSWERABLE_RE.fullmatch(output)
+    if unanswerable_match:
+        reason = unanswerable_match.group(1).strip()
+        if not reason:
+            raise TextToSQLParseError("UNANSWERABLE 必须提供原因")
+        return SQLCandidate(status="unanswerable", reason=reason)
+
+    fenced_match = _FENCED_SQL_RE.fullmatch(output)
+    if fenced_match:
+        output = fenced_match.group(1).strip()
+    elif "```" in output:
+        raise TextToSQLParseError("SQL 代码围栏格式不完整或包含额外文本")
+
+    try:
+        sql = validate_readonly_sql(output)
+    except SQLGuardError as exc:
+        raise TextToSQLParseError(str(exc)) from exc
+
+    return SQLCandidate(status="sql", sql=sql)
 

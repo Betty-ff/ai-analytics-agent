@@ -57,6 +57,7 @@ sql_rag/sql_guard.py
 - 设置执行超时。
 - 通过 `sql_rag/query_tool.py` 的 `run_approved_sql()` 返回统一结构。
 - 通过 `sql_rag/text_to_sql.py` 构造受控 SQL 生成 Prompt。
+- 通过 `parse_sql_candidate()` 解析 SQL、Markdown 围栏和 `UNANSWERABLE` 输出。
 
 运行测试：
 
