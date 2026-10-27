@@ -13,6 +13,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from sql_rag.evaluation import run_evaluation
+from sql_rag.metric_router import run_metric_question_with_router
 from sql_rag.metrics import run_metric_question
 from sql_rag.ollama_model import create_ollama_model_callable
 from sql_rag.two_stage import run_text_to_sql_two_stage
@@ -48,6 +49,7 @@ def main() -> int:
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--two-stage", action="store_true")
     mode.add_argument("--metric-layer", action="store_true")
+    mode.add_argument("--metric-router", action="store_true")
     parser.add_argument(
         "--metrics",
         type=Path,
@@ -62,10 +64,19 @@ def main() -> int:
     schema_card = args.schema.read_text(encoding="utf-8")
     model = create_ollama_model_callable(temperature=0.0, num_predict=512)
     query_runner = None
-    if args.metric_layer:
+    if args.metric_layer or args.metric_router:
         metrics = json.loads(args.metrics.read_text(encoding="utf-8"))
 
         def query_runner(question, _schema_card, db_path, _model_callable):
+            if args.metric_router:
+                return run_metric_question_with_router(
+                    question,
+                    metrics,
+                    db_path,
+                    model,
+                    max_rows=args.max_rows,
+                    timeout_seconds=30.0,
+                )
             return run_metric_question(
                 question,
                 metrics,
@@ -100,7 +111,9 @@ def main() -> int:
         "run_at": datetime.now().astimezone().isoformat(timespec="seconds"),
         "model": "qwen2.5:7b",
         "mode": (
-            "metric_layer"
+            "metric_router"
+            if args.metric_router
+            else "metric_layer"
             if args.metric_layer
             else "two_stage"
             if args.two_stage

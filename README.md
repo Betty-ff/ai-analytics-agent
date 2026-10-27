@@ -151,6 +151,26 @@ evaluation/metric_layer_holdout_results.json
 
 受控 SQL 能稳定执行已登记指标，但当前关键词匹配无法泛化到未见表达。
 
+LLM 指标路由器：
+
+```text
+sql_rag/metric_router.py
+evaluation/metric_router_dev_results.json
+evaluation/metric_router_validation_results.json
+evaluation/metric_router_holdout_results.json
+```
+
+结果：
+
+```text
+开发集：10/10
+第一版验证集：5/5
+同义改写留出集：4/5
+```
+
+模型只负责选择 `metric_id`，SQL 仍由受控模板生成。唯一失败是“订单最多的渠道”
+被路由到完整渠道分布指标，说明需要独立的 Top-1 指标，而不是自由生成 SQL。
+
 ## 版本控制
 
 - 大型测试数据、模型文件、日志和缓存不进入 Git。
