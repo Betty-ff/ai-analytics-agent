@@ -1,0 +1,227 @@
+{
+  "run_at": "2026-10-27T16:30:06+08:00",
+  "model": "qwen2.5:7b",
+  "database": "E:\\dataManagement\\dataManagement\\02-实习任务\\任务01-SQL取数与电商指标体系\\ecommerce.db",
+  "schema_file": "E:\\dataManagement\\workspaces\\task02-ai-analytics-agent\\knowledge\\schema_card.md",
+  "total": 10,
+  "passed": 4,
+  "failed": 6,
+  "pass_rate": 0.4,
+  "results": [
+    {
+      "id": "q01_total_orders",
+      "question": "orders 表中一共有多少笔订单？请统计所有状态。",
+      "expected_rows": [
+        [
+          3000
+        ]
+      ],
+      "status": "unanswerable",
+      "passed": false,
+      "sql": null,
+      "rows": null,
+      "truncated": null,
+      "reason": "无法根据当前 Schema 可靠回答。当前 Schema 中 `orders` 表的 `status` 字段仅支持统计有效订单状态（`completed` 和 `paid`），而不支持统计所有状态的订单数量。",
+      "error": null
+    },
+    {
+      "id": "q02_valid_orders",
+      "question": "状态为 completed 或 paid 的订单一共有多少笔？",
+      "expected_rows": [
+        [
+          2623
+        ]
+      ],
+      "status": "ok",
+      "passed": true,
+      "sql": "SELECT COUNT(DISTINCT order_id) AS completed_paid_orders_count\nFROM orders\nWHERE status IN ('completed', 'paid');",
+      "rows": [
+        [
+          2623
+        ]
+      ],
+      "truncated": false,
+      "reason": null,
+      "error": null
+    },
+    {
+      "id": "q03_customers",
+      "question": "customers 表中一共有多少位客户？",
+      "expected_rows": [
+        [
+          2000
+        ]
+      ],
+      "status": "ok",
+      "passed": true,
+      "sql": "SELECT COUNT(DISTINCT customer_id) AS customer_count\nFROM customers;",
+      "rows": [
+        [
+          2000
+        ]
+      ],
+      "truncated": false,
+      "reason": null,
+      "error": null
+    },
+    {
+      "id": "q04_products",
+      "question": "products 表中一共有多少种商品？",
+      "expected_rows": [
+        [
+          120
+        ]
+      ],
+      "status": "ok",
+      "passed": true,
+      "sql": "SELECT COUNT(DISTINCT product_id) AS distinct_product_count\nFROM products;",
+      "rows": [
+        [
+          120
+        ]
+      ],
+      "truncated": false,
+      "reason": null,
+      "error": null
+    },
+    {
+      "id": "q05_returns",
+      "question": "returns 表中一共有多少条退货记录？",
+      "expected_rows": [
+        [
+          194
+        ]
+      ],
+      "status": "unanswerable",
+      "passed": false,
+      "sql": null,
+      "rows": null,
+      "truncated": null,
+      "reason": "当前 Schema 中缺少 `returns` 表的 `return_id` 字段唯一标识，无法准确统计退货记录数。建议增加 `returns.item_id` 字段以支持唯一标识商品明细。",
+      "error": null
+    },
+    {
+      "id": "q06_refund_total",
+      "question": "returns 表中所有退款金额合计是多少？",
+      "expected_rows": [
+        [
+          283413.48
+        ]
+      ],
+      "status": "unanswerable",
+      "passed": false,
+      "sql": null,
+      "rows": null,
+      "truncated": null,
+      "reason": "当前 Schema 中缺少 `returns` 表的 `refund_amount` 字段。",
+      "error": null
+    },
+    {
+      "id": "q07_units_sold",
+      "question": "状态为 completed 或 paid 的有效订单中，商品销售总件数是多少？",
+      "expected_rows": [
+        [
+          13182
+        ]
+      ],
+      "status": "unanswerable",
+      "passed": false,
+      "sql": null,
+      "rows": null,
+      "truncated": null,
+      "reason": "当前 Schema 中缺少连接订单级金额和商品明细所需的聚合字段。需要先聚合订单级数据到商品明细级别，才能计算商品销售总件数。",
+      "error": null
+    },
+    {
+      "id": "q08_gmv",
+      "question": "状态为 completed 或 paid 的有效订单 GMV 是多少？GMV 按明细数量乘成交单价减明细折扣计算。",
+      "expected_rows": [
+        [
+          9943389.71
+        ]
+      ],
+      "status": "unanswerable",
+      "passed": false,
+      "sql": null,
+      "rows": null,
+      "truncated": null,
+      "reason": "当前 Schema 中缺少订单级的成交单价和明细折扣金额，无法直接计算 GMV。",
+      "error": null
+    },
+    {
+      "id": "q09_status_counts",
+      "question": "按订单状态统计订单数，列出每个状态的订单数。",
+      "expected_rows": [
+        [
+          "cancelled",
+          233
+        ],
+        [
+          "completed",
+          2339
+        ],
+        [
+          "paid",
+          284
+        ],
+        [
+          "refunded",
+          144
+        ]
+      ],
+      "status": "unanswerable",
+      "passed": false,
+      "sql": null,
+      "rows": null,
+      "truncated": null,
+      "reason": "当前 Schema 中缺少订单状态的统计字段。需要使用 `orders.status` 字段来统计订单数，但该字段在当前 Schema 中并未明确提供统计功能。",
+      "error": null
+    },
+    {
+      "id": "q10_customer_channels",
+      "question": "按客户获客渠道统计客户数，列出每个渠道的客户数。",
+      "expected_rows": [
+        [
+          "ads",
+          609
+        ],
+        [
+          "organic",
+          687
+        ],
+        [
+          "referral",
+          210
+        ],
+        [
+          "social",
+          494
+        ]
+      ],
+      "status": "ok",
+      "passed": true,
+      "sql": "SELECT \n    channel, \n    COUNT(DISTINCT customer_id) AS customer_count\nFROM \n    customers\nGROUP BY \n    channel;",
+      "rows": [
+        [
+          "ads",
+          609
+        ],
+        [
+          "organic",
+          687
+        ],
+        [
+          "referral",
+          210
+        ],
+        [
+          "social",
+          494
+        ]
+      ],
+      "truncated": false,
+      "reason": null,
+      "error": null
+    }
+  ]
+}

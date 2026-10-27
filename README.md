@@ -68,6 +68,29 @@ sql_rag/sql_guard.py
 python -m unittest discover -s tests -v
 ```
 
+## Text-to-SQL 评测
+
+10 条问题的基线评测：
+
+```powershell
+python evaluation/run_eval.py
+```
+
+评测问题：
+
+```text
+evaluation/questions.json
+```
+
+最新结果：
+
+```text
+evaluation/baseline_results.json
+```
+
+当前基线为 10 题通过 4 题。主要失败模式是模型错误判断 Schema 缺少字段，
+以及把“有效订单状态”误解成“表中只有这些状态”。
+
 ## 版本控制
 
 - 大型测试数据、模型文件、日志和缓存不进入 Git。

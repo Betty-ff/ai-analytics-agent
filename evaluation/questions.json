@@ -1,0 +1,79 @@
+[
+  {
+    "id": "q01_total_orders",
+    "question": "orders 表中一共有多少笔订单？请统计所有状态。",
+    "expected_rows": [
+      [3000]
+    ]
+  },
+  {
+    "id": "q02_valid_orders",
+    "question": "状态为 completed 或 paid 的订单一共有多少笔？",
+    "expected_rows": [
+      [2623]
+    ]
+  },
+  {
+    "id": "q03_customers",
+    "question": "customers 表中一共有多少位客户？",
+    "expected_rows": [
+      [2000]
+    ]
+  },
+  {
+    "id": "q04_products",
+    "question": "products 表中一共有多少种商品？",
+    "expected_rows": [
+      [120]
+    ]
+  },
+  {
+    "id": "q05_returns",
+    "question": "returns 表中一共有多少条退货记录？",
+    "expected_rows": [
+      [194]
+    ]
+  },
+  {
+    "id": "q06_refund_total",
+    "question": "returns 表中所有退款金额合计是多少？",
+    "expected_rows": [
+      [283413.48]
+    ]
+  },
+  {
+    "id": "q07_units_sold",
+    "question": "状态为 completed 或 paid 的有效订单中，商品销售总件数是多少？",
+    "expected_rows": [
+      [13182]
+    ]
+  },
+  {
+    "id": "q08_gmv",
+    "question": "状态为 completed 或 paid 的有效订单 GMV 是多少？GMV 按明细数量乘成交单价减明细折扣计算。",
+    "expected_rows": [
+      [9943389.71]
+    ]
+  },
+  {
+    "id": "q09_status_counts",
+    "question": "按订单状态统计订单数，列出每个状态的订单数。",
+    "expected_rows": [
+      ["cancelled", 233],
+      ["completed", 2339],
+      ["paid", 284],
+      ["refunded", 144]
+    ]
+  },
+  {
+    "id": "q10_customer_channels",
+    "question": "按客户获客渠道统计客户数，列出每个渠道的客户数。",
+    "expected_rows": [
+      ["ads", 609],
+      ["organic", 687],
+      ["referral", 210],
+      ["social", 494]
+    ]
+  }
+]
+
