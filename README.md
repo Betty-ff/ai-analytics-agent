@@ -60,6 +60,7 @@ sql_rag/sql_guard.py
 - 通过 `parse_sql_candidate()` 解析 SQL、Markdown 围栏和 `UNANSWERABLE` 输出。
 - 通过 `sql_rag/orchestrator.py` 串联问题、Prompt、模型、解析和只读查询。
 - 通过 `sql_rag/ollama_model.py` 将本地 `qwen2.5:7b` 包装成可注入模型函数。
+- 通过 `sql_rag/agent_tool.py` 创建 LangChain `query_ecommerce_database` 工具。
 
 运行测试：
 
