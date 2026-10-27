@@ -84,6 +84,61 @@ class EvaluationTests(unittest.TestCase):
         self.assertEqual(result["results"][0]["status"], "unanswerable")
         self.assertFalse(result["results"][0]["passed"])
 
+    def test_uses_injected_query_runner(self):
+        cases = [
+            {
+                "id": "injected",
+                "question": "返回 1",
+                "expected_rows": [[1]],
+            }
+        ]
+        calls = []
+
+        def runner(question, schema_card, db_path, model_callable):
+            calls.append(question)
+            return {
+                "status": "ok",
+                "sql": "SELECT 1;",
+                "rows": [(1,)],
+                "truncated": False,
+            }
+
+        result = run_evaluation(
+            cases,
+            self.schema,
+            self.db_path,
+            lambda prompt: "unused",
+            query_runner=runner,
+        )
+
+        self.assertEqual(calls, ["返回 1"])
+        self.assertEqual(result["passed"], 1)
+
+    def test_preserves_selected_tables_from_query_runner(self):
+        cases = [
+            {
+                "id": "selected-tables",
+                "question": "订单数",
+                "expected_rows": [[1]],
+            }
+        ]
+
+        result = run_evaluation(
+            cases,
+            self.schema,
+            self.db_path,
+            lambda prompt: "unused",
+            query_runner=lambda *args: {
+                "status": "ok",
+                "sql": "SELECT 1;",
+                "rows": [(1,)],
+                "truncated": False,
+                "selected_tables": ["orders"],
+            },
+        )
+
+        self.assertEqual(result["results"][0]["selected_tables"], ["orders"])
+
 
 if __name__ == "__main__":
     unittest.main()

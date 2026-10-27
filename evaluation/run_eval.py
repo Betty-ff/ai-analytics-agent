@@ -14,6 +14,7 @@ if str(ROOT) not in sys.path:
 
 from sql_rag.evaluation import run_evaluation
 from sql_rag.ollama_model import create_ollama_model_callable
+from sql_rag.two_stage import run_text_to_sql_two_stage
 
 
 def main() -> int:
@@ -43,6 +44,7 @@ def main() -> int:
     )
     parser.add_argument("--limit", type=int, default=None)
     parser.add_argument("--max-rows", type=int, default=100)
+    parser.add_argument("--two-stage", action="store_true")
     args = parser.parse_args()
 
     cases = json.loads(args.questions.read_text(encoding="utf-8"))
@@ -51,6 +53,20 @@ def main() -> int:
 
     schema_card = args.schema.read_text(encoding="utf-8")
     model = create_ollama_model_callable(temperature=0.0, num_predict=512)
+    query_runner = None
+    if args.two_stage:
+        schema_context = json.loads(schema_card)
+
+        def query_runner(question, _schema_card, db_path, model_callable):
+            return run_text_to_sql_two_stage(
+                question,
+                schema_context,
+                db_path,
+                model_callable,
+                max_rows=args.max_rows,
+                timeout_seconds=30.0,
+            )
+
     result = run_evaluation(
         cases,
         schema_card,
@@ -58,11 +74,13 @@ def main() -> int:
         model,
         max_rows=args.max_rows,
         timeout_seconds=30.0,
+        query_runner=query_runner,
     )
 
     output = {
         "run_at": datetime.now().astimezone().isoformat(timespec="seconds"),
         "model": "qwen2.5:7b",
+        "mode": "two_stage" if args.two_stage else "single_stage",
         "database": str(args.db),
         "schema_file": str(args.schema),
         **result,

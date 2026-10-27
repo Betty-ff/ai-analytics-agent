@@ -120,6 +120,17 @@ evaluation/json_fewshot_results.json
 开发集提升明显，但验证集仍只有 60%，说明定向示例存在过拟合风险。
 当前 JSON Schema + Few-shot 仍作为最佳候选，而不是无条件采用。
 
+两阶段表选择实验：
+
+```text
+sql_rag/two_stage.py
+evaluation/two_stage_dev_results.json
+evaluation/two_stage_validation_results.json
+```
+
+结果仍为开发集 10/10、验证集 3/5，没有净提升，并且每题需要两次模型调用。
+因此两阶段模式保留为实验能力，不作为默认执行路径。
+
 ## 版本控制
 
 - 大型测试数据、模型文件、日志和缓存不进入 Git。

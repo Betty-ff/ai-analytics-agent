@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import math
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -18,6 +18,7 @@ def run_evaluation(
     *,
     max_rows: int = 100,
     timeout_seconds: float = 30.0,
+    query_runner: Callable[..., dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """Run all cases and compare returned rows with expected rows."""
     results: list[dict[str, Any]] = []
@@ -28,14 +29,22 @@ def run_evaluation(
         expected_rows = list(case.get("expected_rows", []))
 
         try:
-            actual = run_text_to_sql(
-                question,
-                schema_card,
-                db_path,
-                model_callable,
-                max_rows=max_rows,
-                timeout_seconds=timeout_seconds,
-            )
+            if query_runner is None:
+                actual = run_text_to_sql(
+                    question,
+                    schema_card,
+                    db_path,
+                    model_callable,
+                    max_rows=max_rows,
+                    timeout_seconds=timeout_seconds,
+                )
+            else:
+                actual = query_runner(
+                    question,
+                    schema_card,
+                    db_path,
+                    model_callable,
+                )
             passed = actual.get("status") == "ok" and rows_match(
                 actual.get("rows", []),
                 expected_rows,
@@ -50,6 +59,7 @@ def run_evaluation(
                     "sql": actual.get("sql"),
                     "rows": actual.get("rows"),
                     "truncated": actual.get("truncated"),
+                    "selected_tables": actual.get("selected_tables"),
                     "reason": actual.get("reason"),
                     "error": None,
                 }
@@ -65,6 +75,7 @@ def run_evaluation(
                     "sql": None,
                     "rows": None,
                     "truncated": None,
+                    "selected_tables": None,
                     "reason": None,
                     "error": str(exc),
                 }
