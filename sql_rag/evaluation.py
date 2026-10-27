@@ -60,6 +60,8 @@ def run_evaluation(
                     "rows": actual.get("rows"),
                     "truncated": actual.get("truncated"),
                     "selected_tables": actual.get("selected_tables"),
+                    "metric_id": actual.get("metric_id"),
+                    "metric_name": actual.get("metric_name"),
                     "reason": actual.get("reason"),
                     "error": None,
                 }
@@ -76,6 +78,8 @@ def run_evaluation(
                     "rows": None,
                     "truncated": None,
                     "selected_tables": None,
+                    "metric_id": None,
+                    "metric_name": None,
                     "reason": None,
                     "error": str(exc),
                 }

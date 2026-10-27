@@ -13,6 +13,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from sql_rag.evaluation import run_evaluation
+from sql_rag.metrics import run_metric_question
 from sql_rag.ollama_model import create_ollama_model_callable
 from sql_rag.two_stage import run_text_to_sql_two_stage
 
@@ -44,7 +45,14 @@ def main() -> int:
     )
     parser.add_argument("--limit", type=int, default=None)
     parser.add_argument("--max-rows", type=int, default=100)
-    parser.add_argument("--two-stage", action="store_true")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--two-stage", action="store_true")
+    mode.add_argument("--metric-layer", action="store_true")
+    parser.add_argument(
+        "--metrics",
+        type=Path,
+        default=ROOT / "knowledge" / "metrics.json",
+    )
     args = parser.parse_args()
 
     cases = json.loads(args.questions.read_text(encoding="utf-8"))
@@ -54,7 +62,18 @@ def main() -> int:
     schema_card = args.schema.read_text(encoding="utf-8")
     model = create_ollama_model_callable(temperature=0.0, num_predict=512)
     query_runner = None
-    if args.two_stage:
+    if args.metric_layer:
+        metrics = json.loads(args.metrics.read_text(encoding="utf-8"))
+
+        def query_runner(question, _schema_card, db_path, _model_callable):
+            return run_metric_question(
+                question,
+                metrics,
+                db_path,
+                max_rows=args.max_rows,
+                timeout_seconds=30.0,
+            )
+    elif args.two_stage:
         schema_context = json.loads(schema_card)
 
         def query_runner(question, _schema_card, db_path, model_callable):
@@ -80,7 +99,13 @@ def main() -> int:
     output = {
         "run_at": datetime.now().astimezone().isoformat(timespec="seconds"),
         "model": "qwen2.5:7b",
-        "mode": "two_stage" if args.two_stage else "single_stage",
+        "mode": (
+            "metric_layer"
+            if args.metric_layer
+            else "two_stage"
+            if args.two_stage
+            else "single_stage"
+        ),
         "database": str(args.db),
         "schema_file": str(args.schema),
         **result,

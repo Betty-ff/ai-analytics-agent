@@ -1,0 +1,123 @@
+[
+  {
+    "id": "total_order_count",
+    "priority": 65,
+    "name": "全部订单数",
+    "description": "统计 orders 表全部订单记录数，不过滤状态。",
+    "keywords": ["多少笔订单", "所有状态", "订单总数"],
+    "sql": "SELECT COUNT(*) AS order_count FROM orders;"
+  },
+  {
+    "id": "valid_order_count",
+    "priority": 70,
+    "name": "有效订单数",
+    "description": "统计 completed 或 paid 状态的不同订单数。",
+    "keywords": ["有效订单", "completed 或 paid", "状态为 completed 或 paid"],
+    "sql": "SELECT COUNT(DISTINCT order_id) AS valid_order_count FROM orders WHERE status IN ('completed', 'paid');"
+  },
+  {
+    "id": "customer_count",
+    "priority": 60,
+    "name": "客户总数",
+    "description": "统计 customers 表客户数。",
+    "keywords": ["customers 表中", "多少位客户", "客户总数"],
+    "sql": "SELECT COUNT(*) AS customer_count FROM customers;"
+  },
+  {
+    "id": "product_count",
+    "priority": 60,
+    "name": "商品总数",
+    "description": "统计 products 表商品数。",
+    "keywords": ["products 表中", "多少种商品", "商品总数"],
+    "sql": "SELECT COUNT(*) AS product_count FROM products;"
+  },
+  {
+    "id": "return_count",
+    "priority": 60,
+    "name": "退货记录数",
+    "description": "统计 returns 表退货记录数。",
+    "keywords": ["returns 表中", "多少条退货记录", "退货记录数"],
+    "sql": "SELECT COUNT(*) AS return_count FROM returns;"
+  },
+  {
+    "id": "refund_total",
+    "priority": 100,
+    "name": "退款金额合计",
+    "description": "汇总 returns.refund_amount。",
+    "keywords": ["退款金额合计", "退款金额总计", "所有退款金额"],
+    "sql": "SELECT ROUND(SUM(refund_amount), 2) AS refund_total FROM returns;"
+  },
+  {
+    "id": "units_sold_valid",
+    "priority": 100,
+    "name": "有效订单销售件数",
+    "description": "统计有效订单中的商品销售总件数。",
+    "keywords": ["商品销售总件数", "有效订单商品销量", "有效订单销售件数"],
+    "sql": "SELECT SUM(oi.quantity) AS units_sold FROM order_items oi JOIN orders o ON oi.order_id = o.order_id WHERE o.status IN ('completed', 'paid');"
+  },
+  {
+    "id": "gmv_valid",
+    "priority": 100,
+    "name": "有效订单 GMV",
+    "description": "按任务一 GMV 口径计算有效订单 GMV。",
+    "keywords": ["有效订单 GMV", "GMV", "成交金额"],
+    "sql": "SELECT ROUND(SUM(oi.quantity * oi.unit_price - oi.discount_amount), 2) AS gmv FROM order_items oi JOIN orders o ON oi.order_id = o.order_id WHERE o.status IN ('completed', 'paid');"
+  },
+  {
+    "id": "status_counts",
+    "priority": 100,
+    "name": "各订单状态订单数",
+    "description": "按订单状态分组统计全部订单。",
+    "keywords": ["按订单状态统计", "各订单状态", "每个状态的订单数"],
+    "sql": "SELECT status, COUNT(*) AS order_count FROM orders GROUP BY status ORDER BY status;"
+  },
+  {
+    "id": "customer_channel_counts",
+    "priority": 100,
+    "name": "各获客渠道客户数",
+    "description": "按 customers.channel 分组统计客户数。",
+    "keywords": ["客户获客渠道统计客户数", "按获客渠道统计", "各获客渠道客户数"],
+    "sql": "SELECT channel, COUNT(*) AS customer_count FROM customers GROUP BY channel ORDER BY channel;"
+  },
+  {
+    "id": "customers_with_orders",
+    "priority": 100,
+    "name": "有订单客户数",
+    "description": "统计至少产生一笔订单的不同客户数。",
+    "keywords": ["至少有一笔订单的客户", "产生订单的客户数", "有订单客户数"],
+    "sql": "SELECT COUNT(DISTINCT customer_id) AS customer_count FROM orders;"
+  },
+  {
+    "id": "product_category_counts",
+    "priority": 100,
+    "name": "各品类商品数",
+    "description": "按商品品类统计商品数量。",
+    "keywords": ["按商品品类统计商品数量", "各品类商品数", "每个品类的商品数"],
+    "sql": "SELECT category, COUNT(*) AS product_count FROM products GROUP BY category ORDER BY category;"
+  },
+  {
+    "id": "return_reason_counts",
+    "priority": 100,
+    "name": "各退货原因记录数",
+    "description": "按退货原因统计退货记录数。",
+    "keywords": ["按退货原因统计", "各退货原因", "每种原因的记录数"],
+    "sql": "SELECT reason, COUNT(*) AS return_count FROM returns GROUP BY reason ORDER BY reason;"
+  },
+  {
+    "id": "order_channel_counts",
+    "priority": 100,
+    "name": "各订单渠道订单数",
+    "description": "按订单渠道统计订单数。",
+    "keywords": ["按订单渠道统计订单数", "各订单渠道", "每个渠道的订单数"],
+    "sql": "SELECT channel, COUNT(*) AS order_count FROM orders GROUP BY channel ORDER BY channel;"
+  },
+  {
+    "id": "top_customer_city",
+    "priority": 100,
+    "name": "客户最多城市",
+    "description": "返回客户数量最多的城市及客户数。",
+    "keywords": ["客户数量最多的城市", "客户最多的城市", "城市客户数排名第一"],
+    "sql": "SELECT city, COUNT(*) AS customer_count FROM customers GROUP BY city ORDER BY customer_count DESC, city LIMIT 1;"
+  }
+]
+

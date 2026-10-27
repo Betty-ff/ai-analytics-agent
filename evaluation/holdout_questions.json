@@ -1,0 +1,38 @@
+[
+  {
+    "id": "h01_order_rows",
+    "question": "整个 orders 表记录了多少行数据？",
+    "expected_rows": [
+      [3000]
+    ]
+  },
+  {
+    "id": "h02_customers_who_ordered",
+    "question": "有多少客户已经下过至少一单？",
+    "expected_rows": [
+      [1553]
+    ]
+  },
+  {
+    "id": "h03_refund_money",
+    "question": "退款一共退出去多少钱？",
+    "expected_rows": [
+      [283413.48]
+    ]
+  },
+  {
+    "id": "h04_units_completed",
+    "question": "只算已完成和已付款订单，卖掉的总件数是多少？",
+    "expected_rows": [
+      [13182]
+    ]
+  },
+  {
+    "id": "h05_best_order_channel",
+    "question": "哪个订单渠道的订单数最多？返回渠道名和订单数。",
+    "expected_rows": [
+      ["organic", 999]
+    ]
+  }
+]
+

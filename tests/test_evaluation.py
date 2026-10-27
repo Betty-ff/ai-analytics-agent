@@ -139,6 +139,36 @@ class EvaluationTests(unittest.TestCase):
 
         self.assertEqual(result["results"][0]["selected_tables"], ["orders"])
 
+    def test_preserves_metric_identity_from_query_runner(self):
+        cases = [
+            {
+                "id": "metric-identity",
+                "question": "订单数",
+                "expected_rows": [[1]],
+            }
+        ]
+
+        result = run_evaluation(
+            cases,
+            self.schema,
+            self.db_path,
+            lambda prompt: "unused",
+            query_runner=lambda *args: {
+                "status": "ok",
+                "sql": "SELECT 1;",
+                "rows": [(1,)],
+                "truncated": False,
+                "metric_id": "total_order_count",
+                "metric_name": "全部订单数",
+            },
+        )
+
+        self.assertEqual(
+            result["results"][0]["metric_id"],
+            "total_order_count",
+        )
+        self.assertEqual(result["results"][0]["metric_name"], "全部订单数")
+
 
 if __name__ == "__main__":
     unittest.main()

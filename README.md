@@ -131,6 +131,26 @@ evaluation/two_stage_validation_results.json
 结果仍为开发集 10/10、验证集 3/5，没有净提升，并且每题需要两次模型调用。
 因此两阶段模式保留为实验能力，不作为默认执行路径。
 
+语义指标层：
+
+```text
+knowledge/metrics.json
+sql_rag/metrics.py
+evaluation/metric_layer_dev_results.json
+evaluation/metric_layer_validation_results.json
+evaluation/metric_layer_holdout_results.json
+```
+
+结果：
+
+```text
+开发集：10/10
+第一版验证集：5/5
+同义改写留出集：0/5
+```
+
+受控 SQL 能稳定执行已登记指标，但当前关键词匹配无法泛化到未见表达。
+
 ## 版本控制
 
 - 大型测试数据、模型文件、日志和缓存不进入 Git。
