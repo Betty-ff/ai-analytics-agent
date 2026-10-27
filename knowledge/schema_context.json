@@ -1,0 +1,114 @@
+{
+  "database": {
+    "type": "SQLite",
+    "purpose": "电商经营分析",
+    "rules": [
+      "只使用本文件 tables 中明确列出的当前字段，不要声称这些字段不存在。",
+      "orders.status 的全部取值是 completed、paid、cancelled、refunded。",
+      "有效订单仅指 orders.status IN ('completed', 'paid')；其他状态也存在，不能声称表中只有这两个状态。",
+      "订单数使用 COUNT(DISTINCT orders.order_id)。",
+      "不要引用未出现在本文件中的建议字段。"
+    ]
+  },
+  "tables": {
+    "customers": {
+      "grain": "一行一位客户",
+      "primary_key": ["customer_id"],
+      "columns": {
+        "customer_id": "INTEGER",
+        "customer_name": "TEXT",
+        "city": "TEXT",
+        "register_date": "TEXT",
+        "channel": "TEXT; 客户首次获客渠道"
+      }
+    },
+    "products": {
+      "grain": "一行一种商品",
+      "primary_key": ["product_id"],
+      "columns": {
+        "product_id": "INTEGER",
+        "product_name": "TEXT",
+        "category": "TEXT",
+        "unit_price": "REAL; 当前标价",
+        "cost": "REAL; 当前成本"
+      }
+    },
+    "orders": {
+      "grain": "一行一笔订单",
+      "primary_key": ["order_id"],
+      "foreign_keys": {
+        "customer_id": "customers.customer_id"
+      },
+      "columns": {
+        "order_id": "INTEGER",
+        "customer_id": "INTEGER",
+        "order_date": "TEXT",
+        "status": "TEXT; values: completed, paid, cancelled, refunded",
+        "channel": "TEXT; 订单渠道",
+        "coupon_amount": "REAL; 订单级优惠券",
+        "shipping_fee": "REAL; 订单级运费"
+      }
+    },
+    "order_items": {
+      "grain": "一行一条订单商品明细",
+      "primary_key": ["item_id"],
+      "foreign_keys": {
+        "order_id": "orders.order_id",
+        "product_id": "products.product_id"
+      },
+      "columns": {
+        "item_id": "INTEGER",
+        "order_id": "INTEGER",
+        "product_id": "INTEGER",
+        "quantity": "INTEGER",
+        "unit_price": "REAL; 成交单价",
+        "discount_amount": "REAL; 明细折扣金额"
+      }
+    },
+    "returns": {
+      "grain": "一行一次订单-商品退货事件",
+      "primary_key": ["return_id"],
+      "foreign_keys": {
+        "order_id": "orders.order_id",
+        "product_id": "products.product_id"
+      },
+      "columns": {
+        "return_id": "INTEGER",
+        "order_id": "INTEGER",
+        "product_id": "INTEGER",
+        "return_date": "TEXT",
+        "reason": "TEXT",
+        "quantity": "INTEGER",
+        "refund_amount": "REAL"
+      }
+    }
+  },
+  "relationships": [
+    "orders.customer_id = customers.customer_id",
+    "order_items.order_id = orders.order_id",
+    "order_items.product_id = products.product_id",
+    "returns.order_id = orders.order_id",
+    "returns.product_id = products.product_id"
+  ],
+  "metrics": {
+    "gmv": "SUM(order_items.quantity * order_items.unit_price - order_items.discount_amount) for valid orders",
+    "units_sold": "SUM(order_items.quantity) for valid orders",
+    "refund_total": "SUM(returns.refund_amount)",
+    "customer_count": "COUNT(DISTINCT customers.customer_id)"
+  },
+  "few_shot_examples": [
+    {
+      "question": "orders 表一共有多少笔订单？请统计所有状态。",
+      "sql": "SELECT COUNT(*) AS order_count FROM orders;"
+    },
+    {
+      "question": "状态为 completed 或 paid 的订单一共有多少笔？",
+      "sql": "SELECT COUNT(DISTINCT order_id) AS valid_order_count FROM orders WHERE status IN ('completed', 'paid');"
+    },
+    {
+      "question": "按订单状态统计订单数。",
+      "sql": "SELECT status, COUNT(*) AS order_count FROM orders GROUP BY status ORDER BY status;"
+    }
+  ]
+}
+
