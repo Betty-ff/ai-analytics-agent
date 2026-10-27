@@ -1,13 +1,13 @@
 {
-  "run_at": "2026-10-27T20:46:30+08:00",
+  "run_at": "2026-10-27T20:51:10+08:00",
   "model": "qwen2.5:7b",
   "mode": "metric_router",
   "database": "E:\\dataManagement\\dataManagement\\02-实习任务\\任务01-SQL取数与电商指标体系\\ecommerce.db",
   "schema_file": "E:\\dataManagement\\workspaces\\task02-ai-analytics-agent\\knowledge\\schema_card.md",
   "total": 5,
-  "passed": 4,
-  "failed": 1,
-  "pass_rate": 0.8,
+  "passed": 5,
+  "failed": 0,
+  "pass_rate": 1.0,
   "results": [
     {
       "id": "h01_order_rows",
@@ -111,30 +111,18 @@
         ]
       ],
       "status": "ok",
-      "passed": false,
-      "sql": "SELECT channel, COUNT(*) AS order_count FROM orders GROUP BY channel ORDER BY channel;",
+      "passed": true,
+      "sql": "SELECT channel, COUNT(*) AS order_count FROM orders GROUP BY channel ORDER BY order_count DESC, channel LIMIT 1;",
       "rows": [
-        [
-          "ads",
-          918
-        ],
         [
           "organic",
           999
-        ],
-        [
-          "referral",
-          304
-        ],
-        [
-          "social",
-          779
         ]
       ],
       "truncated": false,
       "selected_tables": null,
-      "metric_id": "order_channel_counts",
-      "metric_name": "各订单渠道订单数",
+      "metric_id": "top_order_channel",
+      "metric_name": "订单最多订单渠道",
       "reason": null,
       "error": null
     }

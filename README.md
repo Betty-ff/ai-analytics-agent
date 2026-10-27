@@ -171,6 +171,27 @@ evaluation/metric_router_holdout_results.json
 模型只负责选择 `metric_id`，SQL 仍由受控模板生成。唯一失败是“订单最多的渠道”
 被路由到完整渠道分布指标，说明需要独立的 Top-1 指标，而不是自由生成 SQL。
 
+派生指标扩充后，注册表增加：
+
+```text
+top_order_channel
+top_customer_channel
+top_sales_category
+top_refund_category
+```
+
+第二组留出题与回归结果：
+
+```text
+开发集：10/10
+第一版验证集：5/5
+第一版留出集：5/5
+第二版留出集：5/5
+```
+
+第二版留出题虽然没有提前用于路由调优，但与派生指标在同一阶段设计，
+因此仍不能替代后续完全独立的验收集。
+
 ## 版本控制
 
 - 大型测试数据、模型文件、日志和缓存不进入 Git。

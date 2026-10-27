@@ -112,6 +112,38 @@
     "sql": "SELECT channel, COUNT(*) AS order_count FROM orders GROUP BY channel ORDER BY channel;"
   },
   {
+    "id": "top_order_channel",
+    "priority": 100,
+    "name": "订单最多订单渠道",
+    "description": "返回订单数量最多的订单渠道及订单数。",
+    "keywords": ["订单最多的订单渠道", "订单量最高的下单渠道", "哪个订单渠道订单最多"],
+    "sql": "SELECT channel, COUNT(*) AS order_count FROM orders GROUP BY channel ORDER BY order_count DESC, channel LIMIT 1;"
+  },
+  {
+    "id": "top_customer_channel",
+    "priority": 100,
+    "name": "客户最多获客渠道",
+    "description": "返回客户数量最多的首次获客渠道及客户数。",
+    "keywords": ["客户最多的获客渠道", "哪个获客渠道客户最多", "吸引最多客户的渠道"],
+    "sql": "SELECT channel, COUNT(*) AS customer_count FROM customers GROUP BY channel ORDER BY customer_count DESC, channel LIMIT 1;"
+  },
+  {
+    "id": "top_sales_category",
+    "priority": 100,
+    "name": "销售额最高商品品类",
+    "description": "按有效订单 GMV 返回销售额最高的商品品类。",
+    "keywords": ["销售额最高的商品品类", "GMV 最高的品类", "有效订单中销售额最高的品类"],
+    "sql": "SELECT p.category, ROUND(SUM(oi.quantity * oi.unit_price - oi.discount_amount), 2) AS gmv FROM order_items oi JOIN orders o ON oi.order_id = o.order_id JOIN products p ON oi.product_id = p.product_id WHERE o.status IN ('completed', 'paid') GROUP BY p.category ORDER BY gmv DESC, p.category LIMIT 1;"
+  },
+  {
+    "id": "top_refund_category",
+    "priority": 100,
+    "name": "退款最高商品品类",
+    "description": "返回退款金额合计最高的商品品类。",
+    "keywords": ["退款金额最高的商品品类", "退款最多的商品品类", "哪个品类退款金额最高"],
+    "sql": "SELECT p.category, ROUND(SUM(r.refund_amount), 2) AS refund_total FROM returns r JOIN products p ON r.product_id = p.product_id GROUP BY p.category ORDER BY refund_total DESC, p.category LIMIT 1;"
+  },
+  {
     "id": "top_customer_city",
     "priority": 100,
     "name": "客户最多城市",

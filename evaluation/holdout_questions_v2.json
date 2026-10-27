@@ -1,0 +1,38 @@
+[
+  {
+    "id": "h201_top_order_channel",
+    "question": "订单量最高的下单渠道是哪一个？返回渠道和订单数。",
+    "expected_rows": [
+      ["organic", 999]
+    ]
+  },
+  {
+    "id": "h202_top_customer_channel",
+    "question": "哪个获客渠道吸引了最多客户？返回渠道和客户数。",
+    "expected_rows": [
+      ["organic", 687]
+    ]
+  },
+  {
+    "id": "h203_top_sales_category",
+    "question": "有效订单中销售额最高的商品品类是什么？",
+    "expected_rows": [
+      ["Home", 1962006.67]
+    ]
+  },
+  {
+    "id": "h204_top_refund_category",
+    "question": "退款金额最大的商品品类是哪一个？",
+    "expected_rows": [
+      ["Home", 56124.38]
+    ]
+  },
+  {
+    "id": "h205_top_customer_city",
+    "question": "客户主要分布在哪个城市？返回城市和客户数。",
+    "expected_rows": [
+      ["Guangzhou", 569]
+    ]
+  }
+]
+

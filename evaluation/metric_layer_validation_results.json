@@ -1,5 +1,5 @@
 {
-  "run_at": "2026-10-27T17:03:32+08:00",
+  "run_at": "2026-10-27T20:52:23+08:00",
   "model": "qwen2.5:7b",
   "mode": "metric_layer",
   "database": "E:\\dataManagement\\dataManagement\\02-实习任务\\任务01-SQL取数与电商指标体系\\ecommerce.db",
