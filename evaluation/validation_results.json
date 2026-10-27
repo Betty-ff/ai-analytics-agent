@@ -1,0 +1,191 @@
+{
+  "run_at": "2026-10-27T16:45:19+08:00",
+  "model": "qwen2.5:7b",
+  "database": "E:\\dataManagement\\dataManagement\\02-实习任务\\任务01-SQL取数与电商指标体系\\ecommerce.db",
+  "schema_file": "knowledge\\schema_context.json",
+  "total": 5,
+  "passed": 3,
+  "failed": 2,
+  "pass_rate": 0.6,
+  "results": [
+    {
+      "id": "v01_customers_with_orders",
+      "question": "至少有一笔订单的客户一共有多少位？",
+      "expected_rows": [
+        [
+          1553
+        ]
+      ],
+      "status": "unanswerable",
+      "passed": false,
+      "sql": null,
+      "rows": null,
+      "truncated": null,
+      "reason": "无法根据当前 Schema 可靠回答，缺少统计客户数量的表或字段。",
+      "error": null
+    },
+    {
+      "id": "v02_category_counts",
+      "question": "按商品品类统计商品数量，列出每个品类的商品数。",
+      "expected_rows": [
+        [
+          "Beauty",
+          18
+        ],
+        [
+          "Electronics",
+          19
+        ],
+        [
+          "Home",
+          20
+        ],
+        [
+          "Outdoor",
+          19
+        ],
+        [
+          "Pet",
+          20
+        ],
+        [
+          "Sports",
+          24
+        ]
+      ],
+      "status": "ok",
+      "passed": true,
+      "sql": "SELECT category, COUNT(*) AS product_count FROM products GROUP BY category ORDER BY category;",
+      "rows": [
+        [
+          "Beauty",
+          18
+        ],
+        [
+          "Electronics",
+          19
+        ],
+        [
+          "Home",
+          20
+        ],
+        [
+          "Outdoor",
+          19
+        ],
+        [
+          "Pet",
+          20
+        ],
+        [
+          "Sports",
+          24
+        ]
+      ],
+      "truncated": false,
+      "reason": null,
+      "error": null
+    },
+    {
+      "id": "v03_return_reasons",
+      "question": "按退货原因统计退货记录数，列出每种原因的记录数。",
+      "expected_rows": [
+        [
+          "late_delivery",
+          47
+        ],
+        [
+          "no_longer_needed",
+          38
+        ],
+        [
+          "quality",
+          29
+        ],
+        [
+          "size",
+          38
+        ],
+        [
+          "wrong_item",
+          42
+        ]
+      ],
+      "status": "unanswerable",
+      "passed": false,
+      "sql": null,
+      "rows": null,
+      "truncated": null,
+      "reason": "缺少退货原因字段",
+      "error": null
+    },
+    {
+      "id": "v04_order_channels",
+      "question": "按订单渠道统计订单数，列出每个渠道的订单数。",
+      "expected_rows": [
+        [
+          "ads",
+          918
+        ],
+        [
+          "organic",
+          999
+        ],
+        [
+          "referral",
+          304
+        ],
+        [
+          "social",
+          779
+        ]
+      ],
+      "status": "ok",
+      "passed": true,
+      "sql": "SELECT channel, COUNT(*) AS order_count FROM orders GROUP BY channel ORDER BY channel;",
+      "rows": [
+        [
+          "ads",
+          918
+        ],
+        [
+          "organic",
+          999
+        ],
+        [
+          "referral",
+          304
+        ],
+        [
+          "social",
+          779
+        ]
+      ],
+      "truncated": false,
+      "reason": null,
+      "error": null
+    },
+    {
+      "id": "v05_top_customer_city",
+      "question": "客户数量最多的城市是哪个？返回城市名称和客户数。",
+      "expected_rows": [
+        [
+          "Guangzhou",
+          569
+        ]
+      ],
+      "status": "ok",
+      "passed": true,
+      "sql": "SELECT city, COUNT(*) AS customer_count FROM customers GROUP BY city ORDER BY customer_count DESC LIMIT 1;",
+      "rows": [
+        [
+          "Guangzhou",
+          569
+        ]
+      ],
+      "truncated": false,
+      "reason": null,
+      "error": null
+    }
+  ]
+}

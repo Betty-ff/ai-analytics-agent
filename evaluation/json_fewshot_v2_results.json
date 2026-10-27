@@ -1,0 +1,264 @@
+{
+  "run_at": "2026-10-27T16:45:01+08:00",
+  "model": "qwen2.5:7b",
+  "database": "E:\\dataManagement\\dataManagement\\02-实习任务\\任务01-SQL取数与电商指标体系\\ecommerce.db",
+  "schema_file": "knowledge\\schema_context.json",
+  "total": 10,
+  "passed": 10,
+  "failed": 0,
+  "pass_rate": 1.0,
+  "results": [
+    {
+      "id": "q01_total_orders",
+      "question": "orders 表中一共有多少笔订单？请统计所有状态。",
+      "expected_rows": [
+        [
+          3000
+        ]
+      ],
+      "status": "ok",
+      "passed": true,
+      "sql": "SELECT COUNT(*) AS order_count FROM orders;",
+      "rows": [
+        [
+          3000
+        ]
+      ],
+      "truncated": false,
+      "reason": null,
+      "error": null
+    },
+    {
+      "id": "q02_valid_orders",
+      "question": "状态为 completed 或 paid 的订单一共有多少笔？",
+      "expected_rows": [
+        [
+          2623
+        ]
+      ],
+      "status": "ok",
+      "passed": true,
+      "sql": "SELECT COUNT(DISTINCT order_id) AS valid_order_count FROM orders WHERE status IN ('completed', 'paid');",
+      "rows": [
+        [
+          2623
+        ]
+      ],
+      "truncated": false,
+      "reason": null,
+      "error": null
+    },
+    {
+      "id": "q03_customers",
+      "question": "customers 表中一共有多少位客户？",
+      "expected_rows": [
+        [
+          2000
+        ]
+      ],
+      "status": "ok",
+      "passed": true,
+      "sql": "SELECT COUNT(*) AS customer_count FROM customers;",
+      "rows": [
+        [
+          2000
+        ]
+      ],
+      "truncated": false,
+      "reason": null,
+      "error": null
+    },
+    {
+      "id": "q04_products",
+      "question": "products 表中一共有多少种商品？",
+      "expected_rows": [
+        [
+          120
+        ]
+      ],
+      "status": "ok",
+      "passed": true,
+      "sql": "SELECT COUNT(*) AS product_count FROM products;",
+      "rows": [
+        [
+          120
+        ]
+      ],
+      "truncated": false,
+      "reason": null,
+      "error": null
+    },
+    {
+      "id": "q05_returns",
+      "question": "returns 表中一共有多少条退货记录？",
+      "expected_rows": [
+        [
+          194
+        ]
+      ],
+      "status": "ok",
+      "passed": true,
+      "sql": "SELECT COUNT(*) AS return_count FROM returns;",
+      "rows": [
+        [
+          194
+        ]
+      ],
+      "truncated": false,
+      "reason": null,
+      "error": null
+    },
+    {
+      "id": "q06_refund_total",
+      "question": "returns 表中所有退款金额合计是多少？",
+      "expected_rows": [
+        [
+          283413.48
+        ]
+      ],
+      "status": "ok",
+      "passed": true,
+      "sql": "SELECT SUM(refund_amount) AS total_refund FROM returns;",
+      "rows": [
+        [
+          283413.48
+        ]
+      ],
+      "truncated": false,
+      "reason": null,
+      "error": null
+    },
+    {
+      "id": "q07_units_sold",
+      "question": "状态为 completed 或 paid 的有效订单中，商品销售总件数是多少？",
+      "expected_rows": [
+        [
+          13182
+        ]
+      ],
+      "status": "ok",
+      "passed": true,
+      "sql": "SELECT SUM(oi.quantity) AS units_sold FROM order_items oi JOIN orders o ON oi.order_id = o.order_id WHERE o.status IN ('completed', 'paid');",
+      "rows": [
+        [
+          13182
+        ]
+      ],
+      "truncated": false,
+      "reason": null,
+      "error": null
+    },
+    {
+      "id": "q08_gmv",
+      "question": "状态为 completed 或 paid 的有效订单 GMV 是多少？GMV 按明细数量乘成交单价减明细折扣计算。",
+      "expected_rows": [
+        [
+          9943389.71
+        ]
+      ],
+      "status": "ok",
+      "passed": true,
+      "sql": "SELECT ROUND(SUM(oi.quantity * oi.unit_price - oi.discount_amount), 2) AS gmv \nFROM order_items oi \nJOIN orders o ON oi.order_id = o.order_id \nWHERE o.status IN ('completed', 'paid');",
+      "rows": [
+        [
+          9943389.71
+        ]
+      ],
+      "truncated": false,
+      "reason": null,
+      "error": null
+    },
+    {
+      "id": "q09_status_counts",
+      "question": "按订单状态统计订单数，列出每个状态的订单数。",
+      "expected_rows": [
+        [
+          "cancelled",
+          233
+        ],
+        [
+          "completed",
+          2339
+        ],
+        [
+          "paid",
+          284
+        ],
+        [
+          "refunded",
+          144
+        ]
+      ],
+      "status": "ok",
+      "passed": true,
+      "sql": "SELECT status, COUNT(*) AS order_count FROM orders GROUP BY status ORDER BY status;",
+      "rows": [
+        [
+          "cancelled",
+          233
+        ],
+        [
+          "completed",
+          2339
+        ],
+        [
+          "paid",
+          284
+        ],
+        [
+          "refunded",
+          144
+        ]
+      ],
+      "truncated": false,
+      "reason": null,
+      "error": null
+    },
+    {
+      "id": "q10_customer_channels",
+      "question": "按客户获客渠道统计客户数，列出每个渠道的客户数。",
+      "expected_rows": [
+        [
+          "ads",
+          609
+        ],
+        [
+          "organic",
+          687
+        ],
+        [
+          "referral",
+          210
+        ],
+        [
+          "social",
+          494
+        ]
+      ],
+      "status": "ok",
+      "passed": true,
+      "sql": "SELECT channel, COUNT(*) AS customer_count FROM customers GROUP BY channel ORDER BY channel;",
+      "rows": [
+        [
+          "ads",
+          609
+        ],
+        [
+          "organic",
+          687
+        ],
+        [
+          "referral",
+          210
+        ],
+        [
+          "social",
+          494
+        ]
+      ],
+      "truncated": false,
+      "reason": null,
+      "error": null
+    }
+  ]
+}

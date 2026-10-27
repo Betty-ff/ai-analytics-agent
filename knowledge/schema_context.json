@@ -6,6 +6,8 @@
       "只使用本文件 tables 中明确列出的当前字段，不要声称这些字段不存在。",
       "orders.status 的全部取值是 completed、paid、cancelled、refunded。",
       "有效订单仅指 orders.status IN ('completed', 'paid')；其他状态也存在，不能声称表中只有这两个状态。",
+      "只有用户明确要求有效订单、completed 或 paid 时才应用有效订单过滤；仅要求按状态统计时必须包含全部状态。",
+      "退款金额合计必须使用 SUM(returns.refund_amount)，不要声称缺少指标定义。",
       "订单数使用 COUNT(DISTINCT orders.order_id)。",
       "不要引用未出现在本文件中的建议字段。"
     ]
@@ -102,12 +104,24 @@
       "sql": "SELECT COUNT(*) AS order_count FROM orders;"
     },
     {
+      "question": "按订单状态统计订单数。",
+      "sql": "SELECT status, COUNT(*) AS order_count FROM orders GROUP BY status ORDER BY status;"
+    },
+    {
       "question": "状态为 completed 或 paid 的订单一共有多少笔？",
       "sql": "SELECT COUNT(DISTINCT order_id) AS valid_order_count FROM orders WHERE status IN ('completed', 'paid');"
     },
     {
-      "question": "按订单状态统计订单数。",
-      "sql": "SELECT status, COUNT(*) AS order_count FROM orders GROUP BY status ORDER BY status;"
+      "question": "退款金额合计是多少？",
+      "sql": "SELECT ROUND(SUM(refund_amount), 2) AS refund_total FROM returns;"
+    },
+    {
+      "question": "有效订单的商品销量和 GMV 分别是多少？",
+      "sql": "SELECT SUM(oi.quantity) AS units_sold, ROUND(SUM(oi.quantity * oi.unit_price - oi.discount_amount), 2) AS gmv FROM order_items oi JOIN orders o ON oi.order_id = o.order_id WHERE o.status IN ('completed', 'paid');"
+    },
+    {
+      "question": "按客户获客渠道统计客户数。",
+      "sql": "SELECT channel, COUNT(*) AS customer_count FROM customers GROUP BY channel ORDER BY channel;"
     }
   ]
 }

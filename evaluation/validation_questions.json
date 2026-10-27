@@ -1,0 +1,50 @@
+[
+  {
+    "id": "v01_customers_with_orders",
+    "question": "至少有一笔订单的客户一共有多少位？",
+    "expected_rows": [
+      [1553]
+    ]
+  },
+  {
+    "id": "v02_category_counts",
+    "question": "按商品品类统计商品数量，列出每个品类的商品数。",
+    "expected_rows": [
+      ["Beauty", 18],
+      ["Electronics", 19],
+      ["Home", 20],
+      ["Outdoor", 19],
+      ["Pet", 20],
+      ["Sports", 24]
+    ]
+  },
+  {
+    "id": "v03_return_reasons",
+    "question": "按退货原因统计退货记录数，列出每种原因的记录数。",
+    "expected_rows": [
+      ["late_delivery", 47],
+      ["no_longer_needed", 38],
+      ["quality", 29],
+      ["size", 38],
+      ["wrong_item", 42]
+    ]
+  },
+  {
+    "id": "v04_order_channels",
+    "question": "按订单渠道统计订单数，列出每个渠道的订单数。",
+    "expected_rows": [
+      ["ads", 918],
+      ["organic", 999],
+      ["referral", 304],
+      ["social", 779]
+    ]
+  },
+  {
+    "id": "v05_top_customer_city",
+    "question": "客户数量最多的城市是哪个？返回城市名称和客户数。",
+    "expected_rows": [
+      ["Guangzhou", 569]
+    ]
+  }
+]
+
