@@ -56,6 +56,7 @@ sql_rag/sql_guard.py
 - 限制返回行数。
 - 设置执行超时。
 - 通过 `sql_rag/query_tool.py` 的 `run_approved_sql()` 返回统一结构。
+- 通过 `sql_rag/text_to_sql.py` 构造受控 SQL 生成 Prompt。
 
 运行测试：
 
