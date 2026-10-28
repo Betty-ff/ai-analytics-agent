@@ -3,6 +3,7 @@ from pathlib import Path
 
 from evaluation.run_intent_router_comparison import (
     DEFAULT_QUESTION_FILES,
+    expected_intent,
     resolve_question_files,
 )
 
@@ -22,6 +23,14 @@ class IntentRouterComparisonTests(unittest.TestCase):
         result = resolve_question_files(None)
 
         self.assertEqual(result, list(DEFAULT_QUESTION_FILES))
+
+    def test_explicit_expected_intent_overrides_source_mapping(self):
+        case = {
+            "expected_source": "metric_dictionary",
+            "expected_intent": "metric_definition",
+        }
+
+        self.assertEqual(expected_intent(case), "metric_definition")
 
 
 if __name__ == "__main__":

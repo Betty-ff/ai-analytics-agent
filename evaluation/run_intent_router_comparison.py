@@ -38,6 +38,9 @@ def resolve_question_files(
 
 
 def expected_intent(case: dict[str, Any]) -> str:
+    explicit = str(case.get("expected_intent", "")).strip()
+    if explicit:
+        return explicit
     source = str(case.get("expected_source", ""))
     if source == "data_limitations":
         return "data_limitation"
@@ -49,7 +52,12 @@ def expected_intent(case: dict[str, Any]) -> str:
 def route_for_intent(intent: str) -> str:
     return (
         "knowledge_prefetch"
-        if intent in {"data_limitation", "schema_constraint"}
+        if intent
+        in {
+            "data_limitation",
+            "schema_constraint",
+            "metric_definition",
+        }
         else "agent_tool_choice"
     )
 
