@@ -1,0 +1,25 @@
+{
+  "question": "本项目 GMV 口径是什么？请给出文件和章节来源。",
+  "tool_name": "search_metric_knowledge",
+  "tool_question_argument": "本项目 GMV 口径是什么？",
+  "tool_status": "ok",
+  "sources": [
+    {
+      "source": "metric_dictionary",
+      "section": "1. 收入指标 / GMV",
+      "score": 0.409118
+    },
+    {
+      "source": "metric_dictionary",
+      "section": "7. 指标使用规则",
+      "score": 0.12296
+    },
+    {
+      "source": "schema_card",
+      "section": "7. 指标口径 / 7.1 GMV",
+      "score": 0.101311
+    }
+  ],
+  "answer_summary": "GMV = Σ(数量 × 成交单价 − 明细折扣)；未扣订单级优惠券、运费和退款，并要求 completed 或 paid 状态。"
+}
+

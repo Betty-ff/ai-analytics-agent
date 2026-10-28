@@ -8,6 +8,7 @@ class ToolRegistrationTests(unittest.TestCase):
         tool_names = [tool.name for tool in ALL_TOOLS]
 
         self.assertIn("query_ecommerce_database", tool_names)
+        self.assertIn("search_metric_knowledge", tool_names)
         self.assertEqual(len(tool_names), len(set(tool_names)))
 
 

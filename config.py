@@ -23,6 +23,26 @@ SQL_METRICS_PATH = os.path.join(
     "knowledge",
     "metrics.json",
 )
+SQL_SCHEMA_CARD_PATH = os.path.join(
+    BASE_DIR,
+    "knowledge",
+    "schema_card.md",
+)
+SQL_METRIC_DICTIONARY_PATH = os.path.join(
+    BASE_DIR,
+    "knowledge",
+    "task01_metric_dictionary.md",
+)
+SQL_ANALYSIS_REPORT_PATH = os.path.join(
+    BASE_DIR,
+    "knowledge",
+    "task01_analysis_report.md",
+)
+SQL_DATA_LIMITATIONS_PATH = os.path.join(
+    BASE_DIR,
+    "knowledge",
+    "data_limitations.md",
+)
 
 # 默认基线数据随工作副本保存，避免依赖原始项目的上级目录结构
 BASELINE_DATA_DIR = os.path.join(BASE_DIR, "baseline_data")

@@ -251,6 +251,21 @@ python evaluation/run_rag_eval.py
 
 注意：这只表示正确来源进入了前 3 个片段，不代表最终回答完全正确。
 
+RAG Agent Tool：
+
+```text
+search_metric_knowledge
+evaluation/agent_rag_smoke.json
+```
+
+真实 Agent 已验证会调用该 Tool 回答 GMV 口径，并引用：
+
+```text
+metric_dictionary / 1. 收入指标 / GMV
+metric_dictionary / 7. 指标使用规则
+schema_card / 7. 指标口径 / 7.1 GMV
+```
+
 ## 版本控制
 
 - 大型测试数据、模型文件、日志和缓存不进入 Git。

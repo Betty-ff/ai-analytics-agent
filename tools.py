@@ -12,7 +12,9 @@ from pathlib import Path
 from langchain.tools import tool
 import config
 from sql_rag.agent_tool import create_sql_query_tool
+from sql_rag.knowledge_base import build_knowledge_base
 from sql_rag.ollama_model import create_ollama_model_callable
+from sql_rag.rag_tool import create_knowledge_search_tool
 
 # ═══════════════════════════════════════════════════
 # 全局加载（模块导入时执行一次）
@@ -325,12 +327,31 @@ query_ecommerce_database = create_sql_query_tool(
     metrics=_sql_metrics,
 )
 
+_knowledge_base = build_knowledge_base(
+    {
+        "metric_dictionary": Path(
+            config.SQL_METRIC_DICTIONARY_PATH
+        ).read_text(encoding="utf-8"),
+        "analysis_report": Path(
+            config.SQL_ANALYSIS_REPORT_PATH
+        ).read_text(encoding="utf-8"),
+        "schema_card": Path(
+            config.SQL_SCHEMA_CARD_PATH
+        ).read_text(encoding="utf-8"),
+        "data_limitations": Path(
+            config.SQL_DATA_LIMITATIONS_PATH
+        ).read_text(encoding="utf-8"),
+    }
+)
+search_metric_knowledge = create_knowledge_search_tool(_knowledge_base)
+
 ALL_TOOLS = [
     predict_sales,
     customer_segmentation,
     return_prediction,
     feature_importance,
     query_ecommerce_database,
+    search_metric_knowledge,
 ]
 
 TOOL_DESCRIPTIONS = {
@@ -340,5 +361,8 @@ TOOL_DESCRIPTIONS = {
     "feature_importance": "查看哪些特征对销售额影响最大",
     "query_ecommerce_database": (
         "查询任务一电商数据库；优先使用受控指标，未命中时回退只读 Text-to-SQL"
+    ),
+    "search_metric_knowledge": (
+        "检索指标口径、Schema 说明、分析报告和数据限制，并返回来源"
     ),
 }
