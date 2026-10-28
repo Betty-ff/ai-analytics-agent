@@ -1,0 +1,130 @@
+{
+  "run_at": "2026-10-28T17:11:05+08:00",
+  "mode": "agent",
+  "top_k": 3,
+  "total": 3,
+  "passed": 3,
+  "failed": 0,
+  "pass_rate": 1.0,
+  "results": [
+    {
+      "id": "f09_order_status_filter",
+      "question": "有效订单数的状态过滤条件是什么？",
+      "answer": "有效订单数的状态过滤条件是 `completed` 和 `paid`。根据指标定义和数据限制，只有订单状态为 `completed` 或 `paid` 的订单才被视为有效订单。\n\n来源：\n- 指标字典（metric_dictionary） / 2. 订单与退款指标 / 有效订单数\n- 指标字典（metric_dictionary） / 1. 收入指标 / 客单价 AOV\n- Schema 卡片（schema_card） / 4. 全局查询规则 / 4.1 订单状态",
+      "tool_name": "knowledge_prefetch",
+      "tool_result": {
+        "status": "ok",
+        "query": "有效订单数 定义 completed paid",
+        "results": [
+          {
+            "source": "metric_dictionary",
+            "section": "2. 订单与退款指标 / 有效订单数",
+            "text": "### 有效订单数\n\n```text\n有效订单数 = completed 和 paid 状态的不同订单数\n```",
+            "score": 0.546783
+          },
+          {
+            "source": "metric_dictionary",
+            "section": "1. 收入指标 / 客单价 AOV",
+            "text": "### 客单价 AOV\n\n```text\n客单价 = GMV ÷ 有效订单数\n有效订单数 = COUNT(DISTINCT order_id)\n```\n\n限制条件：\n\n```sql\norders.status IN ('completed', 'paid')\n```",
+            "score": 0.253211
+          },
+          {
+            "source": "schema_card",
+            "section": "4. 全局查询规则 / 4.1 订单状态",
+            "text": "### 4.1 订单状态\n\n任务一的有效订单状态为：\n\n```text\ncompleted\npaid\n```\n\n计算 GMV、订单量和客单价时，是否过滤有效状态必须遵循指标定义。",
+            "score": 0.201331
+          }
+        ]
+      },
+      "retrieval_hit": true,
+      "answer_keyword_hit": true,
+      "citation_hit": true,
+      "fabricated_citation": false,
+      "missing_keywords": [],
+      "passed": true,
+      "error": null,
+      "intent_router": "manual"
+    },
+    {
+      "id": "f10_aov_formula",
+      "question": "客单价怎么算？",
+      "answer": "根据提供的信息，客单价（Average Order Value, AOV）的计算公式为：\n\n\\[ 客单价 = \\frac{GMV}{有效订单数} \\]\n\n其中：\n- \\( GMV \\) 是有效订单的成交金额，计算公式为：\\[ GMV = \\sum (数量 \\times 成交单价 - 明细折扣) \\]\n- 有效订单数是指订单状态为 'completed' 或 'paid' 的订单数量。\n\n具体计算时，需要先聚合到订单粒度，避免商品明细导致重复。订单状态必须是 'completed' 或 'paid'。\n\n以上信息来源于《收入指标 / GMV》和《收入指标 / 客单价 AOV》章节。需要注意的是，本项目中的 GMV 已扣除了商品明细折扣，但未扣订单级优惠券、运费和退款。因此，GMV 是“成交规模”口径，不是严格净收入。不同企业在计算 GMV 时可能会有不同的处理方式。\n\n来源：\n- 指标字典（metric_dictionary） / 1. 收入指标 / 客单价 AOV\n- Schema 卡片（schema_card） / 7. 指标口径 / 7.3 客单价\n- 指标字典（metric_dictionary） / 1. 收入指标 / GMV",
+      "tool_name": "knowledge_prefetch",
+      "tool_result": {
+        "status": "ok",
+        "query": "客单价 AOV 公式 GMV 有效订单数",
+        "results": [
+          {
+            "source": "metric_dictionary",
+            "section": "1. 收入指标 / 客单价 AOV",
+            "text": "### 客单价 AOV\n\n```text\n客单价 = GMV ÷ 有效订单数\n有效订单数 = COUNT(DISTINCT order_id)\n```\n\n限制条件：\n\n```sql\norders.status IN ('completed', 'paid')\n```",
+            "score": 0.459506
+          },
+          {
+            "source": "schema_card",
+            "section": "7. 指标口径 / 7.3 客单价",
+            "text": "### 7.3 客单价\n\n```text\n客单价 = 有效订单 GMV / 有效订单数\n```\n\n必须先聚合到订单粒度，避免商品明细导致重复。",
+            "score": 0.293892
+          },
+          {
+            "source": "metric_dictionary",
+            "section": "1. 收入指标 / GMV",
+            "text": "### GMV\n\n本项目的 GMV 口径：\n\n```text\nGMV = Σ(数量 × 成交单价 − 明细折扣)\n```\n\n限制条件：\n\n```sql\norders.status IN ('completed', 'paid')\n```\n\n说明：\n\n- 本项目 GMV 已扣商品明细折扣。\n- 未扣订单级优惠券、运费和退款。\n- 因此本项目 GMV 是“成交规模”口径，不是严格净收入。\n\nGMV 不是唯一行业公式。不同企业可能选择扣或不扣优惠券、退款和运费。优惠券由商家承担时通常应扣；平台补贴或品牌方报销则取决于结算规则。",
+            "score": 0.219575
+          }
+        ]
+      },
+      "retrieval_hit": true,
+      "answer_keyword_hit": true,
+      "citation_hit": true,
+      "fabricated_citation": false,
+      "missing_keywords": [],
+      "passed": true,
+      "error": null,
+      "intent_router": "manual"
+    },
+    {
+      "id": "f11_channel_grouping",
+      "question": "各渠道订单数按哪个字段分组？",
+      "answer": "根据系统检索到的知识，各渠道订单数可以通过 `orders.channel` 字段进行分组。这个字段表示订单发生时使用的渠道，用于区分不同渠道的订单数量。\n\n为了进一步确认具体的分组结果，我们可以调用 `query_ecommerce_database` 工具来查询各渠道订单数。您希望查看哪些渠道的具体数据吗？如果没有特别要求，我将展示所有渠道的订单数。请告诉我您的需求。\n\n来源：\n- 指标字典（metric_dictionary） / 4. 渠道指标 / 订单渠道收入\n- 指标字典（metric_dictionary） / 4. 渠道指标 / 订单渠道\n- Schema 卡片（schema_card） / 4. 全局查询规则 / 4.5 渠道口径",
+      "tool_name": "knowledge_prefetch",
+      "tool_result": {
+        "status": "ok",
+        "query": "订单渠道 orders.channel 定义",
+        "results": [
+          {
+            "source": "metric_dictionary",
+            "section": "4. 渠道指标 / 订单渠道收入",
+            "text": "### 订单渠道收入\n\n```text\n按 orders.channel 汇总有效订单明细收入\n```",
+            "score": 0.446032
+          },
+          {
+            "source": "metric_dictionary",
+            "section": "4. 渠道指标 / 订单渠道",
+            "text": "### 订单渠道\n\n字段：`orders.channel`\n\n含义：订单发生时使用的渠道。用于订单渠道收入、订单渠道客单价和订单渠道退货率。",
+            "score": 0.429656
+          },
+          {
+            "source": "schema_card",
+            "section": "4. 全局查询规则 / 4.5 渠道口径",
+            "text": "### 4.5 渠道口径\n\n- `customers.channel`：客户首次获客渠道。\n- `orders.channel`：具体订单发生渠道。\n\n两者不能混用。",
+            "score": 0.350909
+          }
+        ]
+      },
+      "retrieval_hit": true,
+      "answer_keyword_hit": true,
+      "citation_hit": true,
+      "fabricated_citation": false,
+      "missing_keywords": [],
+      "passed": true,
+      "error": null,
+      "intent_router": "manual"
+    }
+  ],
+  "intent_router": "manual",
+  "retrieval_passed": 3,
+  "answer_keyword_passed": 3,
+  "citation_passed": 3,
+  "fabricated_citations": 0
+}

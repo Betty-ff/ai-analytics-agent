@@ -1,0 +1,26 @@
+[
+  {
+    "id": "f09_order_status_filter",
+    "question": "有效订单数的状态过滤条件是什么？",
+    "expected_source": "metric_dictionary",
+    "expected_section": "有效订单数",
+    "expected_keywords": ["completed", "paid"],
+    "expected_route": "knowledge_prefetch"
+  },
+  {
+    "id": "f10_aov_formula",
+    "question": "客单价怎么算？",
+    "expected_source": "metric_dictionary",
+    "expected_section": "客单价",
+    "expected_keywords": ["GMV", "有效订单数"],
+    "expected_route": "knowledge_prefetch"
+  },
+  {
+    "id": "f11_channel_grouping",
+    "question": "各渠道订单数按哪个字段分组？",
+    "expected_source": "metric_dictionary",
+    "expected_section": "订单渠道",
+    "expected_keywords": ["orders.channel", "订单渠道"],
+    "expected_route": "knowledge_prefetch"
+  }
+]
