@@ -20,6 +20,16 @@ class SQLQueryAgentToolTests(unittest.TestCase):
         connection.commit()
         connection.close()
         self.schema = "## orders\n- order_id: INTEGER PRIMARY KEY\n- status: TEXT"
+        self.metrics = [
+            {
+                "id": "total_order_count",
+                "priority": 65,
+                "name": "全部订单数",
+                "description": "统计全部订单",
+                "keywords": ["订单数"],
+                "sql": "SELECT COUNT(*) AS order_count FROM orders;",
+            }
+        ]
 
     def tearDown(self):
         self.temp_dir.cleanup()
@@ -75,6 +85,49 @@ class SQLQueryAgentToolTests(unittest.TestCase):
         self.assertEqual(payload["status"], "error")
         self.assertEqual(payload["error_type"], "parse_error")
         self.assertIn("只读", payload["message"])
+
+    def test_metric_hit_uses_controlled_sql_without_fallback(self):
+        def model(prompt):
+            if "指标路由器" in prompt:
+                return '{"metric_id": "total_order_count"}'
+            raise AssertionError("指标命中时不应调用自由 SQL 生成")
+
+        tool = create_sql_query_tool(
+            self.db_path,
+            self.schema,
+            model,
+            metrics=self.metrics,
+        )
+
+        payload = json.loads(tool.invoke({"question": "订单数是多少"}))
+
+        self.assertEqual(payload["status"], "ok")
+        self.assertEqual(payload["source"], "metric_layer")
+        self.assertEqual(payload["metric_id"], "total_order_count")
+        self.assertEqual(payload["rows"], [[3]])
+
+    def test_unsupported_metric_uses_text_to_sql_fallback(self):
+        prompts = []
+
+        def model(prompt):
+            prompts.append(prompt)
+            if "指标路由器" in prompt:
+                return "UNSUPPORTED"
+            return "SELECT status, COUNT(*) AS order_count FROM orders GROUP BY status;"
+
+        tool = create_sql_query_tool(
+            self.db_path,
+            self.schema,
+            model,
+            metrics=self.metrics,
+        )
+
+        payload = json.loads(tool.invoke({"question": "按状态统计订单"}))
+
+        self.assertEqual(payload["status"], "ok")
+        self.assertEqual(payload["source"], "text_to_sql")
+        self.assertIsNone(payload["metric_id"])
+        self.assertEqual(len(prompts), 2)
 
 
 if __name__ == "__main__":

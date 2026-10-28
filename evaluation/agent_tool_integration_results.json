@@ -1,0 +1,21 @@
+[
+  {
+    "question": "订单量最高的下单渠道是哪一个？返回渠道和订单数。",
+    "source": "metric_layer",
+    "status": "ok",
+    "metric_id": "top_order_channel",
+    "rows": [
+      ["organic", 999]
+    ]
+  },
+  {
+    "question": "products 表商品当前平均标价是多少？",
+    "source": "text_to_sql",
+    "status": "ok",
+    "metric_id": null,
+    "rows": [
+      [823.6263333333334]
+    ]
+  }
+]
+

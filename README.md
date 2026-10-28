@@ -192,6 +192,15 @@ top_refund_category
 第二版留出题虽然没有提前用于路由调优，但与派生指标在同一阶段设计，
 因此仍不能替代后续完全独立的验收集。
 
+Agent Tool 指标优先集成验证：
+
+```text
+evaluation/agent_tool_integration_results.json
+```
+
+已登记问题返回 `source = metric_layer`；未登记的平均标价问题成功回退为
+`source = text_to_sql`，两种路径都保留 SQL Guard。
+
 ## 版本控制
 
 - 大型测试数据、模型文件、日志和缓存不进入 Git。
