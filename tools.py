@@ -4,11 +4,15 @@ Agent 工具函数 — 加载已有模型，定义预测/分群/特征分析工�
 """
 import os
 import sys
+import json
 import joblib
 import pandas as pd
 import numpy as np
+from pathlib import Path
 from langchain.tools import tool
 import config
+from sql_rag.agent_tool import create_sql_query_tool
+from sql_rag.ollama_model import create_ollama_model_callable
 
 # ═══════════════════════════════════════════════════
 # 全局加载（模块导入时执行一次）
@@ -306,11 +310,35 @@ def feature_importance(query: str = "10") -> str:
 # 工具注册表
 # ═══════════════════════════════════════════════════
 
-ALL_TOOLS = [predict_sales, customer_segmentation, return_prediction, feature_importance]
+_sql_schema_context = Path(config.SQL_SCHEMA_CONTEXT_PATH).read_text(encoding="utf-8")
+_sql_metrics = json.loads(
+    Path(config.SQL_METRICS_PATH).read_text(encoding="utf-8")
+)
+_sql_model_callable = create_ollama_model_callable(
+    temperature=0.0,
+    num_predict=512,
+)
+query_ecommerce_database = create_sql_query_tool(
+    config.ECOMMERCE_DB_PATH,
+    _sql_schema_context,
+    _sql_model_callable,
+    metrics=_sql_metrics,
+)
+
+ALL_TOOLS = [
+    predict_sales,
+    customer_segmentation,
+    return_prediction,
+    feature_importance,
+    query_ecommerce_database,
+]
 
 TOOL_DESCRIPTIONS = {
     "predict_sales": "预测订单销售额，基于用户/商品特征",
     "customer_segmentation": "RFM 客户分群：高价值、潜力、一般、流失风险",
     "return_prediction": "退货预测分析，查看各品类退货率",
     "feature_importance": "查看哪些特征对销售额影响最大",
+    "query_ecommerce_database": (
+        "查询任务一电商数据库；优先使用受控指标，未命中时回退只读 Text-to-SQL"
+    ),
 }

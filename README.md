@@ -201,6 +201,18 @@ evaluation/agent_tool_integration_results.json
 已登记问题返回 `source = metric_layer`；未登记的平均标价问题成功回退为
 `source = text_to_sql`，两种路径都保留 SQL Guard。
 
+正式注册到 `tools.ALL_TOOLS` 后，真实 Agent 已能调用
+`query_ecommerce_database`，并把原始自然语言问题作为 `question` 参数传入。
+
+注册冒烟证据：
+
+```text
+evaluation/agent_registration_smoke.json
+```
+
+发现残留风险：最终回答会把工具返回的 `organic` 翻译成“有机搜索”。
+后续需要增加结果表达护栏，禁止改写工具返回的枚举值。
+
 ## 版本控制
 
 - 大型测试数据、模型文件、日志和缓存不进入 Git。

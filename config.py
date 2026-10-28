@@ -8,6 +8,22 @@ import os
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 PROJECT_DIR = os.path.dirname(BASE_DIR)
 
+# 任务一数据库与 Text-to-SQL 知识文件
+ECOMMERCE_DB_PATH = os.environ.get(
+    "ECOMMERCE_DB_PATH",
+    os.path.join(BASE_DIR, "data", "ecommerce.db"),
+)
+SQL_SCHEMA_CONTEXT_PATH = os.path.join(
+    BASE_DIR,
+    "knowledge",
+    "schema_context.json",
+)
+SQL_METRICS_PATH = os.path.join(
+    BASE_DIR,
+    "knowledge",
+    "metrics.json",
+)
+
 # 默认基线数据随工作副本保存，避免依赖原始项目的上级目录结构
 BASELINE_DATA_DIR = os.path.join(BASE_DIR, "baseline_data")
 _DEFAULT_DATA_DIR = BASELINE_DATA_DIR

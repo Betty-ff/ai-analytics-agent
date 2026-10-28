@@ -43,6 +43,7 @@ class SQLQueryAgentToolTests(unittest.TestCase):
 
         self.assertEqual(tool.name, "query_ecommerce_database")
         self.assertIn("数据库", tool.description)
+        self.assertIn("不得传 SQL", tool.description)
         self.assertEqual(set(tool.args), {"question"})
 
     def test_returns_structured_json_for_successful_query(self):

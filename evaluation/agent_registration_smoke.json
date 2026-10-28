@@ -1,0 +1,17 @@
+{
+  "question": "订单量最高的下单渠道是哪一个？返回渠道和订单数。",
+  "tool_name": "query_ecommerce_database",
+  "tool_question_argument": "订单量最高的下单渠道是哪一个？返回渠道和订单数。",
+  "tool_result": {
+    "status": "ok",
+    "columns": ["channel", "order_count"],
+    "rows": [["organic", 999]],
+    "sql": "SELECT channel, COUNT(*) AS order_count FROM orders GROUP BY channel ORDER BY order_count DESC, channel LIMIT 1;",
+    "metric_id": "top_order_channel",
+    "metric_name": "订单最多订单渠道",
+    "source": "metric_layer"
+  },
+  "final_answer": "订单量最高的下单渠道是“有机搜索”，其订单数为999单。",
+  "observed_issue": "最终回答把 organic 翻译成了“有机搜索”，没有原样保留英文枚举值。"
+}
+

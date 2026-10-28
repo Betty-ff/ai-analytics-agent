@@ -79,7 +79,8 @@ def create_sql_query_tool(
         description=(
             "查询电商 SQLite 数据库。适用于金额、订单、客户、商品、退货等"
             "结构化数据问题。优先使用受控指标，未命中时回退到只读"
-            "Text-to-SQL。输入必须是完整中文问题。"
+            "Text-to-SQL。question 参数必须是用户原始完整中文问题，"
+            "不得传 SQL，不得把用户问题改写成查询语句。"
         ),
     )
 
