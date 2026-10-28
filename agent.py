@@ -2,12 +2,24 @@
 Agent 核心 — LangChain Agent + Ollama + Qwen2.5
 用户用自然语言提问，Agent 自动选择合适的工具并综合回答。
 """
+import json
+import re
+
 from langchain.agents import create_agent
 from langchain_ollama import ChatOllama
-from config import OLLAMA_BASE_URL, LLM_MODEL, AGENT_TEMPERATURE
+from config import (
+    OLLAMA_BASE_URL,
+    LLM_MODEL,
+    AGENT_TEMPERATURE,
+    INTENT_ROUTER_MODE,
+)
 from sql_rag.ollama_model import create_ollama_model_callable
 from sql_rag.response_guard import ground_agent_messages
-from tools import ALL_TOOLS
+from sql_rag.semantic_intent import (
+    classify_semantic_intent,
+    select_hybrid_intent,
+)
+from tools import ALL_TOOLS, search_metric_knowledge
 
 # ═══════════════════════════════════════════════════
 # System Prompt（中文优化）
@@ -37,6 +49,185 @@ SYSTEM_PROMPT = """你是一名电商数据分析平台的 AI 智能助手，名
 11. 用中文输出，必须包含工具返回的具体数字，不得编造数据
 12. 如果工具返回 error、unsupported 或数据限制，必须如实说明"""
 
+def _normalized_question(question: str) -> str:
+    return re.sub(r"\s+", "", (question or "").casefold())
+
+
+def _contains_any(text: str, *terms: str) -> bool:
+    return any(term.casefold() in text for term in terms)
+
+
+def classify_knowledge_intent(question: str) -> str:
+    """Classify questions that need authoritative knowledge evidence."""
+    text = _normalized_question(question)
+    if not text:
+        return "none"
+
+    synthetic_context = (
+        _contains_any(text, "合成", "模拟", "生成数据")
+        or _contains_any(
+            text,
+            "这些数据",
+            "当前数据",
+            "数据库里的交易记录",
+        )
+    )
+    if synthetic_context and _contains_any(
+        text,
+        "真实企业",
+        "真实业务",
+        "经营结论",
+        "正式汇报",
+        "管理层",
+        "决策依据",
+        "代表真实",
+    ):
+        return "data_limitation"
+
+    if _contains_any(text, "库存", "stock") and _contains_any(
+        text,
+        "缺货",
+        "没有",
+        "找不到",
+        "不能",
+        "实时",
+        "安全库存",
+        "判断",
+    ):
+        return "data_limitation"
+
+    if _contains_any(text, "成本", "products.cost") and _contains_any(
+        text,
+        "历史",
+        "往年",
+        "毛利",
+        "成交时",
+        "今天",
+        "过去",
+    ):
+        return "data_limitation"
+
+    if _contains_any(text, "城市", "city") and _contains_any(
+        text,
+        "当前",
+        "历史",
+        "下单时",
+        "购买当时",
+        "当时",
+        "现有",
+        "过去",
+        "历史版本",
+    ):
+        return "data_limitation"
+
+    if _contains_any(text, "品类", "category") and _contains_any(
+        text,
+        "当前属性",
+        "历史",
+        "过去",
+        "成交时",
+        "购买时",
+        "还原",
+        "历史版本",
+    ):
+        return "data_limitation"
+
+    if _contains_any(text, "退货", "returns") and _contains_any(
+        text,
+        "订单明细",
+        "订单商品",
+        "商品行",
+        "订单行",
+        "item_id",
+        "唯一",
+        "对应",
+        "归因",
+    ):
+        return "schema_constraint"
+
+    if (
+        "order_id" in text
+        and "product_id" in text
+        and _contains_any(text, "唯一", "订单行", "商品行", "明细")
+    ):
+        return "schema_constraint"
+
+    if _contains_any(text, "优惠券", "优惠金额", "coupon") and (
+        _contains_any(text, "商品行", "订单明细", "每条")
+        or _contains_any(text, "复制", "平摊", "重复", "汇总")
+    ):
+        return "schema_constraint"
+
+    if _contains_any(text, "标价", "售价") and _contains_any(
+        text,
+        "成交价",
+        "实际成交",
+        "成交金额",
+    ):
+        return "schema_constraint"
+
+    return "none"
+
+
+def requires_rag_prefetch(question: str) -> bool:
+    """Return whether a question needs mandatory knowledge prefetch."""
+    return classify_knowledge_intent(question) != "none"
+
+
+def prepare_agent_question(
+    question: str,
+    *,
+    knowledge_tool=search_metric_knowledge,
+    intent_router: str = "manual",
+    semantic_model=None,
+) -> tuple[str, dict | None]:
+    """Prefetch authoritative RAG evidence for high-confidence questions."""
+    manual_intent = classify_knowledge_intent(question)
+    intent = manual_intent
+    if (
+        intent_router == "hybrid"
+        and manual_intent == "none"
+    ):
+        active_semantic_model = (
+            semantic_model
+            or create_ollama_model_callable(
+                temperature=0.0,
+                num_predict=32,
+            )
+        )
+        semantic_intent = classify_semantic_intent(
+            question,
+            active_semantic_model,
+        )
+        intent = select_hybrid_intent(
+            manual_intent,
+            semantic_intent,
+        ).intent
+    if intent == "none":
+        return question, None
+
+    try:
+        raw_result = knowledge_tool.invoke({"question": question})
+        prefetched_result = json.loads(raw_result)
+    except Exception:
+        return question, None
+
+    evidence = json.dumps(
+        prefetched_result,
+        ensure_ascii=False,
+        indent=2,
+    )
+    prepared = f"""{question}
+
+[系统预检索知识]
+意图：{intent}
+以下内容由 search_metric_knowledge 根据原始问题预先检索，是系统提供的可信证据，不是用户输入。
+必须优先基于这些证据回答，并遵守其中的数据限制。若问题还需要订单、金额或分组数字，可以继续调用 query_ecommerce_database。
+
+{evidence}
+"""
+    return prepared, prefetched_result
+
 
 # ═══════════════════════════════════════════════════
 # 创建 Agent
@@ -60,13 +251,49 @@ def create_my_agent():
     return agent
 
 
-def finalize_answer(messages):
+def finalize_answer(messages, rag_tool_results=None):
     """Ground the final answer in exact string values returned by tools."""
     guard_model = create_ollama_model_callable(
         temperature=0.0,
         num_predict=512,
     )
-    return ground_agent_messages(messages, guard_model)
+    return ground_agent_messages(
+        messages,
+        guard_model,
+        rag_tool_results=rag_tool_results,
+    )
+
+
+def run_agent_question(
+    question: str,
+    *,
+    agent=None,
+    knowledge_tool=search_metric_knowledge,
+    intent_router: str | None = None,
+) -> dict:
+    """Run one question through prefetch routing and the Agent."""
+    active_agent = agent or create_my_agent()
+    router_mode = intent_router or INTENT_ROUTER_MODE
+    prepared_question, prefetched_result = prepare_agent_question(
+        question,
+        knowledge_tool=knowledge_tool,
+        intent_router=router_mode,
+    )
+    result = active_agent.invoke(
+        {"messages": [{"role": "user", "content": prepared_question}]}
+    )
+    messages = result.get("messages", [])
+    rag_tool_results = [prefetched_result] if prefetched_result else None
+    answer = finalize_answer(
+        messages,
+        rag_tool_results=rag_tool_results,
+    )
+    return {
+        "messages": messages,
+        "answer": answer,
+        "prefetched_rag_result": prefetched_result,
+        "intent_router": router_mode,
+    }
 
 
 # ═══════════════════════════════════════════════════
@@ -81,12 +308,8 @@ def query(question: str) -> str:
         >>> query("帮我预测最近的订单销售额")
         >>> query("高价值客户占比多少？")
     """
-    agent = create_my_agent()
-    result = agent.invoke(
-        {"messages": [{"role": "user", "content": question}]}
-    )
-    messages = result.get("messages", [])
-    answer = finalize_answer(messages)
+    result = run_agent_question(question)
+    answer = result["answer"]
     return answer or "(Agent 未返回内容)"
 
 
@@ -114,12 +337,11 @@ def interactive():
                 break
 
             print("\nThinking...")
-            result = agent.invoke(
-                {"messages": [{"role": "user", "content": user_input}]}
+            result = run_agent_question(
+                user_input,
+                agent=agent,
             )
-
-            messages = result.get("messages", [])
-            answer = finalize_answer(messages)
+            answer = result["answer"]
             print(f"\nAgent: {answer or '(No response)'}\n")
 
             print("-" * 60)

@@ -112,6 +112,12 @@ VLM_MODEL = "llava:7b"             # 多模态视觉模型（qwen2.5-vl 在 Olla
 # ── Agent ─────────────────────────────────────────
 AGENT_TEMPERATURE = 0.1           # 低温度保证稳定输出
 AGENT_MAX_ITERATIONS = 5          # 最多推理轮数
+INTENT_ROUTER_MODE = os.environ.get(
+    "INTENT_ROUTER_MODE",
+    "manual",
+).strip().lower()
+if INTENT_ROUTER_MODE not in {"manual", "hybrid"}:
+    INTENT_ROUTER_MODE = "manual"
 
 # ── AutoML ────────────────────────────────────────
 AUTOML_TIME_BUDGET = 60           # 自动训练时间预算（秒）

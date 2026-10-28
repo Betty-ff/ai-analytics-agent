@@ -3,8 +3,10 @@ import unittest
 from types import SimpleNamespace
 
 from sql_rag.response_guard import (
+    append_rag_sources,
     ensure_grounded_answer,
     extract_grounding_values,
+    format_rag_sources,
     format_grounded_answer,
     ground_agent_messages,
     validate_final_answer,
@@ -97,6 +99,188 @@ class ResponseGuardTests(unittest.TestCase):
         )
 
         self.assertIn("organic", result)
+
+    def test_formats_rag_sources_with_display_name_and_source_id(self):
+        tool_result = {
+            "status": "ok",
+            "results": [
+                {
+                    "source": "metric_dictionary",
+                    "section": "1. 收入指标 / GMV",
+                    "text": "GMV 扣除明细折扣。",
+                },
+                {
+                    "source": "schema_card",
+                    "section": "7. 指标口径 / 7.1 GMV",
+                    "text": "GMV 使用 completed 或 paid 订单。",
+                },
+            ],
+        }
+
+        result = format_rag_sources(tool_result)
+
+        self.assertEqual(
+            result,
+            "来源：\n"
+            "- 指标字典（metric_dictionary） / 1. 收入指标 / GMV\n"
+            "- Schema 卡片（schema_card） / 7. 指标口径 / 7.1 GMV",
+        )
+
+    def test_replaces_model_written_source_block_with_authoritative_sources(self):
+        tool_result = {
+            "status": "ok",
+            "results": [
+                {
+                    "source": "metric_dictionary",
+                    "section": "1. 收入指标 / GMV",
+                    "text": "GMV 扣除明细折扣。",
+                }
+            ],
+        }
+        draft_answer = (
+            "GMV 会扣除明细折扣。\n\n"
+            "来源：\n"
+            "- data_limitations / 合成数据"
+        )
+
+        result = append_rag_sources(draft_answer, [tool_result])
+
+        self.assertTrue(result.startswith("GMV 会扣除明细折扣。"))
+        self.assertNotIn("data_limitations / 合成数据", result)
+        self.assertIn(
+            "- 指标字典（metric_dictionary） / 1. 收入指标 / GMV",
+            result,
+        )
+
+    def test_replaces_multiple_model_source_sections_and_keeps_body(self):
+        tool_result = {
+            "status": "ok",
+            "results": [
+                {
+                    "source": "metric_dictionary",
+                    "section": "1. 收入指标 / GMV",
+                    "text": "GMV 扣除明细折扣。",
+                }
+            ],
+        }
+        draft_answer = (
+            "数据来源会影响指标口径的理解。\n\n"
+            "GMV 会扣除明细折扣。\n\n"
+            "以上信息来源于：\n"
+            "- `metric_dictionary` 中的 GMV\n"
+            "- `schema_card` 中的 GMV\n\n"
+            "来源：\n"
+            "- 指标定义 / GMV"
+        )
+
+        result = append_rag_sources(draft_answer, [tool_result])
+
+        self.assertTrue(
+            result.startswith("数据来源会影响指标口径的理解。")
+        )
+        self.assertNotIn("以上信息来源于", result)
+        self.assertNotIn("`metric_dictionary` 中的 GMV", result)
+        self.assertEqual(result.count("来源："), 1)
+        self.assertIn(
+            "- 指标字典（metric_dictionary） / 1. 收入指标 / GMV",
+            result,
+        )
+
+    def test_replaces_variant_source_header_created_by_model(self):
+        tool_result = {
+            "status": "ok",
+            "results": [
+                {
+                    "source": "metric_dictionary",
+                    "section": "1. 收入指标 / GMV",
+                    "text": "GMV 扣除明细折扣。",
+                }
+            ],
+        }
+        draft_answer = (
+            "GMV 会扣除明细折扣。\n\n"
+            "详细信息来源于：\n"
+            "- `metric_dictionary` 中的 GMV\n"
+            "- `schema_card` 中的 GMV"
+        )
+
+        result = append_rag_sources(draft_answer, [tool_result])
+
+        self.assertNotIn("详细信息来源于", result)
+        self.assertNotIn("`metric_dictionary` 中的 GMV", result)
+        self.assertEqual(result.count("来源："), 1)
+
+    def test_ground_agent_messages_appends_rag_sources_from_tool_message(self):
+        tool_result = {
+            "status": "ok",
+            "query": "本项目 GMV 口径是什么？",
+            "results": [
+                {
+                    "source": "metric_dictionary",
+                    "section": "1. 收入指标 / GMV",
+                    "text": "GMV 扣除明细折扣。",
+                    "score": 0.4,
+                }
+            ],
+        }
+        messages = [
+            SimpleNamespace(type="human", content="本项目 GMV 口径是什么？"),
+            SimpleNamespace(
+                type="tool",
+                content=json.dumps(tool_result, ensure_ascii=False),
+            ),
+            SimpleNamespace(
+                type="ai",
+                content=(
+                    "GMV 会扣除明细折扣。\n\n"
+                    "来源：\n"
+                    "- 指标定义 / GMV"
+                ),
+            ),
+        ]
+
+        result = ground_agent_messages(messages, lambda prompt: "unused")
+
+        self.assertTrue(result.startswith("GMV 会扣除明细折扣。"))
+        self.assertNotIn("- 指标定义 / GMV", result)
+        self.assertIn(
+            "- 指标字典（metric_dictionary） / 1. 收入指标 / GMV",
+            result,
+        )
+
+    def test_appends_prefetched_rag_sources_without_tool_message(self):
+        tool_result = {
+            "status": "ok",
+            "results": [
+                {
+                    "source": "data_limitations",
+                    "section": "合成数据",
+                    "text": "当前数据库使用合成电商数据。",
+                }
+            ],
+        }
+        messages = [
+            SimpleNamespace(
+                type="human",
+                content="这些数据能代表真实企业经营结论吗？",
+            ),
+            SimpleNamespace(
+                type="ai",
+                content="这些数据不能代表真实企业经营结论。",
+            ),
+        ]
+
+        result = ground_agent_messages(
+            messages,
+            lambda prompt: "unused",
+            rag_tool_results=[tool_result],
+        )
+
+        self.assertIn("这些数据不能代表真实企业经营结论。", result)
+        self.assertIn(
+            "- 数据限制说明（data_limitations） / 合成数据",
+            result,
+        )
 
 
 if __name__ == "__main__":

@@ -19,7 +19,7 @@ sys.path.insert(0, '.')
 import gradio as gr
 import pandas as pd
 
-from agent import create_my_agent, finalize_answer
+from agent import run_agent_question
 from automl_module import automl_compare, run_automl_regression, run_automl_classification
 from multimodal_module import cross_modal_analysis
 from auto_pipeline import detect_columns_report, detect_columns, run_full_pipeline, pipeline_summary
@@ -51,13 +51,10 @@ def chat_with_agent(message, history):
     if not message or not message.strip():
         return "", history
 
-    agent = create_my_agent()
-    messages = [{"role": "user", "content": message}]
-
     try:
-        result = agent.invoke({"messages": messages})
-        msgs = result.get("messages", [])
-        answer = finalize_answer(msgs)
+        result = run_agent_question(message)
+        msgs = result["messages"]
+        answer = result["answer"]
         if not answer and msgs:
             answer = str(msgs[-1].content)
     except Exception as e:

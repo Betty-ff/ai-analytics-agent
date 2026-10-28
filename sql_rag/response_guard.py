@@ -8,6 +8,19 @@ from collections.abc import Callable, Mapping, Sequence
 from typing import Any
 
 
+_RAG_SOURCE_DISPLAY_NAMES = {
+    "metric_dictionary": "指标字典",
+    "analysis_report": "分析报告",
+    "schema_card": "Schema 卡片",
+    "data_limitations": "数据限制说明",
+}
+_SOURCE_HEADER = re.compile(
+    r"^\s*(?:\*\*)?"
+    r"[^：:\n]{0,20}(?:来源于|来源)"
+    r"(?:\*\*)?\s*[：:].*$"
+)
+
+
 def extract_grounding_values(tool_result: Mapping[str, Any]) -> list[str]:
     """Extract non-empty string values from result rows."""
     values: list[str] = []
@@ -83,13 +96,36 @@ def format_grounded_answer(tool_result: Mapping[str, Any]) -> str:
     return "\n".join(rendered_rows)
 
 
+def format_rag_sources(tool_result: Mapping[str, Any]) -> str:
+    """Format RAG citations with human-readable and auditable names."""
+    return _format_rag_citations([tool_result])
+
+
+def append_rag_sources(
+    answer: str,
+    tool_results: Sequence[Mapping[str, Any]],
+) -> str:
+    """Replace model-written sources with authoritative Tool citations."""
+    citations_block = _format_rag_citations(tool_results)
+    if not citations_block:
+        return answer
+
+    body = _strip_trailing_source_block(answer).rstrip()
+    if not body:
+        return citations_block
+    return f"{body}\n\n{citations_block}"
+
+
 def ground_agent_messages(
     messages: Sequence[Any],
     model_callable: Callable[[str], str],
+    rag_tool_results: Sequence[Mapping[str, Any]] | None = None,
 ) -> str:
     """Ground the last AI answer using the last ToolMessage result."""
     final_answer = ""
     tool_result: Mapping[str, Any] | None = None
+    extra_rag_tool_results = list(rag_tool_results or [])
+    message_rag_tool_results: list[Mapping[str, Any]] = []
     question = ""
 
     for message in messages:
@@ -104,17 +140,79 @@ def ground_agent_messages(
                 parsed = None
             if isinstance(parsed, dict):
                 tool_result = parsed
+                if isinstance(parsed.get("results"), list):
+                    message_rag_tool_results.append(parsed)
         elif message_type == "ai" and isinstance(content, str) and content.strip():
             final_answer = content
 
-    if tool_result is None or not final_answer:
+    if not final_answer:
         return final_answer
-    return ensure_grounded_answer(
+    if tool_result is None:
+        return append_rag_sources(final_answer, extra_rag_tool_results)
+    grounded_answer = ensure_grounded_answer(
         question,
         tool_result,
         final_answer,
         model_callable,
     )
+    return append_rag_sources(
+        grounded_answer,
+        [*extra_rag_tool_results, *message_rag_tool_results],
+    )
+
+
+def _format_rag_citations(
+    tool_results: Sequence[Mapping[str, Any]],
+) -> str:
+    citations = _collect_rag_citations(tool_results)
+    if not citations:
+        return ""
+
+    lines = ["来源："]
+    for source, section in citations:
+        display_name = _RAG_SOURCE_DISPLAY_NAMES.get(source)
+        if display_name and display_name != source:
+            source_label = f"{display_name}（{source}）"
+        else:
+            source_label = source
+        lines.append(f"- {source_label} / {section}")
+    return "\n".join(lines)
+
+
+def _collect_rag_citations(
+    tool_results: Sequence[Mapping[str, Any]],
+) -> list[tuple[str, str]]:
+    citations: list[tuple[str, str]] = []
+    for tool_result in tool_results:
+        for result in tool_result.get("results") or []:
+            if not isinstance(result, Mapping):
+                continue
+            source = str(result.get("source", "")).strip()
+            section = str(result.get("section", "")).strip()
+            citation = (source, section)
+            if source and section and citation not in citations:
+                citations.append(citation)
+    return citations
+
+
+def _strip_trailing_source_block(answer: str) -> str:
+    stripped_answer = answer.rstrip()
+    while True:
+        lines = stripped_answer.splitlines()
+        found_source_block = False
+        for index in range(len(lines) - 1, -1, -1):
+            if not _SOURCE_HEADER.match(lines[index]):
+                continue
+            trailing_lines = lines[index + 1 :]
+            if all(
+                not line.strip() or line.lstrip().startswith(("-", "*"))
+                for line in trailing_lines
+            ):
+                stripped_answer = "\n".join(lines[:index]).rstrip()
+                found_source_block = True
+            break
+        if not found_source_block:
+            return stripped_answer
 
 
 def _build_repair_prompt(

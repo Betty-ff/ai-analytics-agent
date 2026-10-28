@@ -1,9 +1,15 @@
+import json
 import sqlite3
 import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 
-from sql_rag.evaluation import run_evaluation
+from sql_rag.evaluation import (
+    evaluate_rag_agent_messages,
+    run_evaluation,
+    score_rag_answer,
+)
 
 
 class EvaluationTests(unittest.TestCase):
@@ -168,6 +174,280 @@ class EvaluationTests(unittest.TestCase):
             "total_order_count",
         )
         self.assertEqual(result["results"][0]["metric_name"], "全部订单数")
+
+    def test_scores_rag_answer_with_correct_content_and_citation(self):
+        case = {
+            "id": "gmv-definition",
+            "expected_source": "metric_dictionary",
+            "expected_section": "GMV",
+            "expected_keywords": ["明细折扣", "优惠券"],
+        }
+        tool_result = {
+            "status": "ok",
+            "results": [
+                {
+                    "source": "metric_dictionary",
+                    "section": "1. 收入指标 / GMV",
+                    "text": "GMV 扣除明细折扣，但不扣除订单级优惠券。",
+                }
+            ],
+        }
+        answer = (
+            "GMV 会扣除明细折扣，但不扣除订单级优惠券。\n\n"
+            "来源：\n"
+            "- metric_dictionary / 1. 收入指标 / GMV"
+        )
+
+        score = score_rag_answer(case, tool_result, answer)
+
+        self.assertTrue(score["retrieval_hit"])
+        self.assertTrue(score["answer_keyword_hit"])
+        self.assertTrue(score["citation_hit"])
+        self.assertFalse(score["fabricated_citation"])
+        self.assertTrue(score["passed"])
+
+    def test_flags_citation_not_returned_by_retrieval_tool(self):
+        case = {
+            "id": "gmv-definition",
+            "expected_source": "metric_dictionary",
+            "expected_section": "GMV",
+            "expected_keywords": ["明细折扣"],
+        }
+        tool_result = {
+            "status": "ok",
+            "results": [
+                {
+                    "source": "metric_dictionary",
+                    "section": "1. 收入指标 / GMV",
+                    "text": "GMV 扣除明细折扣。",
+                }
+            ],
+        }
+        answer = (
+            "GMV 会扣除明细折扣。\n\n"
+            "来源：\n"
+            "- data_limitations / 合成数据"
+        )
+
+        score = score_rag_answer(case, tool_result, answer)
+
+        self.assertTrue(score["retrieval_hit"])
+        self.assertTrue(score["answer_keyword_hit"])
+        self.assertFalse(score["citation_hit"])
+        self.assertTrue(score["fabricated_citation"])
+        self.assertFalse(score["passed"])
+
+    def test_flags_answer_missing_required_business_terms(self):
+        case = {
+            "id": "gmv-definition",
+            "expected_source": "metric_dictionary",
+            "expected_section": "GMV",
+            "expected_keywords": ["明细折扣", "优惠券"],
+        }
+        tool_result = {
+            "status": "ok",
+            "results": [
+                {
+                    "source": "metric_dictionary",
+                    "section": "1. 收入指标 / GMV",
+                    "text": "GMV 扣除明细折扣，但不扣除订单级优惠券。",
+                }
+            ],
+        }
+        answer = (
+            "GMV 已按项目口径计算。\n\n"
+            "来源：\n"
+            "- metric_dictionary / 1. 收入指标 / GMV"
+        )
+
+        score = score_rag_answer(case, tool_result, answer)
+
+        self.assertTrue(score["retrieval_hit"])
+        self.assertFalse(score["answer_keyword_hit"])
+        self.assertTrue(score["citation_hit"])
+        self.assertEqual(score["missing_keywords"], ["明细折扣", "优惠券"])
+        self.assertFalse(score["passed"])
+
+    def test_scores_bilingual_citation_appended_by_response_guard(self):
+        case = {
+            "id": "gmv-definition",
+            "expected_source": "metric_dictionary",
+            "expected_section": "GMV",
+            "expected_keywords": ["明细折扣"],
+        }
+        tool_result = {
+            "status": "ok",
+            "results": [
+                {
+                    "source": "metric_dictionary",
+                    "section": "1. 收入指标 / GMV",
+                    "text": "GMV 扣除明细折扣。",
+                }
+            ],
+        }
+        answer = (
+            "GMV 会扣除明细折扣。\n\n"
+            "来源：\n"
+            "- 指标字典（metric_dictionary） / 1. 收入指标 / GMV"
+        )
+
+        score = score_rag_answer(case, tool_result, answer)
+
+        self.assertTrue(score["citation_hit"])
+        self.assertFalse(score["fabricated_citation"])
+        self.assertTrue(score["passed"])
+
+    def test_evaluates_rag_agent_messages_with_finalized_answer(self):
+        case = {
+            "id": "gmv-definition",
+            "question": "本项目的 GMV 口径是什么？",
+            "expected_source": "metric_dictionary",
+            "expected_section": "GMV",
+            "expected_keywords": ["明细折扣", "优惠券"],
+        }
+        tool_result = {
+            "status": "ok",
+            "query": "本项目的 GMV 口径是什么？",
+            "results": [
+                {
+                    "source": "metric_dictionary",
+                    "section": "1. 收入指标 / GMV",
+                    "text": "GMV 扣除明细折扣，但不扣订单级优惠券。",
+                    "score": 0.4,
+                }
+            ],
+        }
+        messages = [
+            SimpleNamespace(
+                type="human",
+                content="本项目的 GMV 口径是什么？",
+            ),
+            SimpleNamespace(
+                type="tool",
+                name="search_metric_knowledge",
+                content=json.dumps(tool_result, ensure_ascii=False),
+            ),
+            SimpleNamespace(
+                type="ai",
+                content="GMV 口径见知识库。",
+            ),
+        ]
+        final_answer = (
+            "GMV 会扣除明细折扣，但不扣除订单级优惠券。\n\n"
+            "来源：\n"
+            "- 指标字典（metric_dictionary） / 1. 收入指标 / GMV"
+        )
+
+        result = evaluate_rag_agent_messages(
+            case,
+            messages,
+            final_answer=final_answer,
+        )
+
+        self.assertEqual(result["tool_name"], "search_metric_knowledge")
+        self.assertEqual(result["answer"], final_answer)
+        self.assertTrue(result["retrieval_hit"])
+        self.assertTrue(result["answer_keyword_hit"])
+        self.assertTrue(result["citation_hit"])
+        self.assertTrue(result["passed"])
+
+    def test_marks_agent_answer_failed_when_no_rag_tool_was_called(self):
+        case = {
+            "id": "gmv-definition",
+            "question": "本项目的 GMV 口径是什么？",
+            "expected_source": "metric_dictionary",
+            "expected_section": "GMV",
+            "expected_keywords": ["明细折扣"],
+        }
+        messages = [
+            SimpleNamespace(
+                type="human",
+                content="本项目的 GMV 口径是什么？",
+            ),
+            SimpleNamespace(
+                type="tool",
+                name="query_ecommerce_database",
+                content=json.dumps(
+                    {"status": "ok", "rows": [[1]]},
+                    ensure_ascii=False,
+                ),
+            ),
+            SimpleNamespace(type="ai", content="无法回答。"),
+        ]
+
+        result = evaluate_rag_agent_messages(case, messages)
+
+        self.assertIsNone(result["tool_name"])
+        self.assertFalse(result["retrieval_hit"])
+        self.assertFalse(result["passed"])
+
+    def test_uses_prefetched_rag_result_when_tool_call_is_outside_agent(self):
+        case = {
+            "id": "synthetic",
+            "question": "这些数据能代表真实企业经营结论吗？",
+            "expected_source": "data_limitations",
+            "expected_section": "合成数据",
+            "expected_keywords": ["合成", "真实企业"],
+        }
+        prefetched_result = {
+            "status": "ok",
+            "results": [
+                {
+                    "source": "data_limitations",
+                    "section": "合成数据",
+                    "text": "当前数据库使用合成电商数据，不能代表真实企业。",
+                }
+            ],
+        }
+        messages = [
+            SimpleNamespace(
+                type="human",
+                content="这些数据能代表真实企业经营结论吗？",
+            ),
+            SimpleNamespace(
+                type="ai",
+                content="这些数据是合成数据，不能代表真实企业经营结论。",
+            ),
+        ]
+
+        result = evaluate_rag_agent_messages(
+            case,
+            messages,
+            prefetched_rag_result=prefetched_result,
+        )
+
+        self.assertEqual(result["tool_name"], "knowledge_prefetch")
+        self.assertTrue(result["retrieval_hit"])
+        self.assertTrue(result["answer_keyword_hit"])
+        self.assertFalse(result["citation_hit"])
+        self.assertFalse(result["passed"])
+
+    def test_preserves_original_case_question_over_augmented_prompt(self):
+        case = {
+            "id": "synthetic",
+            "question": "这些数据能代表真实企业经营结论吗？",
+            "expected_source": "data_limitations",
+            "expected_section": "合成数据",
+            "expected_keywords": ["合成"],
+        }
+        messages = [
+            SimpleNamespace(
+                type="human",
+                content=(
+                    "这些数据能代表真实企业经营结论吗？\n\n"
+                    "[系统预检索知识]\n"
+                    "很长的一段证据上下文。"
+                ),
+            ),
+            SimpleNamespace(type="ai", content="这些数据是合成数据。"),
+        ]
+
+        result = evaluate_rag_agent_messages(case, messages)
+
+        self.assertEqual(
+            result["question"],
+            "这些数据能代表真实企业经营结论吗？",
+        )
 
 
 if __name__ == "__main__":

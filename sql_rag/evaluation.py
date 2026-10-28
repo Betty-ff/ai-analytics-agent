@@ -2,12 +2,193 @@
 
 from __future__ import annotations
 
+import json
 import math
+import re
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
 from .orchestrator import run_text_to_sql
+
+
+_CITATION_LINE = re.compile(
+    r"^\s*[-*]\s*(?:[^()\n]*?（)?"
+    r"([A-Za-z][A-Za-z0-9_]*)(?:）)?\s*/\s*(.+?)\s*$"
+)
+
+
+def score_rag_answer(
+    case: Mapping[str, Any],
+    tool_result: Mapping[str, Any],
+    answer: str,
+) -> dict[str, Any]:
+    """Score retrieval, content coverage, and citation fidelity."""
+    expected_source = str(case.get("expected_source", "")).strip()
+    expected_section = str(case.get("expected_section", "")).strip()
+    expected_keywords = [
+        str(keyword).strip()
+        for keyword in case.get("expected_keywords", [])
+        if str(keyword).strip()
+    ]
+    results = [
+        result
+        for result in tool_result.get("results", [])
+        if isinstance(result, Mapping)
+    ]
+
+    retrieval_hit = any(
+        _source_matches(result, expected_source)
+        and _section_matches(result, expected_section)
+        for result in results
+    )
+
+    normalized_answer = answer.casefold() if isinstance(answer, str) else ""
+    missing_keywords = [
+        keyword
+        for keyword in expected_keywords
+        if keyword.casefold() not in normalized_answer
+    ]
+    answer_keyword_hit = not missing_keywords
+
+    citations = (
+        _extract_citations(answer)
+        if isinstance(answer, str)
+        else []
+    )
+    citation_hit = any(
+        source == expected_source
+        and expected_section.casefold() in section.casefold()
+        for source, section in citations
+    )
+    fabricated_citation = any(
+        not any(
+            source == str(result.get("source", "")).strip()
+            and _sections_overlap(
+                section,
+                str(result.get("section", "")).strip(),
+            )
+            for result in results
+        )
+        for source, section in citations
+    )
+
+    return {
+        "retrieval_hit": retrieval_hit,
+        "answer_keyword_hit": answer_keyword_hit,
+        "citation_hit": citation_hit,
+        "fabricated_citation": fabricated_citation,
+        "missing_keywords": missing_keywords,
+        "passed": (
+            retrieval_hit
+            and answer_keyword_hit
+            and citation_hit
+            and not fabricated_citation
+        ),
+    }
+
+
+def evaluate_rag_agent_messages(
+    case: Mapping[str, Any],
+    messages: Sequence[Any],
+    *,
+    final_answer: str | None = None,
+    prefetched_rag_result: Mapping[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Evaluate one Agent message chain against one RAG case."""
+    question = str(case.get("question", ""))
+    answer = final_answer or ""
+    tool_result: Mapping[str, Any] | None = None
+    tool_name: str | None = None
+
+    for message in messages:
+        message_type = _message_value(message, "type")
+        content = _message_value(message, "content")
+        if (
+            message_type == "human"
+            and not question
+            and isinstance(content, str)
+        ):
+            question = content
+        elif message_type == "tool" and isinstance(content, str):
+            try:
+                parsed = json.loads(content)
+            except json.JSONDecodeError:
+                parsed = None
+            if isinstance(parsed, dict) and isinstance(
+                parsed.get("results"),
+                list,
+            ):
+                tool_result = parsed
+                name = _message_value(message, "name")
+                tool_name = str(name) if name else None
+        elif (
+            message_type == "ai"
+            and final_answer is None
+            and isinstance(content, str)
+            and content.strip()
+        ):
+            answer = content
+
+    effective_tool_result = (
+        tool_result
+        or prefetched_rag_result
+        or {"status": "no_results", "results": []}
+    )
+    if tool_name is None and tool_result is None and prefetched_rag_result:
+        tool_name = "knowledge_prefetch"
+    score = score_rag_answer(case, effective_tool_result, answer)
+    return {
+        "id": str(case.get("id", "")),
+        "question": question,
+        "answer": answer,
+        "tool_name": tool_name,
+        "tool_result": effective_tool_result,
+        **score,
+    }
+
+
+def _extract_citations(answer: str) -> list[tuple[str, str]]:
+    citations: list[tuple[str, str]] = []
+    for line in answer.splitlines():
+        match = _CITATION_LINE.match(line)
+        if match:
+            citations.append((match.group(1), match.group(2)))
+    return citations
+
+
+def _source_matches(result: Mapping[str, Any], expected_source: str) -> bool:
+    return str(result.get("source", "")).strip() == expected_source
+
+
+def _section_matches(
+    result: Mapping[str, Any],
+    expected_section: str,
+) -> bool:
+    section = str(result.get("section", "")).strip()
+    return bool(
+        expected_section
+        and expected_section.casefold() in section.casefold()
+    )
+
+
+def _sections_overlap(actual: str, allowed: str) -> bool:
+    actual_folded = actual.casefold()
+    allowed_folded = allowed.casefold()
+    return bool(
+        allowed_folded
+        and (
+            actual_folded == allowed_folded
+            or actual_folded in allowed_folded
+            or allowed_folded in actual_folded
+        )
+    )
+
+
+def _message_value(message: Any, key: str) -> Any:
+    if isinstance(message, Mapping):
+        return message.get(key)
+    return getattr(message, key, None)
 
 
 def run_evaluation(

@@ -1,4 +1,190 @@
+import json
 import unittest
+
+
+class KnowledgePrefetchRoutingTests(unittest.TestCase):
+    def test_matches_high_confidence_data_limit_questions(self):
+        from agent import requires_rag_prefetch
+
+        questions = [
+            "这些数据能代表真实企业经营结论吗？",
+            "合成数据可以当成真实企业经营结果吗？",
+            "为什么退货记录不能唯一定位订单明细？",
+            "退货数据没有 item_id，为什么无法对应到具体订单行？",
+            "为什么历史毛利不能直接使用当前商品成本？",
+        ]
+
+        for question in questions:
+            with self.subTest(question=question):
+                self.assertTrue(requires_rag_prefetch(question))
+
+    def test_does_not_match_general_business_questions(self):
+        from agent import requires_rag_prefetch
+
+        questions = [
+            "订单渠道和客户获客渠道为什么不能混用？",
+            "退货率是多少？",
+            "订单级优惠券总金额是多少？",
+            "哪些品类销售额最高？",
+        ]
+
+        for question in questions:
+            with self.subTest(question=question):
+                self.assertFalse(requires_rag_prefetch(question))
+
+    def test_classifies_generalized_limitation_intents(self):
+        from agent import classify_knowledge_intent
+
+        cases = {
+            "这些数字是模拟出来的吗，能不能用于正式汇报？": "data_limitation",
+            "没有退货商品行编号时，怎么对应具体订单商品？": "schema_constraint",
+            "把订单优惠金额平摊到每个商品行后会重复吗？": "schema_constraint",
+            "分析购买当时客户所在地，现有城市字段够吗？": "data_limitation",
+            "按照当时客户所在地，现有城市字段够吗？": "data_limitation",
+            "计算往年利润时，用今天的成本合理吗？": "data_limitation",
+            "order_id+product_id 能否唯一指向一条商品行？": "schema_constraint",
+            "当前的销售标价能等同于实际成交价吗？": "schema_constraint",
+        }
+
+        for question, expected_intent in cases.items():
+            with self.subTest(question=question):
+                self.assertEqual(
+                    classify_knowledge_intent(question),
+                    expected_intent,
+                )
+
+    def test_generalized_classifier_keeps_metric_questions_out(self):
+        from agent import classify_knowledge_intent
+
+        questions = [
+            "订单渠道收入按什么字段汇总？",
+            "有效订单数统计哪些订单状态？",
+            "退货率是多少？",
+            "优惠券总金额是多少？",
+            "客单价的分母是什么？",
+            "高价值客户分群怎么计算？",
+        ]
+
+        for question in questions:
+            with self.subTest(question=question):
+                self.assertEqual(
+                    classify_knowledge_intent(question),
+                    "none",
+                )
+
+    def test_prepare_agent_question_prefetches_rag_evidence(self):
+        from agent import prepare_agent_question
+
+        calls = []
+        tool_result = {
+            "status": "ok",
+            "query": "这些数据能代表真实企业经营结论吗？",
+            "results": [
+                {
+                    "source": "data_limitations",
+                    "section": "合成数据",
+                    "text": "当前数据库使用合成电商数据。",
+                    "score": 0.4,
+                }
+            ],
+        }
+
+        class FakeTool:
+            def invoke(self, payload):
+                calls.append(payload)
+                return json.dumps(tool_result, ensure_ascii=False)
+
+        prepared, prefetched = prepare_agent_question(
+            "这些数据能代表真实企业经营结论吗？",
+            knowledge_tool=FakeTool(),
+        )
+
+        self.assertEqual(
+            calls,
+            [{"question": "这些数据能代表真实企业经营结论吗？"}],
+        )
+        self.assertIn("[系统预检索知识]", prepared)
+        self.assertIn("data_limitations", prepared)
+        self.assertEqual(prefetched, tool_result)
+
+    def test_manual_mode_does_not_call_semantic_fallback(self):
+        from agent import prepare_agent_question
+
+        def failing_semantic_model(prompt):
+            raise AssertionError("默认手工模式不应调用语义模型")
+
+        prepared, prefetched = prepare_agent_question(
+            "现价和实际支付金额什么时候不能混用？",
+            intent_router="manual",
+            semantic_model=failing_semantic_model,
+        )
+
+        self.assertEqual(
+            prepared,
+            "现价和实际支付金额什么时候不能混用？",
+        )
+        self.assertIsNone(prefetched)
+
+    def test_hybrid_mode_uses_semantic_fallback_after_manual_none(self):
+        from agent import prepare_agent_question
+
+        calls = []
+        tool_result = {
+            "status": "ok",
+            "results": [
+                {
+                    "source": "schema_card",
+                    "section": "5.2 products / 风险和限制",
+                    "text": "当前标价不能代替成交价格。",
+                }
+            ],
+        }
+
+        class FakeTool:
+            def invoke(self, payload):
+                calls.append(payload)
+                return json.dumps(tool_result, ensure_ascii=False)
+
+        prepared, prefetched = prepare_agent_question(
+            "现价和实际支付金额什么时候不能混用？",
+            knowledge_tool=FakeTool(),
+            intent_router="hybrid",
+            semantic_model=lambda prompt: '{"intent": "schema_constraint"}',
+        )
+
+        self.assertEqual(len(calls), 1)
+        self.assertIn("意图：schema_constraint", prepared)
+        self.assertEqual(prefetched, tool_result)
+
+    def test_hybrid_mode_skips_semantic_when_manual_already_matches(self):
+        from agent import prepare_agent_question
+
+        tool_result = {
+            "status": "ok",
+            "results": [
+                {
+                    "source": "data_limitations",
+                    "section": "库存数据",
+                    "text": "当前数据库没有库存数据。",
+                }
+            ],
+        }
+
+        class FakeTool:
+            def invoke(self, payload):
+                return json.dumps(tool_result, ensure_ascii=False)
+
+        prepared, prefetched = prepare_agent_question(
+            "没有库存流水时能判断缺货吗？",
+            knowledge_tool=FakeTool(),
+            intent_router="hybrid",
+            semantic_model=lambda prompt: (_ for _ in ()).throw(
+                AssertionError("手工命中时不应调用语义模型")
+            ),
+        )
+
+        self.assertIn("意图：data_limitation", prepared)
+        self.assertEqual(prefetched, tool_result)
 
 
 class ToolRegistrationTests(unittest.TestCase):
