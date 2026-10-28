@@ -213,6 +213,19 @@ evaluation/agent_registration_smoke.json
 发现残留风险：最终回答会把工具返回的 `organic` 翻译成“有机搜索”。
 后续需要增加结果表达护栏，禁止改写工具返回的枚举值。
 
+结果表达护栏已加入：
+
+```text
+sql_rag/response_guard.py
+evaluation/agent_response_guard_smoke.json
+```
+
+同一问题的最终回答已由“有机搜索”修正为：
+
+```text
+订单量最高的下单渠道是“organic”，订单数为999单。
+```
+
 ## 版本控制
 
 - 大型测试数据、模型文件、日志和缓存不进入 Git。

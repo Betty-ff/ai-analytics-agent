@@ -1,0 +1,11 @@
+{
+  "question": "订单量最高的下单渠道是哪一个？返回渠道和订单数。",
+  "draft_answer": "订单量最高的下单渠道是“有机搜索”，其订单数为999单。",
+  "tool_values": {
+    "channel": "organic",
+    "order_count": 999
+  },
+  "final_answer": "订单量最高的下单渠道是“organic”，订单数为999单。",
+  "guard_result": "保留原始英文枚举值 organic"
+}
+

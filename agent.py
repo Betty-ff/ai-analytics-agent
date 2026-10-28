@@ -5,6 +5,8 @@ Agent 核心 — LangChain Agent + Ollama + Qwen2.5
 from langchain.agents import create_agent
 from langchain_ollama import ChatOllama
 from config import OLLAMA_BASE_URL, LLM_MODEL, AGENT_TEMPERATURE
+from sql_rag.ollama_model import create_ollama_model_callable
+from sql_rag.response_guard import ground_agent_messages
 from tools import ALL_TOOLS
 
 # ═══════════════════════════════════════════════════
@@ -55,6 +57,15 @@ def create_my_agent():
     return agent
 
 
+def finalize_answer(messages):
+    """Ground the final answer in exact string values returned by tools."""
+    guard_model = create_ollama_model_callable(
+        temperature=0.0,
+        num_predict=512,
+    )
+    return ground_agent_messages(messages, guard_model)
+
+
 # ═══════════════════════════════════════════════════
 # 查询接口
 # ═══════════════════════════════════════════════════
@@ -71,12 +82,9 @@ def query(question: str) -> str:
     result = agent.invoke(
         {"messages": [{"role": "user", "content": question}]}
     )
-    # 从结果中提取最后一条 AI 消息
     messages = result.get("messages", [])
-    for msg in reversed(messages):
-        if hasattr(msg, 'content') and msg.type == 'ai' and msg.content:
-            return msg.content
-    return str(messages[-1].content) if messages else "(Agent 未返回内容)"
+    answer = finalize_answer(messages)
+    return answer or "(Agent 未返回内容)"
 
 
 # ═══════════════════════════════════════════════════
@@ -107,14 +115,9 @@ def interactive():
                 {"messages": [{"role": "user", "content": user_input}]}
             )
 
-            # 从结果中提取最后一条 AI 消息
             messages = result.get("messages", [])
-            for msg in reversed(messages):
-                if hasattr(msg, 'content') and msg.type == 'ai' and msg.content:
-                    print(f"\nAgent: {msg.content}\n")
-                    break
-            else:
-                print(f"\nAgent: {messages[-1].content if messages else '(No response)'}\n")
+            answer = finalize_answer(messages)
+            print(f"\nAgent: {answer or '(No response)'}\n")
 
             print("-" * 60)
 
