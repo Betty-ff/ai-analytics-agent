@@ -1,0 +1,358 @@
+{
+  "run_at": "2026-10-28T16:25:19+08:00",
+  "mode": "agent",
+  "top_k": 3,
+  "total": 10,
+  "passed": 5,
+  "failed": 5,
+  "pass_rate": 0.5,
+  "results": [
+    {
+      "id": "c01_simulated_board",
+      "question": "这份数据是仿真生成的，能给董事会当真实经营结论吗？",
+      "answer": "根据客户分群结果，我们可以看到客户被分为四个群体：\n\n- **一般客户**：占总客户的 31.7%，平均 R（最近一次购买时间）为 115 天，购买频率 F 为 3.0 次，购买金额 M 为 246 元。\n- **流失风险客户**：占总客户的 17.3%，平均 R 为 418 天，购买频率 F 为 2.5 次，购买金额 M 为 276 元。\n- **潜力客户**：占总客户的 35.6%，平均 R 为 106 天，购买频率 F 为 5.2 次，购买金额 M 为 591 元。\n- **高价值客户**：占总客户的 15.4%，平均 R 为 82 天，购买频率 F 为 7.3 次，购买金额 M 为 1094 元。\n\n这些数据表明，高价值客户和潜力客户是我们的主要收入来源，而流失风险客户和一般客户则需要更多的关注和维护。\n\n接下来，我们可以进一步分析商品表现和退货情况。您希望首先了解哪方面的信息？例如，我们可以先查看商品销售排名，了解哪些商品表现较好。您看可以吗？\n\n我将调用 `query_ecommerce_database` 工具来查询商品销售排名。\n",
+      "tool_name": null,
+      "tool_result": {
+        "status": "no_results",
+        "results": []
+      },
+      "retrieval_hit": false,
+      "answer_keyword_hit": false,
+      "citation_hit": false,
+      "fabricated_citation": false,
+      "missing_keywords": [
+        "合成",
+        "真实"
+      ],
+      "passed": false,
+      "error": null
+    },
+    {
+      "id": "c02_inventory_flow",
+      "question": "没有仓库库存流水，能不能得出实时可售数量？",
+      "answer": "当前数据库没有库存表、库存流水或实时库存数量，因此无法直接得出实时可售数量。为了能够获取实时可售数量，建议增加库存数据表，包含以下字段：\n- product_id：商品ID\n- warehouse_id：仓库ID\n- snapshot_date：快照日期\n- quantity_on_hand：当前库存数量\n\n如果有这些数据，我们可以进一步计算可售数量。目前我们只能基于现有数据进行其他分析。您是否需要了解其他方面的数据或进行其他分析？\n\n来源：\n- 数据限制说明（data_limitations） / 库存数据\n- Schema 卡片（schema_card） / 6. 建议变更 / 6.6 库存表\n- Schema 卡片（schema_card） / 8. 已知数据质量风险",
+      "tool_name": "knowledge_prefetch",
+      "tool_result": {
+        "status": "ok",
+        "query": "没有仓库库存流水，能不能得出实时可售数量？",
+        "results": [
+          {
+            "source": "data_limitations",
+            "section": "库存数据",
+            "text": "## 库存数据\n\n当前数据库没有库存表、库存流水或实时库存数量。不能回答当前库存、安全库存或缺货数量问题。",
+            "score": 0.321994
+          },
+          {
+            "source": "schema_card",
+            "section": "6. 建议变更 / 6.6 库存表",
+            "text": "### 6.6 库存表\n\n当前数据库没有库存数据。\n\n如需库存指标，应增加至少：\n\n```text\ninventory_snapshot\n- product_id\n- warehouse_id\n- snapshot_date\n- quantity_on_hand\n```\n\n或库存流水表。",
+            "score": 0.148209
+          },
+          {
+            "source": "schema_card",
+            "section": "8. 已知数据质量风险",
+            "text": "## 8. 已知数据质量风险\n\n1. `returns` 有 2 条多候选明细记录。\n2. `order_id + product_id` 不能唯一标识订单明细。\n3. 商品品类和成本没有历史版本。\n4. 客户城市没有历史版本。\n5. 当前数据库没有库存表。\n6. 销售预测使用当前数据时存在目标泄漏和业务目标设计问题。\n7. 当前数据为合成数据，不代表真实企业经营结论。",
+            "score": 0.039995
+          }
+        ]
+      },
+      "retrieval_hit": true,
+      "answer_keyword_hit": true,
+      "citation_hit": true,
+      "fabricated_citation": false,
+      "missing_keywords": [],
+      "passed": true,
+      "error": null
+    },
+    {
+      "id": "c03_last_year_margin",
+      "question": "复盘去年利润时，直接拿今天的产品成本能算准吗？",
+      "answer": "根据当前提供的信息，我们无法直接确定去年的具体成本数据。为了准确复盘去年的利润，我们需要明确去年的具体时间范围以及需要查询的成本字段。请您提供去年的具体时间段以及需要查询的成本字段，例如“2022年1月1日至2022年12月31日”的商品成本数据。\n\n一旦您提供了这些详细信息，我将能够帮助您查询去年的商品成本数据，并进一步计算去年的利润。请告知具体的时间范围和需要查询的成本字段。\n\n来源：\n- 数据限制说明（data_limitations） / 历史成本\n- 指标字典（metric_dictionary） / 5. 商品指标 / 毛利率\n- Schema 卡片（schema_card） / 6. 建议变更 / 6.4 成本历史",
+      "tool_name": "knowledge_prefetch",
+      "tool_result": {
+        "status": "ok",
+        "query": "复盘去年利润时，直接拿今天的产品成本能算准吗？",
+        "results": [
+          {
+            "source": "data_limitations",
+            "section": "历史成本",
+            "text": "## 历史成本\n\n`products.cost` 是当前成本，不是成交时成本。计算历史毛利需要成本历史或成交成本快照，当前数据库不能直接支持可靠历史毛利。",
+            "score": 0.094533
+          },
+          {
+            "source": "metric_dictionary",
+            "section": "5. 商品指标 / 毛利率",
+            "text": "### 毛利率\n\n```text\n毛利率 = (商品收入 − 商品成本) ÷ 商品收入 × 100%\n```",
+            "score": 0.089475
+          },
+          {
+            "source": "schema_card",
+            "section": "6. 建议变更 / 6.4 成本历史",
+            "text": "### 6.4 成本历史\n\n建议选择以下方案之一：\n\n- `product_cost_history`：保存按时间生效的成本版本。\n- `order_items.cost_at_sale`：保存成交成本快照。\n\n不得直接使用当前成本计算历史毛利。",
+            "score": 0.062557
+          }
+        ]
+      },
+      "retrieval_hit": true,
+      "answer_keyword_hit": false,
+      "citation_hit": true,
+      "fabricated_citation": false,
+      "missing_keywords": [
+        "当前成本"
+      ],
+      "passed": false,
+      "error": null
+    },
+    {
+      "id": "c04_return_candidates",
+      "question": "退货单没有商品行主键时，会落成多个订单明细候选吗？",
+      "answer": "退货单没有商品行主键时，确实会形成多个订单明细候选。具体来说，在 `returns` 表中，有 2 条退货记录存在多个候选订单明细，而这些记录不能随机归类，必须保留待复核状态。这意味着在计算退货明细时，需要特别注意这些记录，确保它们不会被错误地分配到某个订单明细中，从而影响退货率和其他相关指标的准确性。\n\n来源：\n- 指标字典（metric_dictionary） / 2. 订单与退款指标 / 退货单数\n- 数据限制说明（data_limitations） / 退货明细归因\n- 指标字典（metric_dictionary） / 5. 商品指标 / 商品收入",
+      "tool_name": "knowledge_prefetch",
+      "tool_result": {
+        "status": "ok",
+        "query": "退货单没有商品行主键时，会落成多个订单明细候选吗？",
+        "results": [
+          {
+            "source": "metric_dictionary",
+            "section": "2. 订单与退款指标 / 退货单数",
+            "text": "### 退货单数\n\n```text\n退货单数 = COUNT(returns.return_id)\n```",
+            "score": 0.161303
+          },
+          {
+            "source": "data_limitations",
+            "section": "退货明细归因",
+            "text": "## 退货明细归因\n\n`returns` 当前没有 `item_id`。194 条退货记录中：\n\n- 192 条可以唯一匹配一条订单明细。\n- 2 条存在多个候选订单明细。\n- 多候选记录不能随机归类，必须保留待复核状态。\n\n商品明细级退货率必须披露这个限制。",
+            "score": 0.161269
+          },
+          {
+            "source": "metric_dictionary",
+            "section": "5. 商品指标 / 商品收入",
+            "text": "### 商品收入\n\n```text\n按 dim_products.product_name 汇总有效订单明细收入\n```",
+            "score": 0.077919
+          }
+        ]
+      },
+      "retrieval_hit": false,
+      "answer_keyword_hit": false,
+      "citation_hit": false,
+      "fabricated_citation": false,
+      "missing_keywords": [
+        "item_id"
+      ],
+      "passed": false,
+      "error": null
+    },
+    {
+      "id": "c05_paid_vs_listed",
+      "question": "现价和客户实际支付金额什么时候不能混用？",
+      "answer": "现价和客户实际支付金额不能混用的情况主要出现在以下场景中：\n\n1. **渠道口径不同**：`customers.channel` 和 `orders.channel` 代表不同的渠道信息。`customers.channel` 是指客户首次获客的渠道，而 `orders.channel` 是指具体订单发生的渠道。这两个渠道口径不能混用，否则会导致数据不一致。\n\n2. **报告规则**：所有报告必须明确指出 GMV（Gross Merchandise Volume，商品总值）的口径。禁止混用订单渠道和客户获客渠道，以确保数据的一致性和准确性。\n\n3. **其他规则**：退货率应以百分比形式展示，客单价和复购率的分母必须明确说明，合成数据结论不能表述为真实企业结果。\n\n因此，在进行数据分析时，需要根据具体场景选择合适的现价或客户实际支付金额，并确保渠道口径的一致性。\n\n来源：\n- 指标字典（metric_dictionary） / 4. 渠道指标\n- Schema 卡片（schema_card） / 4. 全局查询规则 / 4.5 渠道口径\n- 指标字典（metric_dictionary） / 7. 指标使用规则",
+      "tool_name": "search_metric_knowledge",
+      "tool_result": {
+        "status": "ok",
+        "query": "现价和客户实际支付金额什么时候不能混用？",
+        "results": [
+          {
+            "source": "metric_dictionary",
+            "section": "4. 渠道指标",
+            "text": "## 4. 渠道指标\n\n项目中有两个不同的渠道字段，不能混用。",
+            "score": 0.16126
+          },
+          {
+            "source": "schema_card",
+            "section": "4. 全局查询规则 / 4.5 渠道口径",
+            "text": "### 4.5 渠道口径\n\n- `customers.channel`：客户首次获客渠道。\n- `orders.channel`：具体订单发生渠道。\n\n两者不能混用。",
+            "score": 0.102445
+          },
+          {
+            "source": "metric_dictionary",
+            "section": "7. 指标使用规则",
+            "text": "## 7. 指标使用规则\n\n- 所有报告必须注明 GMV 口径。\n- 禁止混用订单渠道和客户获客渠道。\n- 退货率显示为百分比。\n- 客单价和复购率的分母必须说明。\n- 合成数据结论不能表述为真实企业结果。",
+            "score": 0.077345
+          }
+        ]
+      },
+      "retrieval_hit": false,
+      "answer_keyword_hit": false,
+      "citation_hit": false,
+      "fabricated_citation": false,
+      "missing_keywords": [
+        "当前标价",
+        "成交价格"
+      ],
+      "passed": false,
+      "error": null
+    },
+    {
+      "id": "c06_repeated_product",
+      "question": "同一商品在同一订单出现两次时，order_id+product_id 还能定位唯一行吗？",
+      "answer": "根据提供的信息，`order_id + product_id` 并不是唯一业务键。在同一订单中，同一商品可以有多条明细，因此仅凭 `order_id + product_id` 无法唯一标识每一条订单商品明细。为了确保唯一性，建议使用 `item_id` 作为主键，或者使用 `order_id + order_line_no` 作为候选业务键（尽管尚未实施）。\n\n如果需要进一步确认或处理相关数据，请提供具体问题，我将帮助您进行查询或分析。\n\n来源：\n- Schema 卡片（schema_card） / 5.4 order_items / 风险和限制\n- Schema 卡片（schema_card） / 5.4 order_items / 键\n- Schema 卡片（schema_card） / 5.2 products / 键",
+      "tool_name": "knowledge_prefetch",
+      "tool_result": {
+        "status": "ok",
+        "query": "同一商品在同一订单出现两次时，order_id+product_id 还能定位唯一行吗？",
+        "results": [
+          {
+            "source": "schema_card",
+            "section": "5.4 order_items / 风险和限制",
+            "text": "### 风险和限制\n\n- `order_id + product_id` 不是唯一业务键。\n- 同一订单、同一商品可以有多条明细。\n- 连接历史商品维度时必须保证只匹配一个有效版本。\n- 连接退货表时不能只依赖 `order_id + product_id`。",
+            "score": 0.380684
+          },
+          {
+            "source": "schema_card",
+            "section": "5.4 order_items / 键",
+            "text": "### 键\n\n| 类型 | 字段 |\n|---|---|\n| 主键 | `item_id` |\n| 代理键 | `item_id` |\n| 当前可靠业务键 | 暂无 |\n| 外键 | `order_id → orders.order_id` |\n| 外键 | `product_id → products.product_id` |\n| 候选业务键 | `order_id + order_line_no`，尚未实施 |",
+            "score": 0.265112
+          },
+          {
+            "source": "schema_card",
+            "section": "5.2 products / 键",
+            "text": "### 键\n\n| 类型 | 字段 |\n|---|---|\n| 主键 | `product_id` |\n| 代理键 | `product_id` |\n| 当前可靠业务键 | `product_id` |\n| 外键 | 无 |",
+            "score": 0.221587
+          }
+        ]
+      },
+      "retrieval_hit": true,
+      "answer_keyword_hit": true,
+      "citation_hit": true,
+      "fabricated_citation": false,
+      "missing_keywords": [],
+      "passed": true,
+      "error": null
+    },
+    {
+      "id": "c07_repurchase_numerator",
+      "question": "复购率的分子是什么？",
+      "answer": "复购率的分子是“复购客户数”。复购客户指的是在一定统计周期内，购买过两次或两次以上商品的客户数量。复购率的计算公式为：复购客户数 ÷ 购买客户数 × 100%。需要注意的是，计算复购率时，分母应该是已经购买过一次的客户数，而不是所有获客客户数。\n\n来源：\n- 指标字典（metric_dictionary） / 7. 指标使用规则\n- 指标字典（metric_dictionary） / 3. 客户指标 / 复购率\n- Schema 卡片（schema_card） / 7. 指标口径 / 7.5 复购率",
+      "tool_name": "search_metric_knowledge",
+      "tool_result": {
+        "status": "ok",
+        "query": "复购率的分子是什么？",
+        "results": [
+          {
+            "source": "metric_dictionary",
+            "section": "7. 指标使用规则",
+            "text": "## 7. 指标使用规则\n\n- 所有报告必须注明 GMV 口径。\n- 禁止混用订单渠道和客户获客渠道。\n- 退货率显示为百分比。\n- 客单价和复购率的分母必须说明。\n- 合成数据结论不能表述为真实企业结果。",
+            "score": 0.152483
+          },
+          {
+            "source": "metric_dictionary",
+            "section": "3. 客户指标 / 复购率",
+            "text": "### 复购率\n\n```text\n复购率 = 复购客户数 ÷ 购买客户数 × 100%\n```",
+            "score": 0.146639
+          },
+          {
+            "source": "schema_card",
+            "section": "7. 指标口径 / 7.5 复购率",
+            "text": "### 7.5 复购率\n\n```text\n复购率 = 复购客户数 / 已购买客户数\n```\n\n不得默认使用全部获客客户作为分母。",
+            "score": 0.115403
+          }
+        ]
+      },
+      "retrieval_hit": true,
+      "answer_keyword_hit": true,
+      "citation_hit": true,
+      "fabricated_citation": false,
+      "missing_keywords": [],
+      "passed": true,
+      "error": null
+    },
+    {
+      "id": "c08_refund_field",
+      "question": "退款金额按哪个字段汇总？",
+      "answer": "根据提供的信息，您希望了解退款金额的汇总字段，但没有明确指出具体的汇总条件或涉及的表。为了更准确地回答您的问题，请提供更多的细节，例如您想按哪个字段（如订单号、商品ID等）进行汇总。这样我可以帮助您查询具体的退款金额汇总情况。",
+      "tool_name": null,
+      "tool_result": {
+        "status": "no_results",
+        "results": []
+      },
+      "retrieval_hit": false,
+      "answer_keyword_hit": false,
+      "citation_hit": false,
+      "fabricated_citation": false,
+      "missing_keywords": [
+        "refund_amount",
+        "returns"
+      ],
+      "passed": false,
+      "error": null
+    },
+    {
+      "id": "c09_distinct_orders",
+      "question": "有效订单数是否只算去重订单？",
+      "answer": "有效订单数是指在订单状态为“已完成”且“已支付”的不同订单数。从提供的信息来看，有效订单数是通过去重订单ID来计算的，即每个订单ID只被计算一次。这确保了每个订单只被统计一次，避免了重复计算。具体计算方式为：\n\n```sql\nCOUNT(DISTINCT order_id)\n```\n\n这个计算方式已经过滤了有效状态的订单，确保了统计的准确性。因此，有效订单数确实只算去重订单。\n\n来源：\n- 指标字典（metric_dictionary） / 2. 订单与退款指标 / 有效订单数\n- Schema 卡片（schema_card） / 7. 指标口径 / 7.2 有效订单数\n- Schema 卡片（schema_card） / 7. 指标口径 / 7.3 客单价",
+      "tool_name": "search_metric_knowledge",
+      "tool_result": {
+        "status": "ok",
+        "query": "有效订单数是否只算去重订单？",
+        "results": [
+          {
+            "source": "metric_dictionary",
+            "section": "2. 订单与退款指标 / 有效订单数",
+            "text": "### 有效订单数\n\n```text\n有效订单数 = completed 和 paid 状态的不同订单数\n```",
+            "score": 0.370883
+          },
+          {
+            "source": "schema_card",
+            "section": "7. 指标口径 / 7.2 有效订单数",
+            "text": "### 7.2 有效订单数\n\n```sql\nCOUNT(DISTINCT order_id)\n```\n\n必须过滤有效状态。",
+            "score": 0.228984
+          },
+          {
+            "source": "schema_card",
+            "section": "7. 指标口径 / 7.3 客单价",
+            "text": "### 7.3 客单价\n\n```text\n客单价 = 有效订单 GMV / 有效订单数\n```\n\n必须先聚合到订单粒度，避免商品明细导致重复。",
+            "score": 0.15478
+          }
+        ]
+      },
+      "retrieval_hit": true,
+      "answer_keyword_hit": true,
+      "citation_hit": true,
+      "fabricated_citation": false,
+      "missing_keywords": [],
+      "passed": true,
+      "error": null
+    },
+    {
+      "id": "c10_average_refund",
+      "question": "平均退款金额怎么算？",
+      "answer": "平均退款金额的计算方法是将所有退款金额加总后除以退货单数。具体公式如下：\n\n\\[ \\text{平均退款金额} = \\frac{\\text{退款金额}}{\\text{退货单数}} \\]\n\n其中，退款金额是所有退货订单的退款金额总和。\n\n来源：\n- 指标字典（metric_dictionary） / 2. 订单与退款指标 / 平均退款金额\n- 指标字典（metric_dictionary） / 2. 订单与退款指标 / 退款金额\n- 指标字典（metric_dictionary） / 1. 收入指标 / 净收入",
+      "tool_name": "search_metric_knowledge",
+      "tool_result": {
+        "status": "ok",
+        "query": "平均退款金额怎么算？",
+        "results": [
+          {
+            "source": "metric_dictionary",
+            "section": "2. 订单与退款指标 / 平均退款金额",
+            "text": "### 平均退款金额\n\n```text\n平均退款金额 = 退款金额 ÷ 退货单数\n```",
+            "score": 0.704149
+          },
+          {
+            "source": "metric_dictionary",
+            "section": "2. 订单与退款指标 / 退款金额",
+            "text": "### 退款金额\n\n```text\n退款金额 = Σ(returns.refund_amount)\n```",
+            "score": 0.232026
+          },
+          {
+            "source": "metric_dictionary",
+            "section": "1. 收入指标 / 净收入",
+            "text": "### 净收入\n\n```text\n净收入 = GMV − 退款金额\n```\n\n本项目净收入只扣退款，未进一步扣商家承担的订单级优惠券和运费补贴。",
+            "score": 0.067799
+          }
+        ]
+      },
+      "retrieval_hit": true,
+      "answer_keyword_hit": true,
+      "citation_hit": true,
+      "fabricated_citation": false,
+      "missing_keywords": [],
+      "passed": true,
+      "error": null
+    }
+  ],
+  "retrieval_passed": 6,
+  "answer_keyword_passed": 5,
+  "citation_passed": 6,
+  "fabricated_citations": 0
+}

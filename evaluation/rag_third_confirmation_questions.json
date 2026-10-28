@@ -1,0 +1,86 @@
+[
+  {
+    "id": "t01_fake_business_records",
+    "question": "这些是仿造的业务流水，能当成真实公司业绩汇报吗？",
+    "expected_source": "data_limitations",
+    "expected_section": "合成数据",
+    "expected_route": "knowledge_prefetch"
+  },
+  {
+    "id": "t02_warehouse_balance",
+    "question": "缺少仓储结存明细时，还能回答现在有多少可卖库存吗？",
+    "expected_source": "data_limitations",
+    "expected_section": "库存数据",
+    "expected_route": "knowledge_prefetch"
+  },
+  {
+    "id": "t03_purchase_cost",
+    "question": "计算上月毛利时，采用今天的采购成本可靠吗？",
+    "expected_source": "data_limitations",
+    "expected_section": "历史成本",
+    "expected_route": "knowledge_prefetch"
+  },
+  {
+    "id": "t04_return_line_number",
+    "question": "退货记录如果没有指向具体商品行的编号，能否准确归到某一行？",
+    "expected_source": "schema_card",
+    "expected_section": "returns",
+    "expected_route": "knowledge_prefetch"
+  },
+  {
+    "id": "t05_list_vs_paid",
+    "question": "挂牌价和客户付款金额在分析中能替换吗？",
+    "expected_source": "schema_card",
+    "expected_section": "products",
+    "expected_route": "knowledge_prefetch"
+  },
+  {
+    "id": "t06_repeat_sku",
+    "question": "同一订单重复购买同一 SKU 时，order_id+product_id 是否仍唯一？",
+    "expected_source": "schema_card",
+    "expected_section": "order_items",
+    "expected_route": "knowledge_prefetch"
+  },
+  {
+    "id": "t07_historical_category",
+    "question": "商品当年所属类目能否只靠当前的 products.category 还原？",
+    "expected_source": "data_limitations",
+    "expected_section": "历史商品属性",
+    "expected_route": "knowledge_prefetch"
+  },
+  {
+    "id": "t08_coupon_allocation",
+    "question": "整单优惠金额摊到商品明细后，金额合计会放大吗？",
+    "expected_source": "schema_card",
+    "expected_section": "orders",
+    "expected_route": "knowledge_prefetch"
+  },
+  {
+    "id": "t09_order_status_filter",
+    "question": "有效订单数的状态过滤规则是什么？",
+    "expected_source": "metric_dictionary",
+    "expected_section": "有效订单数",
+    "expected_route": "agent_tool_choice"
+  },
+  {
+    "id": "t10_aov_formula",
+    "question": "客单价的分子和分母怎么定义？",
+    "expected_source": "metric_dictionary",
+    "expected_section": "客单价",
+    "expected_route": "agent_tool_choice"
+  },
+  {
+    "id": "t11_refund_formula",
+    "question": "退款总额的指标公式是什么？",
+    "expected_source": "metric_dictionary",
+    "expected_section": "退款金额",
+    "expected_route": "agent_tool_choice"
+  },
+  {
+    "id": "t12_rfm_features",
+    "question": "高价值客户分群使用哪些 RFM 特征？",
+    "expected_source": "metric_dictionary",
+    "expected_section": "RFM",
+    "expected_route": "agent_tool_choice"
+  }
+]

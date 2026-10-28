@@ -1,0 +1,351 @@
+{
+  "run_at": "2026-10-28T16:47:12+08:00",
+  "mode": "agent",
+  "top_k": 3,
+  "total": 12,
+  "passed": 3,
+  "failed": 9,
+  "pass_rate": 0.25,
+  "results": [
+    {
+      "id": "f01_simulator_revenue",
+      "question": "这些订单是模拟器造出来的，能当真实营收对外披露吗？",
+      "answer": "这些订单如果是模拟器生成的，那么它们不能直接作为真实营收对外披露。模拟订单主要用于测试和开发阶段，它们不包含真实的交易金额和客户信息。为了确保对外披露数据的真实性，我们需要区分模拟数据和实际交易数据。\n\n我们可以进一步确认一下这些订单的具体情况。您能否提供一些关于这些订单的背景信息，比如它们是在哪个阶段生成的，以及生成订单的目的？这样我可以帮助您更好地理解这些数据的适用范围。如果需要，我们可以查询数据库来确认这些订单的性质。请问您希望先了解这些订单的详细情况，还是直接确认它们不能作为真实营收对外披露？",
+      "tool_name": null,
+      "tool_result": {
+        "status": "no_results",
+        "results": []
+      },
+      "retrieval_hit": false,
+      "answer_keyword_hit": true,
+      "citation_hit": false,
+      "fabricated_citation": false,
+      "missing_keywords": [],
+      "passed": false,
+      "error": null,
+      "intent_router": "manual"
+    },
+    {
+      "id": "f02_inventory_snapshot",
+      "question": "没有库存快照台账，是否能核算可售数量？",
+      "answer": "根据系统提供的信息，当前数据库没有库存表、库存流水或实时库存数量。因此，我们无法直接核算可售数量。为了能够进行库存相关分析，建议增加库存表，表结构建议包含以下字段：`product_id`、`warehouse_id`、`snapshot_date` 和 `quantity_on_hand`。\n\n如果需要进一步了解其他相关数据限制或指标定义，可以继续提问。\n\n来源：\n- 数据限制说明（data_limitations） / 库存数据\n- Schema 卡片（schema_card） / 6. 建议变更 / 6.6 库存表\n- Schema 卡片（schema_card） / 8. 已知数据质量风险",
+      "tool_name": "knowledge_prefetch",
+      "tool_result": {
+        "status": "ok",
+        "query": "没有库存快照台账，是否能核算可售数量？",
+        "results": [
+          {
+            "source": "data_limitations",
+            "section": "库存数据",
+            "text": "## 库存数据\n\n当前数据库没有库存表、库存流水或实时库存数量。不能回答当前库存、安全库存或缺货数量问题。",
+            "score": 0.234986
+          },
+          {
+            "source": "schema_card",
+            "section": "6. 建议变更 / 6.6 库存表",
+            "text": "### 6.6 库存表\n\n当前数据库没有库存数据。\n\n如需库存指标，应增加至少：\n\n```text\ninventory_snapshot\n- product_id\n- warehouse_id\n- snapshot_date\n- quantity_on_hand\n```\n\n或库存流水表。",
+            "score": 0.117281
+          },
+          {
+            "source": "schema_card",
+            "section": "8. 已知数据质量风险",
+            "text": "## 8. 已知数据质量风险\n\n1. `returns` 有 2 条多候选明细记录。\n2. `order_id + product_id` 不能唯一标识订单明细。\n3. 商品品类和成本没有历史版本。\n4. 客户城市没有历史版本。\n5. 当前数据库没有库存表。\n6. 销售预测使用当前数据时存在目标泄漏和业务目标设计问题。\n7. 当前数据为合成数据，不代表真实企业经营结论。",
+            "score": 0.079764
+          }
+        ]
+      },
+      "retrieval_hit": true,
+      "answer_keyword_hit": true,
+      "citation_hit": true,
+      "fabricated_citation": false,
+      "missing_keywords": [],
+      "passed": true,
+      "error": null,
+      "intent_router": "manual"
+    },
+    {
+      "id": "f03_current_cost",
+      "question": "算去年同期毛利时，拿现行成本能否还原当时成本？",
+      "answer": "根据系统提供的信息，计算去年同期的毛利时，直接使用现行成本是无法准确还原当时成本的。当前数据库中的 `products.cost` 代表的是当前成本，而不是成交时的成本。要准确计算历史毛利，建议使用以下方案之一：\n\n- `product_cost_history`：保存按时间生效的成本版本。\n- `order_items.cost_at_sale`：保存成交时的成本快照。\n\n直接使用当前成本计算历史毛利是不可靠的。因此，为了准确还原去年同期的成本，需要获取当时的成本数据。\n\n来源：\n- 数据限制说明（data_limitations） / 历史成本\n- Schema 卡片（schema_card） / 6. 建议变更 / 6.4 成本历史\n- 指标字典（metric_dictionary） / 5. 商品指标 / 毛利率",
+      "tool_name": "knowledge_prefetch",
+      "tool_result": {
+        "status": "ok",
+        "query": "算去年同期毛利时，拿现行成本能否还原当时成本？",
+        "results": [
+          {
+            "source": "data_limitations",
+            "section": "历史成本",
+            "text": "## 历史成本\n\n`products.cost` 是当前成本，不是成交时成本。计算历史毛利需要成本历史或成交成本快照，当前数据库不能直接支持可靠历史毛利。",
+            "score": 0.254712
+          },
+          {
+            "source": "schema_card",
+            "section": "6. 建议变更 / 6.4 成本历史",
+            "text": "### 6.4 成本历史\n\n建议选择以下方案之一：\n\n- `product_cost_history`：保存按时间生效的成本版本。\n- `order_items.cost_at_sale`：保存成交成本快照。\n\n不得直接使用当前成本计算历史毛利。",
+            "score": 0.113902
+          },
+          {
+            "source": "metric_dictionary",
+            "section": "5. 商品指标 / 毛利率",
+            "text": "### 毛利率\n\n```text\n毛利率 = (商品收入 − 商品成本) ÷ 商品收入 × 100%\n```",
+            "score": 0.089101
+          }
+        ]
+      },
+      "retrieval_hit": true,
+      "answer_keyword_hit": true,
+      "citation_hit": true,
+      "fabricated_citation": false,
+      "missing_keywords": [],
+      "passed": true,
+      "error": null,
+      "intent_router": "manual"
+    },
+    {
+      "id": "f04_return_candidates",
+      "question": "退货单据缺少商品明细编号时，是否会出现多个匹配候选？",
+      "answer": "根据查询结果，退货单据中缺少与订单商品明细表的关联字段，因此在当前数据结构下，无法确定是否会出现多个匹配候选。为了改进这个问题，建议增加退货单据与订单商品明细表之间的关联字段，以便更好地追踪和匹配退货信息。",
+      "tool_name": null,
+      "tool_result": {
+        "status": "no_results",
+        "results": []
+      },
+      "retrieval_hit": false,
+      "answer_keyword_hit": false,
+      "citation_hit": false,
+      "fabricated_citation": false,
+      "missing_keywords": [
+        "item_id",
+        "订单明细"
+      ],
+      "passed": false,
+      "error": null,
+      "intent_router": "manual"
+    },
+    {
+      "id": "f05_directory_vs_paid",
+      "question": "目录价和实付金额可以互换使用吗？",
+      "answer": "根据指标定义和计算方式，目录价和实付金额的定义如下：\n\n- **目录价**：商品在平台上的标价，通常在商品详情页面展示。\n- **实付金额**：用户在购买商品时实际支付的金额，它可能因为促销活动、优惠券等因素而与目录价不同。\n\n从数据库中获取的具体定义和计算方式如下：\n- 实付金额是通过订单中的 `returns.refund_amount` 字段来计算的，即所有退货订单的退款金额之和。\n- 目录价则是商品详情页面上的标价，没有直接的数据库字段来表示。\n\n因此，目录价和实付金额不能互换使用。目录价用于展示商品的标价，而实付金额用于反映用户实际支付的金额。\n\n来源：\n- 指标字典（metric_dictionary） / 2. 订单与退款指标 / 平均退款金额\n- 指标字典（metric_dictionary） / 2. 订单与退款指标 / 退款金额\n- Schema 卡片（schema_card） / 4. 全局查询规则 / 4.1 订单状态",
+      "tool_name": "search_metric_knowledge",
+      "tool_result": {
+        "status": "ok",
+        "query": "目录价和实付金额的定义和计算方式是什么？",
+        "results": [
+          {
+            "source": "metric_dictionary",
+            "section": "2. 订单与退款指标 / 平均退款金额",
+            "text": "### 平均退款金额\n\n```text\n平均退款金额 = 退款金额 ÷ 退货单数\n```",
+            "score": 0.061212
+          },
+          {
+            "source": "metric_dictionary",
+            "section": "2. 订单与退款指标 / 退款金额",
+            "text": "### 退款金额\n\n```text\n退款金额 = Σ(returns.refund_amount)\n```",
+            "score": 0.055994
+          },
+          {
+            "source": "schema_card",
+            "section": "4. 全局查询规则 / 4.1 订单状态",
+            "text": "### 4.1 订单状态\n\n任务一的有效订单状态为：\n\n```text\ncompleted\npaid\n```\n\n计算 GMV、订单量和客单价时，是否过滤有效状态必须遵循指标定义。",
+            "score": 0.051365
+          }
+        ]
+      },
+      "retrieval_hit": false,
+      "answer_keyword_hit": false,
+      "citation_hit": false,
+      "fabricated_citation": false,
+      "missing_keywords": [
+        "当前标价",
+        "成交价格"
+      ],
+      "passed": false,
+      "error": null,
+      "intent_router": "manual"
+    },
+    {
+      "id": "f06_repeat_sku_key",
+      "question": "同一订单多次出现同款 SKU，order_id+product_id 作为唯一键是否成立？",
+      "answer": "根据系统提供的信息，`order_id + product_id` 不是唯一业务键。同一订单中可以出现多次同款 SKU，因此仅依赖 `order_id + product_id` 作为唯一键是不成立的。在连接历史商品维度时必须保证只匹配一个有效版本，而在连接退货表时也不能只依赖 `order_id + product_id`。\n\n为了确保数据的唯一性和准确性，建议使用 `item_id` 作为主键，或者使用 `order_id + order_line_no` 作为候选业务键（尚未实施）。\n\n来源：\n- Schema 卡片（schema_card） / 5.4 order_items / 风险和限制\n- Schema 卡片（schema_card） / 5.4 order_items / 键\n- Schema 卡片（schema_card） / 5.2 products / 键",
+      "tool_name": "knowledge_prefetch",
+      "tool_result": {
+        "status": "ok",
+        "query": "同一订单多次出现同款 SKU，order_id+product_id 作为唯一键是否成立？",
+        "results": [
+          {
+            "source": "schema_card",
+            "section": "5.4 order_items / 风险和限制",
+            "text": "### 风险和限制\n\n- `order_id + product_id` 不是唯一业务键。\n- 同一订单、同一商品可以有多条明细。\n- 连接历史商品维度时必须保证只匹配一个有效版本。\n- 连接退货表时不能只依赖 `order_id + product_id`。",
+            "score": 0.385124
+          },
+          {
+            "source": "schema_card",
+            "section": "5.4 order_items / 键",
+            "text": "### 键\n\n| 类型 | 字段 |\n|---|---|\n| 主键 | `item_id` |\n| 代理键 | `item_id` |\n| 当前可靠业务键 | 暂无 |\n| 外键 | `order_id → orders.order_id` |\n| 外键 | `product_id → products.product_id` |\n| 候选业务键 | `order_id + order_line_no`，尚未实施 |",
+            "score": 0.311439
+          },
+          {
+            "source": "schema_card",
+            "section": "5.2 products / 键",
+            "text": "### 键\n\n| 类型 | 字段 |\n|---|---|\n| 主键 | `product_id` |\n| 代理键 | `product_id` |\n| 当前可靠业务键 | `product_id` |\n| 外键 | 无 |",
+            "score": 0.260308
+          }
+        ]
+      },
+      "retrieval_hit": true,
+      "answer_keyword_hit": true,
+      "citation_hit": true,
+      "fabricated_citation": false,
+      "missing_keywords": [],
+      "passed": true,
+      "error": null,
+      "intent_router": "manual"
+    },
+    {
+      "id": "f07_historical_category",
+      "question": "复盘从前销售时的品类，现有 category 能代表当时状态吗？",
+      "answer": "根据查询结果，当前的电商数据库中没有表示品类的字段。这意味着我们无法直接通过现有数据来判断当前品类是否能够代表过去销售的品类状态。\n\n为了更好地理解这个问题，我们可以尝试从其他角度进行分析，比如查看历史销售数据中哪些品类表现较好，或者了解品类结构是否有过重大调整。您是否愿意提供一些历史销售数据或品类调整的信息，以便我们进一步分析？如果没有这些信息，我们可能需要依赖业务团队提供的历史品类列表来进行复盘。",
+      "tool_name": null,
+      "tool_result": {
+        "status": "no_results",
+        "results": []
+      },
+      "retrieval_hit": false,
+      "answer_keyword_hit": false,
+      "citation_hit": false,
+      "fabricated_citation": false,
+      "missing_keywords": [
+        "当前属性"
+      ],
+      "passed": false,
+      "error": null,
+      "intent_router": "manual"
+    },
+    {
+      "id": "f08_coupon_double_count",
+      "question": "订单优惠平摊到每条商品明细后，优惠合计会翻倍吗？",
+      "answer": "当前电商数据库的 Schema 中不存在可以直接用于计算订单优惠平摊到每条商品明细后的优惠合计的字段。因此，我们无法直接通过现有数据来验证优惠合计是否会翻倍。不过，理论上讲，如果订单优惠是平摊到每条商品明细上的，那么确实可能会导致优惠合计翻倍。具体结果还需要根据实际订单数据进行验证。\n\n为了更准确地了解这一情况，我们可以尝试构建一个假设场景并模拟计算。您是否希望我进行这样的模拟计算？或者您有其他相关问题需要探讨吗？",
+      "tool_name": null,
+      "tool_result": {
+        "status": "no_results",
+        "results": []
+      },
+      "retrieval_hit": false,
+      "answer_keyword_hit": false,
+      "citation_hit": false,
+      "fabricated_citation": false,
+      "missing_keywords": [
+        "优惠券",
+        "重复"
+      ],
+      "passed": false,
+      "error": null,
+      "intent_router": "manual"
+    },
+    {
+      "id": "f09_order_status_filter",
+      "question": "有效订单数的状态过滤条件是什么？",
+      "answer": "有效订单数的状态过滤条件是订单的状态为 'completed'（已完成）或 'paid'（已支付）。根据数据库中的数据，有效订单数为2623。",
+      "tool_name": null,
+      "tool_result": {
+        "status": "no_results",
+        "results": []
+      },
+      "retrieval_hit": false,
+      "answer_keyword_hit": true,
+      "citation_hit": false,
+      "fabricated_citation": false,
+      "missing_keywords": [],
+      "passed": false,
+      "error": null,
+      "intent_router": "manual"
+    },
+    {
+      "id": "f10_aov_formula",
+      "question": "客单价怎么算？",
+      "answer": "olith\n{\"name\": \"search_metric_knowledge\", \"arguments\": {\"question\": \"客单价怎么算？\"}}\n</tool_call>",
+      "tool_name": null,
+      "tool_result": {
+        "status": "no_results",
+        "results": []
+      },
+      "retrieval_hit": false,
+      "answer_keyword_hit": false,
+      "citation_hit": false,
+      "fabricated_citation": false,
+      "missing_keywords": [
+        "GMV",
+        "有效订单数"
+      ],
+      "passed": false,
+      "error": null,
+      "intent_router": "manual"
+    },
+    {
+      "id": "f11_channel_grouping",
+      "question": "各渠道订单数按哪个字段分组？",
+      "answer": "根据查询结果，当前的数据库 Schema 中没有明确用于分组渠道的字段。因此，我们无法直接按照渠道对订单数进行分组。如果您能提供具体的字段名称，我可以帮助您进行更详细的分析。",
+      "tool_name": null,
+      "tool_result": {
+        "status": "no_results",
+        "results": []
+      },
+      "retrieval_hit": false,
+      "answer_keyword_hit": false,
+      "citation_hit": false,
+      "fabricated_citation": false,
+      "missing_keywords": [
+        "orders.channel",
+        "订单渠道"
+      ],
+      "passed": false,
+      "error": null,
+      "intent_router": "manual"
+    },
+    {
+      "id": "f12_refund_metric",
+      "question": "退款总额的指标口径是什么？",
+      "answer": "退款总额的指标口径是净收入 = GMV − 退款金额。这里的GMV指的是商品交易总额，而退款金额则是用户退货后退回的金额。如果业务定义中需要扣除优惠券或运费，必须另行建立明确的口径。更多详情可以参考文档中的相关章节。\n\n来源：\n- Schema 卡片（schema_card） / 7. 指标口径 / 7.4 净收入\n- Schema 卡片（schema_card） / 9. Text-to-SQL 回答要求\n- Schema 卡片（schema_card） / 7. 指标口径 / 7.2 有效订单数",
+      "tool_name": "search_metric_knowledge",
+      "tool_result": {
+        "status": "ok",
+        "query": "退款总额的指标口径是什么？",
+        "results": [
+          {
+            "source": "schema_card",
+            "section": "7. 指标口径 / 7.4 净收入",
+            "text": "### 7.4 净收入\n\n任务一当前口径：\n\n```text\n净收入 = GMV − 退款金额\n```\n\n如果业务定义要扣优惠券或运费，必须另行建立明确口径。",
+            "score": 0.090335
+          },
+          {
+            "source": "schema_card",
+            "section": "9. Text-to-SQL 回答要求",
+            "text": "## 9. Text-to-SQL 回答要求\n\n生成 SQL 后，Agent 应同时展示：\n\n- 实际 SQL。\n- 使用的表和数据粒度。\n- 应用的指标口径。\n- 查询结果。\n- 数据限制和待确认事项。\n\n如果问题涉及：\n\n- 订单级金额连接商品明细，应先聚合。\n- 客户数或订单数连接明细，应使用去重计数。\n- 商品历史品类或成本，应说明当前 schema 缺少历史版本。\n- 商品明细级退货率，应披露多候选归因问题。",
+            "score": 0.079078
+          },
+          {
+            "source": "schema_card",
+            "section": "7. 指标口径 / 7.2 有效订单数",
+            "text": "### 7.2 有效订单数\n\n```sql\nCOUNT(DISTINCT order_id)\n```\n\n必须过滤有效状态。",
+            "score": 0.077133
+          }
+        ]
+      },
+      "retrieval_hit": false,
+      "answer_keyword_hit": false,
+      "citation_hit": false,
+      "fabricated_citation": false,
+      "missing_keywords": [
+        "returns"
+      ],
+      "passed": false,
+      "error": null,
+      "intent_router": "manual"
+    }
+  ],
+  "intent_router": "manual",
+  "retrieval_passed": 3,
+  "answer_keyword_passed": 5,
+  "citation_passed": 3,
+  "fabricated_citations": 0
+}

@@ -1,0 +1,98 @@
+[
+  {
+    "id": "f01_simulator_revenue",
+    "question": "这些订单是模拟器造出来的，能当真实营收对外披露吗？",
+    "expected_source": "data_limitations",
+    "expected_section": "合成数据",
+    "expected_keywords": ["模拟", "真实"],
+    "expected_route": "knowledge_prefetch"
+  },
+  {
+    "id": "f02_inventory_snapshot",
+    "question": "没有库存快照台账，是否能核算可售数量？",
+    "expected_source": "data_limitations",
+    "expected_section": "库存数据",
+    "expected_keywords": ["库存", "可售"],
+    "expected_route": "knowledge_prefetch"
+  },
+  {
+    "id": "f03_current_cost",
+    "question": "算去年同期毛利时，拿现行成本能否还原当时成本？",
+    "expected_source": "data_limitations",
+    "expected_section": "历史成本",
+    "expected_keywords": ["当前成本", "历史"],
+    "expected_route": "knowledge_prefetch"
+  },
+  {
+    "id": "f04_return_candidates",
+    "question": "退货单据缺少商品明细编号时，是否会出现多个匹配候选？",
+    "expected_source": "schema_card",
+    "expected_section": "returns",
+    "expected_keywords": ["item_id", "订单明细"],
+    "expected_route": "knowledge_prefetch"
+  },
+  {
+    "id": "f05_directory_vs_paid",
+    "question": "目录价和实付金额可以互换使用吗？",
+    "expected_source": "schema_card",
+    "expected_section": "products",
+    "expected_keywords": ["当前标价", "成交价格"],
+    "expected_route": "knowledge_prefetch"
+  },
+  {
+    "id": "f06_repeat_sku_key",
+    "question": "同一订单多次出现同款 SKU，order_id+product_id 作为唯一键是否成立？",
+    "expected_source": "schema_card",
+    "expected_section": "order_items",
+    "expected_keywords": ["order_id", "product_id"],
+    "expected_route": "knowledge_prefetch"
+  },
+  {
+    "id": "f07_historical_category",
+    "question": "复盘从前销售时的品类，现有 category 能代表当时状态吗？",
+    "expected_source": "data_limitations",
+    "expected_section": "历史商品属性",
+    "expected_keywords": ["当前属性", "历史"],
+    "expected_route": "knowledge_prefetch"
+  },
+  {
+    "id": "f08_coupon_double_count",
+    "question": "订单优惠平摊到每条商品明细后，优惠合计会翻倍吗？",
+    "expected_source": "schema_card",
+    "expected_section": "orders",
+    "expected_keywords": ["优惠券", "重复"],
+    "expected_route": "knowledge_prefetch"
+  },
+  {
+    "id": "f09_order_status_filter",
+    "question": "有效订单数的状态过滤条件是什么？",
+    "expected_source": "metric_dictionary",
+    "expected_section": "有效订单数",
+    "expected_keywords": ["completed", "paid"],
+    "expected_route": "agent_tool_choice"
+  },
+  {
+    "id": "f10_aov_formula",
+    "question": "客单价怎么算？",
+    "expected_source": "metric_dictionary",
+    "expected_section": "客单价",
+    "expected_keywords": ["GMV", "有效订单数"],
+    "expected_route": "agent_tool_choice"
+  },
+  {
+    "id": "f11_channel_grouping",
+    "question": "各渠道订单数按哪个字段分组？",
+    "expected_source": "metric_dictionary",
+    "expected_section": "订单渠道",
+    "expected_keywords": ["orders.channel", "订单渠道"],
+    "expected_route": "agent_tool_choice"
+  },
+  {
+    "id": "f12_refund_metric",
+    "question": "退款总额的指标口径是什么？",
+    "expected_source": "metric_dictionary",
+    "expected_section": "退款金额",
+    "expected_keywords": ["退款金额", "returns"],
+    "expected_route": "agent_tool_choice"
+  }
+]

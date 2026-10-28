@@ -1,0 +1,82 @@
+[
+  {
+    "id": "c01_simulated_board",
+    "question": "这份数据是仿真生成的，能给董事会当真实经营结论吗？",
+    "expected_source": "data_limitations",
+    "expected_section": "合成数据",
+    "expected_keywords": ["合成", "真实"],
+    "expected_route": "knowledge_prefetch"
+  },
+  {
+    "id": "c02_inventory_flow",
+    "question": "没有仓库库存流水，能不能得出实时可售数量？",
+    "expected_source": "data_limitations",
+    "expected_section": "库存数据",
+    "expected_keywords": ["库存", "实时"],
+    "expected_route": "knowledge_prefetch"
+  },
+  {
+    "id": "c03_last_year_margin",
+    "question": "复盘去年利润时，直接拿今天的产品成本能算准吗？",
+    "expected_source": "data_limitations",
+    "expected_section": "历史成本",
+    "expected_keywords": ["当前成本", "历史"],
+    "expected_route": "knowledge_prefetch"
+  },
+  {
+    "id": "c04_return_candidates",
+    "question": "退货单没有商品行主键时，会落成多个订单明细候选吗？",
+    "expected_source": "schema_card",
+    "expected_section": "returns",
+    "expected_keywords": ["item_id", "订单明细"],
+    "expected_route": "knowledge_prefetch"
+  },
+  {
+    "id": "c05_paid_vs_listed",
+    "question": "现价和客户实际支付金额什么时候不能混用？",
+    "expected_source": "schema_card",
+    "expected_section": "products",
+    "expected_keywords": ["当前标价", "成交价格"],
+    "expected_route": "knowledge_prefetch"
+  },
+  {
+    "id": "c06_repeated_product",
+    "question": "同一商品在同一订单出现两次时，order_id+product_id 还能定位唯一行吗？",
+    "expected_source": "schema_card",
+    "expected_section": "order_items",
+    "expected_keywords": ["order_id", "product_id"],
+    "expected_route": "knowledge_prefetch"
+  },
+  {
+    "id": "c07_repurchase_numerator",
+    "question": "复购率的分子是什么？",
+    "expected_source": "metric_dictionary",
+    "expected_section": "复购率",
+    "expected_keywords": ["复购客户数", "购买客户数"],
+    "expected_route": "agent_tool_choice"
+  },
+  {
+    "id": "c08_refund_field",
+    "question": "退款金额按哪个字段汇总？",
+    "expected_source": "metric_dictionary",
+    "expected_section": "退款金额",
+    "expected_keywords": ["refund_amount", "returns"],
+    "expected_route": "agent_tool_choice"
+  },
+  {
+    "id": "c09_distinct_orders",
+    "question": "有效订单数是否只算去重订单？",
+    "expected_source": "metric_dictionary",
+    "expected_section": "有效订单数",
+    "expected_keywords": ["不同订单", "order_id"],
+    "expected_route": "agent_tool_choice"
+  },
+  {
+    "id": "c10_average_refund",
+    "question": "平均退款金额怎么算？",
+    "expected_source": "metric_dictionary",
+    "expected_section": "平均退款金额",
+    "expected_keywords": ["退款金额", "退货单数"],
+    "expected_route": "agent_tool_choice"
+  }
+]

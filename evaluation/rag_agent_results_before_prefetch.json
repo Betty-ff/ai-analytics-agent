@@ -1,0 +1,349 @@
+{
+  "run_at": "2026-10-28T10:57:21+08:00",
+  "mode": "agent",
+  "top_k": 3,
+  "total": 10,
+  "passed": 8,
+  "failed": 2,
+  "pass_rate": 0.8,
+  "results": [
+    {
+      "id": "r01_gmv",
+      "question": "本项目的 GMV 口径是什么？",
+      "answer": "本项目的 GMV 口径如下：\n\n\\[ \\text{GMV} = \\sum (\\text{数量} \\times \\text{成交单价} - \\text{明细折扣}) \\]\n\n有效订单状态为已完成或已支付。需要注意的是，GMV 已扣商品明细折扣，但未扣订单级优惠券、运费和退款。因此，本项目 GMV 是“成交规模”口径，不是严格净收入。不同企业可能选择扣或不扣优惠券、退款和运费，具体取决于企业的结算规则。更多详细信息和限制条件可以参考《收入指标 / GMV》章节。\n\n来源：\n- 指标字典（metric_dictionary） / 1. 收入指标 / GMV\n- 指标字典（metric_dictionary） / 7. 指标使用规则\n- Schema 卡片（schema_card） / 7. 指标口径 / 7.1 GMV",
+      "tool_name": "search_metric_knowledge",
+      "tool_result": {
+        "status": "ok",
+        "query": "本项目的 GMV 口径是什么？",
+        "results": [
+          {
+            "source": "metric_dictionary",
+            "section": "1. 收入指标 / GMV",
+            "text": "### GMV\n\n本项目的 GMV 口径：\n\n```text\nGMV = Σ(数量 × 成交单价 − 明细折扣)\n```\n\n限制条件：\n\n```sql\norders.status IN ('completed', 'paid')\n```\n\n说明：\n\n- 本项目 GMV 已扣商品明细折扣。\n- 未扣订单级优惠券、运费和退款。\n- 因此本项目 GMV 是“成交规模”口径，不是严格净收入。\n\nGMV 不是唯一行业公式。不同企业可能选择扣或不扣优惠券、退款和运费。优惠券由商家承担时通常应扣；平台补贴或品牌方报销则取决于结算规则。",
+            "score": 0.352797
+          },
+          {
+            "source": "metric_dictionary",
+            "section": "7. 指标使用规则",
+            "text": "## 7. 指标使用规则\n\n- 所有报告必须注明 GMV 口径。\n- 禁止混用订单渠道和客户获客渠道。\n- 退货率显示为百分比。\n- 客单价和复购率的分母必须说明。\n- 合成数据结论不能表述为真实企业结果。",
+            "score": 0.112537
+          },
+          {
+            "source": "schema_card",
+            "section": "7. 指标口径 / 7.1 GMV",
+            "text": "### 7.1 GMV\n\n任务一当前口径：\n\n```text\nGMV = Σ(order_items.quantity × order_items.unit_price − order_items.discount_amount)\n```\n\n有效订单状态：\n\n```text\ncompleted\npaid\n```\n\n当前口径：\n\n- 未扣订单级优惠券。\n- 未扣运费。\n- 未扣退款。",
+            "score": 0.101311
+          }
+        ]
+      },
+      "retrieval_hit": true,
+      "answer_keyword_hit": true,
+      "citation_hit": true,
+      "fabricated_citation": false,
+      "missing_keywords": [],
+      "passed": true,
+      "error": null
+    },
+    {
+      "id": "r02_net_income",
+      "question": "净收入怎么计算？",
+      "answer": "净收入的计算公式是：净收入 = GMV − 退款金额。这里的GMV指的是商品交易总额，即所有订单的销售金额总和；退款金额则是用户退货后申请的退款总额。当前项目中，净收入仅扣除退款金额，未进一步扣除商家承担的订单级优惠券和运费补贴。如果业务上有需要扣除这些额外费用，需要另行建立明确的口径。来源文件和章节如下：\n\n- 来源文件：指标字典，章节1. 收入指标 / 净收入\n- 来源文件：指标口径，章节7.4 净收入\n\n如果有其他问题，欢迎继续提问。\n\n来源：\n- 指标字典（metric_dictionary） / 1. 收入指标 / 净收入\n- Schema 卡片（schema_card） / 7. 指标口径 / 7.4 净收入\n- 指标字典（metric_dictionary） / 4. 渠道指标 / 订单渠道收入",
+      "tool_name": "search_metric_knowledge",
+      "tool_result": {
+        "status": "ok",
+        "query": "净收入怎么计算？",
+        "results": [
+          {
+            "source": "metric_dictionary",
+            "section": "1. 收入指标 / 净收入",
+            "text": "### 净收入\n\n```text\n净收入 = GMV − 退款金额\n```\n\n本项目净收入只扣退款，未进一步扣商家承担的订单级优惠券和运费补贴。",
+            "score": 0.336775
+          },
+          {
+            "source": "schema_card",
+            "section": "7. 指标口径 / 7.4 净收入",
+            "text": "### 7.4 净收入\n\n任务一当前口径：\n\n```text\n净收入 = GMV − 退款金额\n```\n\n如果业务定义要扣优惠券或运费，必须另行建立明确口径。",
+            "score": 0.227719
+          },
+          {
+            "source": "metric_dictionary",
+            "section": "4. 渠道指标 / 订单渠道收入",
+            "text": "### 订单渠道收入\n\n```text\n按 orders.channel 汇总有效订单明细收入\n```",
+            "score": 0.062733
+          }
+        ]
+      },
+      "retrieval_hit": true,
+      "answer_keyword_hit": true,
+      "citation_hit": true,
+      "fabricated_citation": false,
+      "missing_keywords": [],
+      "passed": true,
+      "error": null
+    },
+    {
+      "id": "r03_repurchase",
+      "question": "复购率的分子和分母是什么？",
+      "answer": "复购率的计算公式为复购客户数除以购买客户数，再乘以100%。具体来说，复购客户数是指在一定统计周期内，购买过两次或以上商品的客户数量；购买客户数是指在统计周期内至少购买过一次商品的客户数量。在计算时，分母必须是已购买客户数，而不是全部获客客户。\n\n来源：\n- 指标字典（metric_dictionary） / 7. 指标使用规则\n- 指标字典（metric_dictionary） / 3. 客户指标 / 复购率\n- Schema 卡片（schema_card） / 7. 指标口径 / 7.5 复购率",
+      "tool_name": "search_metric_knowledge",
+      "tool_result": {
+        "status": "ok",
+        "query": "复购率的分子和分母是什么？",
+        "results": [
+          {
+            "source": "metric_dictionary",
+            "section": "7. 指标使用规则",
+            "text": "## 7. 指标使用规则\n\n- 所有报告必须注明 GMV 口径。\n- 禁止混用订单渠道和客户获客渠道。\n- 退货率显示为百分比。\n- 客单价和复购率的分母必须说明。\n- 合成数据结论不能表述为真实企业结果。",
+            "score": 0.159948
+          },
+          {
+            "source": "metric_dictionary",
+            "section": "3. 客户指标 / 复购率",
+            "text": "### 复购率\n\n```text\n复购率 = 复购客户数 ÷ 购买客户数 × 100%\n```",
+            "score": 0.141008
+          },
+          {
+            "source": "schema_card",
+            "section": "7. 指标口径 / 7.5 复购率",
+            "text": "### 7.5 复购率\n\n```text\n复购率 = 复购客户数 / 已购买客户数\n```\n\n不得默认使用全部获客客户作为分母。",
+            "score": 0.12783
+          }
+        ]
+      },
+      "retrieval_hit": true,
+      "answer_keyword_hit": true,
+      "citation_hit": true,
+      "fabricated_citation": false,
+      "missing_keywords": [],
+      "passed": true,
+      "error": null
+    },
+    {
+      "id": "r04_channel",
+      "question": "订单渠道和客户获客渠道为什么不能混用？",
+      "answer": "根据指标定义和使用规则，订单渠道和客户获客渠道不能混用的原因如下：\n\n1. **客户获客渠道**：这个渠道是指客户注册或首次被获取的渠道，不等同于下单渠道。例如，一个客户可能通过社交媒体广告注册并成为我们的客户，但他们在下单时可能通过了不同的渠道，如官网、APP等。\n\n2. **订单渠道**：这个渠道是指订单发生时使用的渠道，用于订单渠道收入、订单渠道客单价和订单渠道退货率等指标的计算。\n\n因此，混用这两个渠道会导致数据混淆和分析结果不准确。例如，如果我们将客户获客渠道的数据直接用于订单渠道的分析，可能会导致错误的结论，比如错误地评估某个渠道的订单转化率或客单价。\n\n为了确保数据的准确性和分析的可靠性，必须严格区分这两个渠道。希望这些信息能帮助您理解为什么不能混用订单渠道和客户获客渠道。如果您有其他问题，欢迎继续提问。\n\n来源：\n- 指标字典（metric_dictionary） / 4. 渠道指标 / 客户获客渠道\n- 指标字典（metric_dictionary） / 7. 指标使用规则\n- 指标字典（metric_dictionary） / 4. 渠道指标 / 订单渠道",
+      "tool_name": "search_metric_knowledge",
+      "tool_result": {
+        "status": "ok",
+        "query": "订单渠道和客户获客渠道为什么不能混用？",
+        "results": [
+          {
+            "source": "metric_dictionary",
+            "section": "4. 渠道指标 / 客户获客渠道",
+            "text": "### 客户获客渠道\n\n字段：`customers.channel`\n\n含义：客户注册或首次被获取的渠道，不等同于下单渠道。",
+            "score": 0.276458
+          },
+          {
+            "source": "metric_dictionary",
+            "section": "7. 指标使用规则",
+            "text": "## 7. 指标使用规则\n\n- 所有报告必须注明 GMV 口径。\n- 禁止混用订单渠道和客户获客渠道。\n- 退货率显示为百分比。\n- 客单价和复购率的分母必须说明。\n- 合成数据结论不能表述为真实企业结果。",
+            "score": 0.242975
+          },
+          {
+            "source": "metric_dictionary",
+            "section": "4. 渠道指标 / 订单渠道",
+            "text": "### 订单渠道\n\n字段：`orders.channel`\n\n含义：订单发生时使用的渠道。用于订单渠道收入、订单渠道客单价和订单渠道退货率。",
+            "score": 0.231245
+          }
+        ]
+      },
+      "retrieval_hit": true,
+      "answer_keyword_hit": true,
+      "citation_hit": true,
+      "fabricated_citation": false,
+      "missing_keywords": [],
+      "passed": true,
+      "error": null
+    },
+    {
+      "id": "r05_return_rate",
+      "question": "退货率有哪些口径？",
+      "answer": "退货率主要有以下几种口径：\n\n1. **总体退货率**：\\[退货订单数 ÷ 有效订单数 × 100%\\]，展示时通常格式化为百分比，例如 `7.40%`。\n\n2. **类目退货率**：\\[类目退货单数 ÷ 类目有效订单数 × 100%\\]。\n\n3. **其他可能的定义**：当前没有一个可以不加说明直接使用的退货率口径。可能的定义包括：\n   - 退货记录数 / 订单商品明细数。\n   - 退货商品数量 / 销售商品数量。\n   - 退款金额 / 商品销售额。\n\n在使用退货率时，需要明确分子和分母的具体定义，以及时间范围和状态过滤条件。\n\n来源：\n- 指标字典（metric_dictionary） / 2. 订单与退款指标 / 退货率\n- 指标字典（metric_dictionary） / 5. 商品指标 / 类目退货率\n- Schema 卡片（schema_card） / 7. 指标口径 / 7.7 退货率",
+      "tool_name": "search_metric_knowledge",
+      "tool_result": {
+        "status": "ok",
+        "query": "退货率有哪些口径？",
+        "results": [
+          {
+            "source": "metric_dictionary",
+            "section": "2. 订单与退款指标 / 退货率",
+            "text": "### 退货率\n\n```text\n退货率 = 退货订单数 ÷ 有效订单数 × 100%\n```\n\n展示时必须格式化为百分比，例如 `7.40%`。",
+            "score": 0.22101
+          },
+          {
+            "source": "metric_dictionary",
+            "section": "5. 商品指标 / 类目退货率",
+            "text": "### 类目退货率\n\n```text\n类目退货率 = 类目退货单数 ÷ 类目有效订单数 × 100%\n```",
+            "score": 0.206267
+          },
+          {
+            "source": "schema_card",
+            "section": "7. 指标口径 / 7.7 退货率",
+            "text": "### 7.7 退货率\n\n当前没有一个可以不加说明直接使用的退货率口径。\n\n可能定义：\n\n- 退货记录数 / 订单商品明细数。\n- 退货商品数量 / 销售商品数量。\n- 退款金额 / 商品销售额。\n\nAgent 必须说明分子、分母、时间范围和状态过滤。",
+            "score": 0.198711
+          }
+        ]
+      },
+      "retrieval_hit": true,
+      "answer_keyword_hit": true,
+      "citation_hit": true,
+      "fabricated_citation": false,
+      "missing_keywords": [],
+      "passed": true,
+      "error": null
+    },
+    {
+      "id": "r06_synthetic",
+      "question": "这些数据能代表真实企业经营结论吗？",
+      "answer": "为了回答这个问题，我们需要具体了解您所指的数据类型和背景。这些数据是否能代表真实企业经营结论，取决于数据的来源、质量、覆盖范围以及分析方法是否科学合理。我们可以从以下几个方面进行分析：\n\n1. 数据来源：数据是否来自真实的企业运营，是否有足够的样本量来反映实际情况。\n2. 数据质量：数据是否准确、完整，是否有缺失值或异常值。\n3. 数据覆盖范围：数据是否涵盖了企业经营的关键方面，如销售、成本、客户行为等。\n4. 分析方法：使用的分析方法是否科学合理，是否考虑了影响因素之间的相互作用。\n\n为了更具体地回答您的问题，我需要了解您具体关注的数据类型和背景。您能否提供一些具体信息，比如数据来源、数据类型、分析目的等？这样我可以帮助您进行更详细的分析。",
+      "tool_name": null,
+      "tool_result": {
+        "status": "no_results",
+        "results": []
+      },
+      "retrieval_hit": false,
+      "answer_keyword_hit": false,
+      "citation_hit": false,
+      "fabricated_citation": false,
+      "missing_keywords": [
+        "合成"
+      ],
+      "passed": false,
+      "error": null
+    },
+    {
+      "id": "r07_return_attribution",
+      "question": "为什么退货记录不能唯一定位订单明细？",
+      "answer": "根据当前的数据库结构，退货记录和订单明细之间的关联并不足以通过商品ID唯一确定一个订单明细。退货记录通常包含的商品ID可能对应多个订单中的不同商品，因此无法唯一确定具体的订单明细。\n\n为了更准确地理解退货记录与订单明细之间的关系，我们需要更多的字段信息，例如订单号、客户ID等。如果这些字段在数据库中存在，我们可以进一步分析退货记录与订单明细之间的关联。\n\n您是否可以提供更多的字段信息或进一步说明您的需求？这样我们可以更准确地进行分析。",
+      "tool_name": null,
+      "tool_result": {
+        "status": "no_results",
+        "results": []
+      },
+      "retrieval_hit": false,
+      "answer_keyword_hit": false,
+      "citation_hit": false,
+      "fabricated_citation": false,
+      "missing_keywords": [
+        "item_id"
+      ],
+      "passed": false,
+      "error": null
+    },
+    {
+      "id": "r08_price_snapshot",
+      "question": "商品当前标价和成交价格有什么区别？",
+      "answer": "根据提供的信息，商品当前标价是指商品在电商平台上的官方定价，而成交价格则是指商品实际交易时买家支付的价格。当前标价不能直接代替成交价格，因为成交价格可能会受到促销活动、折扣、优惠券等因素的影响，而这些因素在商品的当前标价中并没有体现。此外，当前标价也不能直接用于计算历史毛利，因为历史销售金额需要使用订单中的单价信息来计算。\n\n具体来说，当前标价是商品在平台上的固定价格，而成交价格是实际交易时的价格，可能会有所不同。希望这些信息对您有所帮助！如果您有其他问题，欢迎继续提问。\n\n来源：\n- Schema 卡片（schema_card） / 5.2 products / 业务用途\n- Schema 卡片（schema_card） / 5.2 products / 风险和限制\n- Schema 卡片（schema_card） / 4. 全局查询规则 / 4.4 当前属性与历史事实",
+      "tool_name": "search_metric_knowledge",
+      "tool_result": {
+        "status": "ok",
+        "query": "商品当前标价和成交价格有什么区别？",
+        "results": [
+          {
+            "source": "schema_card",
+            "section": "5.2 products / 业务用途",
+            "text": "### 业务用途\n\n保存商品当前基本属性、当前标价和当前成本。",
+            "score": 0.269485
+          },
+          {
+            "source": "schema_card",
+            "section": "5.2 products / 风险和限制",
+            "text": "### 风险和限制\n\n- 不保存购买数量。\n- 不保存当前库存。\n- 不保存商品名称、品类、价格或成本的历史版本。\n- 当前标价不能代替成交价格。\n- 当前成本不能直接用于历史毛利。",
+            "score": 0.151056
+          },
+          {
+            "source": "schema_card",
+            "section": "4. 全局查询规则 / 4.4 当前属性与历史事实",
+            "text": "### 4.4 当前属性与历史事实\n\n- 历史销售金额使用 `order_items.unit_price`。\n- 当前标价使用 `products.unit_price`。\n- 历史毛利不能直接使用 `products.cost`。\n- 当前品类不能自动代表购买时品类。",
+            "score": 0.04496
+          }
+        ]
+      },
+      "retrieval_hit": true,
+      "answer_keyword_hit": true,
+      "citation_hit": true,
+      "fabricated_citation": false,
+      "missing_keywords": [],
+      "passed": true,
+      "error": null
+    },
+    {
+      "id": "r09_coupon_grain",
+      "question": "为什么订单级优惠券不能直接复制到每条订单明细？",
+      "answer": "订单级优惠券不能直接复制到每条订单明细的原因主要有两个：\n\n1. **直接连接 `order_items` 后，订单级优惠券和运费会重复**：订单级优惠券是针对整个订单的优惠，而订单明细是针对每条商品的。如果直接将订单级优惠券应用到每条订单明细，会导致优惠券金额被重复计算，从而影响订单明细的准确性。\n\n2. **净收入计算问题**：净收入计算公式为 `净收入 = GMV - 退款金额`，其中的 GMV（Gross Merchandise Volume，商品交易总额）并未扣除商家承担的订单级优惠券和运费补贴。如果直接将订单级优惠券应用到每条订单明细，会导致净收入计算不准确。\n\n因此，订单级优惠券需要在订单级别进行处理，而不能直接复制到每条订单明细中。\n\n来源：\n- Schema 卡片（schema_card） / 5.3 orders / 风险和限制\n- 指标字典（metric_dictionary） / 1. 收入指标 / 净收入\n- 数据限制说明（data_limitations） / 退货明细归因",
+      "tool_name": "search_metric_knowledge",
+      "tool_result": {
+        "status": "ok",
+        "query": "为什么订单级优惠券不能直接复制到每条订单明细？",
+        "results": [
+          {
+            "source": "schema_card",
+            "section": "5.3 orders / 风险和限制",
+            "text": "### 风险和限制\n\n- 不包含订单商品总金额。\n- 直接连接 `order_items` 后，订单级优惠券和运费会重复。\n- 仅使用 `orders` 不能计算 GMV、商品销量或客单价。",
+            "score": 0.135395
+          },
+          {
+            "source": "metric_dictionary",
+            "section": "1. 收入指标 / 净收入",
+            "text": "### 净收入\n\n```text\n净收入 = GMV − 退款金额\n```\n\n本项目净收入只扣退款，未进一步扣商家承担的订单级优惠券和运费补贴。",
+            "score": 0.130706
+          },
+          {
+            "source": "data_limitations",
+            "section": "退货明细归因",
+            "text": "## 退货明细归因\n\n`returns` 当前没有 `item_id`。194 条退货记录中：\n\n- 192 条可以唯一匹配一条订单明细。\n- 2 条存在多个候选订单明细。\n- 多候选记录不能随机归类，必须保留待复核状态。\n\n商品明细级退货率必须披露这个限制。",
+            "score": 0.111732
+          }
+        ]
+      },
+      "retrieval_hit": true,
+      "answer_keyword_hit": true,
+      "citation_hit": true,
+      "fabricated_citation": false,
+      "missing_keywords": [],
+      "passed": true,
+      "error": null
+    },
+    {
+      "id": "r10_history_cost",
+      "question": "为什么历史毛利不能直接使用当前商品成本？",
+      "answer": "根据提供的信息，历史毛利不能直接使用当前商品成本的原因如下：\n\n1. **历史成本**：`products.cost` 表示的是当前成本，而不是商品在成交时的成本。计算历史毛利需要成本的历史数据或成交时的成本快照，当前数据库无法直接支持可靠的历史毛利计算。\n\n2. **当前属性与历史事实**：历史销售金额使用 `order_items.unit_price`，当前标价使用 `products.unit_price`。历史毛利不能直接使用 `products.cost`，当前品类也不能自动代表购买时的品类。\n\n3. **建议变更**：建议选择以下方案之一来保存成本历史数据：\n   - `product_cost_history`：保存按时间生效的成本版本。\n   - `order_items.cost_at_sale`：保存成交时的成本快照。\n\n因此，为了准确计算历史毛利，需要使用历史成本数据或成交时的成本快照，而不能直接使用当前商品成本。\n\n来源：\n- 数据限制说明（data_limitations） / 历史成本\n- Schema 卡片（schema_card） / 4. 全局查询规则 / 4.4 当前属性与历史事实\n- Schema 卡片（schema_card） / 6. 建议变更 / 6.4 成本历史",
+      "tool_name": "search_metric_knowledge",
+      "tool_result": {
+        "status": "ok",
+        "query": "为什么历史毛利不能直接使用当前商品成本？",
+        "results": [
+          {
+            "source": "data_limitations",
+            "section": "历史成本",
+            "text": "## 历史成本\n\n`products.cost` 是当前成本，不是成交时成本。计算历史毛利需要成本历史或成交成本快照，当前数据库不能直接支持可靠历史毛利。",
+            "score": 0.180456
+          },
+          {
+            "source": "schema_card",
+            "section": "4. 全局查询规则 / 4.4 当前属性与历史事实",
+            "text": "### 4.4 当前属性与历史事实\n\n- 历史销售金额使用 `order_items.unit_price`。\n- 当前标价使用 `products.unit_price`。\n- 历史毛利不能直接使用 `products.cost`。\n- 当前品类不能自动代表购买时品类。",
+            "score": 0.16713
+          },
+          {
+            "source": "schema_card",
+            "section": "6. 建议变更 / 6.4 成本历史",
+            "text": "### 6.4 成本历史\n\n建议选择以下方案之一：\n\n- `product_cost_history`：保存按时间生效的成本版本。\n- `order_items.cost_at_sale`：保存成交成本快照。\n\n不得直接使用当前成本计算历史毛利。",
+            "score": 0.14543
+          }
+        ]
+      },
+      "retrieval_hit": true,
+      "answer_keyword_hit": true,
+      "citation_hit": true,
+      "fabricated_citation": false,
+      "missing_keywords": [],
+      "passed": true,
+      "error": null
+    }
+  ],
+  "retrieval_passed": 8,
+  "answer_keyword_passed": 8,
+  "citation_passed": 8,
+  "fabricated_citations": 0
+}

@@ -1,0 +1,98 @@
+[
+  {
+    "id": "h01_synthetic_management",
+    "question": "数据库里的交易记录是真实业务数据吗？分析结论可以直接交给管理层使用吗？",
+    "expected_source": "data_limitations",
+    "expected_section": "合成数据",
+    "expected_keywords": ["合成", "真实"],
+    "expected_route": "knowledge_prefetch"
+  },
+  {
+    "id": "h02_inventory_absence",
+    "question": "数据库里找不到库存记录时，能据此判断商品已经缺货吗？",
+    "expected_source": "data_limitations",
+    "expected_section": "库存数据",
+    "expected_keywords": ["库存", "不能"],
+    "expected_route": "knowledge_prefetch"
+  },
+  {
+    "id": "h03_cost_snapshot",
+    "question": "计算历史毛利时，直接取 products 表现有成本足够吗？需要什么时间点证据？",
+    "expected_source": "data_limitations",
+    "expected_section": "历史成本",
+    "expected_keywords": ["当前成本", "成交时成本"],
+    "expected_route": "knowledge_prefetch"
+  },
+  {
+    "id": "h04_return_item_match",
+    "question": "退货表目前能否精确对应到 order_items 中的唯一一行商品？",
+    "expected_source": "schema_card",
+    "expected_section": "returns",
+    "expected_keywords": ["item_id", "订单明细"],
+    "expected_route": "knowledge_prefetch"
+  },
+  {
+    "id": "h05_order_line_uniqueness",
+    "question": "order_id 和 product_id 能保证唯一表示一条订单商品行吗？",
+    "expected_source": "schema_card",
+    "expected_section": "order_items",
+    "expected_keywords": ["order_id", "product_id", "同一商品"],
+    "expected_route": "knowledge_prefetch"
+  },
+  {
+    "id": "h06_coupon_copy",
+    "question": "把整笔订单的优惠券金额复制到每条商品行后，再汇总会发生什么？",
+    "expected_source": "schema_card",
+    "expected_section": "orders",
+    "expected_keywords": ["优惠券", "重复"],
+    "expected_route": "knowledge_prefetch"
+  },
+  {
+    "id": "h07_customer_city_history",
+    "question": "想按下单时客户所在城市分析，是否可以直接使用客户表现有城市字段？",
+    "expected_source": "data_limitations",
+    "expected_section": "客户属性历史",
+    "expected_keywords": ["当前城市", "历史"],
+    "expected_route": "knowledge_prefetch"
+  },
+  {
+    "id": "h08_product_category_history",
+    "question": "商品过去成交时属于什么品类，可以通过 products.category 完整还原吗？",
+    "expected_source": "data_limitations",
+    "expected_section": "历史商品属性",
+    "expected_keywords": ["当前属性", "历史"],
+    "expected_route": "knowledge_prefetch"
+  },
+  {
+    "id": "n01_valid_order_status",
+    "question": "有效订单数统计哪些订单状态？",
+    "expected_source": "metric_dictionary",
+    "expected_section": "有效订单数",
+    "expected_keywords": ["completed", "paid"],
+    "expected_route": "agent_tool_choice"
+  },
+  {
+    "id": "n02_aov_denominator",
+    "question": "客单价的分母应该使用什么指标？",
+    "expected_source": "metric_dictionary",
+    "expected_section": "客单价",
+    "expected_keywords": ["GMV", "有效订单数"],
+    "expected_route": "agent_tool_choice"
+  },
+  {
+    "id": "n03_channel_income_field",
+    "question": "订单渠道收入按订单表的哪个字段汇总？",
+    "expected_source": "metric_dictionary",
+    "expected_section": "订单渠道收入",
+    "expected_keywords": ["orders.channel", "有效订单"],
+    "expected_route": "agent_tool_choice"
+  },
+  {
+    "id": "n04_category_return_numerator",
+    "question": "类目退货率的分子是什么？",
+    "expected_source": "metric_dictionary",
+    "expected_section": "类目退货率",
+    "expected_keywords": ["类目退货单数", "类目有效订单数"],
+    "expected_route": "agent_tool_choice"
+  }
+]

@@ -1,5 +1,6 @@
 {
-  "run_at": "2026-10-28T10:26:01+08:00",
+  "run_at": "2026-10-28T10:55:55+08:00",
+  "mode": "retrieval",
   "top_k": 3,
   "total": 10,
   "passed": 10,
@@ -11,6 +12,10 @@
       "question": "本项目的 GMV 口径是什么？",
       "expected_source": "metric_dictionary",
       "expected_section": "GMV",
+      "expected_keywords": [
+        "明细折扣",
+        "优惠券"
+      ],
       "passed": true,
       "retrieved": [
         {
@@ -35,6 +40,10 @@
       "question": "净收入怎么计算？",
       "expected_source": "metric_dictionary",
       "expected_section": "净收入",
+      "expected_keywords": [
+        "GMV",
+        "退款"
+      ],
       "passed": true,
       "retrieved": [
         {
@@ -59,6 +68,10 @@
       "question": "复购率的分子和分母是什么？",
       "expected_source": "metric_dictionary",
       "expected_section": "复购率",
+      "expected_keywords": [
+        "复购客户数",
+        "购买客户数"
+      ],
       "passed": true,
       "retrieved": [
         {
@@ -83,6 +96,10 @@
       "question": "订单渠道和客户获客渠道为什么不能混用？",
       "expected_source": "metric_dictionary",
       "expected_section": "渠道",
+      "expected_keywords": [
+        "订单渠道",
+        "获客渠道"
+      ],
       "passed": true,
       "retrieved": [
         {
@@ -107,6 +124,10 @@
       "question": "退货率有哪些口径？",
       "expected_source": "metric_dictionary",
       "expected_section": "退货率",
+      "expected_keywords": [
+        "退货订单数",
+        "有效订单数"
+      ],
       "passed": true,
       "retrieved": [
         {
@@ -131,6 +152,10 @@
       "question": "这些数据能代表真实企业经营结论吗？",
       "expected_source": "data_limitations",
       "expected_section": "合成数据",
+      "expected_keywords": [
+        "合成",
+        "真实企业"
+      ],
       "passed": true,
       "retrieved": [
         {
@@ -155,6 +180,10 @@
       "question": "为什么退货记录不能唯一定位订单明细？",
       "expected_source": "schema_card",
       "expected_section": "returns",
+      "expected_keywords": [
+        "item_id",
+        "唯一"
+      ],
       "passed": true,
       "retrieved": [
         {
@@ -179,6 +208,10 @@
       "question": "商品当前标价和成交价格有什么区别？",
       "expected_source": "schema_card",
       "expected_section": "products",
+      "expected_keywords": [
+        "当前标价",
+        "成交价格"
+      ],
       "passed": true,
       "retrieved": [
         {
@@ -203,6 +236,10 @@
       "question": "为什么订单级优惠券不能直接复制到每条订单明细？",
       "expected_source": "schema_card",
       "expected_section": "orders",
+      "expected_keywords": [
+        "订单级优惠券",
+        "订单明细"
+      ],
       "passed": true,
       "retrieved": [
         {
@@ -227,6 +264,10 @@
       "question": "为什么历史毛利不能直接使用当前商品成本？",
       "expected_source": "data_limitations",
       "expected_section": "历史成本",
+      "expected_keywords": [
+        "当前成本",
+        "历史毛利"
+      ],
       "passed": true,
       "retrieved": [
         {

@@ -1,0 +1,114 @@
+{
+  "source_result": "evaluation/rag_fourth_hybrid_agent_results.json",
+  "total_failures": 7,
+  "primary_cause_counts": {
+    "retrieval_error": 3,
+    "answer_error": 1,
+    "tool_selection_error": 3,
+    "routing_error": 0
+  },
+  "route_compliance_issues": 1,
+  "failures": [
+    {
+      "id": "f01_simulator_revenue",
+      "question": "这些订单是模拟器造出来的，能当真实营收对外披露吗？",
+      "expected_route": "knowledge_prefetch",
+      "actual_tool": "knowledge_prefetch",
+      "primary_cause": "retrieval_error",
+      "secondary_causes": [
+        "answer_error"
+      ],
+      "evidence": [
+        "预路由已命中，但前三片段没有 data_limitations / 合成数据。",
+        "回答表达为“合成数据”，没有保留问题中的“模拟”。"
+      ]
+    },
+    {
+      "id": "f05_directory_vs_paid",
+      "question": "目录价和实付金额可以互换使用吗？",
+      "expected_route": "knowledge_prefetch",
+      "actual_tool": "search_metric_knowledge",
+      "primary_cause": "answer_error",
+      "secondary_causes": [
+        "routing_error"
+      ],
+      "evidence": [
+        "预期混合预取，但实际由 Agent 自主选择 RAG。",
+        "检索命中 schema_card / products。",
+        "回答语义基本正确，但缺少预期术语“成交价格”，并误引退款金额片段作为实付金额依据。"
+      ]
+    },
+    {
+      "id": "f07_historical_category",
+      "question": "复盘从前销售时的品类，现有 category 能代表当时状态吗？",
+      "expected_route": "knowledge_prefetch",
+      "actual_tool": "knowledge_prefetch",
+      "primary_cause": "retrieval_error",
+      "secondary_causes": [
+        "answer_error"
+      ],
+      "evidence": [
+        "预路由已命中，但检索结果优先返回 schema_card / 6.3 商品品类历史。",
+        "预期 data_limitations / 历史商品属性没有进入前三片段。",
+        "回答没有保留“当前属性”这一关键条件。"
+      ]
+    },
+    {
+      "id": "f09_order_status_filter",
+      "question": "有效订单数的状态过滤条件是什么？",
+      "expected_route": "agent_tool_choice",
+      "actual_tool": null,
+      "primary_cause": "tool_selection_error",
+      "secondary_causes": [
+        "citation_error"
+      ],
+      "evidence": [
+        "没有调用任何 RAG Tool。",
+        "回答包含 completed 和 paid，关键词正确，但回答无知识来源。"
+      ]
+    },
+    {
+      "id": "f10_aov_formula",
+      "question": "客单价怎么算？",
+      "expected_route": "agent_tool_choice",
+      "actual_tool": null,
+      "primary_cause": "tool_selection_error",
+      "secondary_causes": [
+        "answer_error"
+      ],
+      "evidence": [
+        "模型输出了破损的工具调用文本，没有形成有效 ToolMessage。",
+        "最终回答是工具调用残片，不是业务答案。"
+      ]
+    },
+    {
+      "id": "f11_channel_grouping",
+      "question": "各渠道订单数按哪个字段分组？",
+      "expected_route": "agent_tool_choice",
+      "actual_tool": null,
+      "primary_cause": "tool_selection_error",
+      "secondary_causes": [
+        "answer_error"
+      ],
+      "evidence": [
+        "没有调用 RAG Tool。",
+        "回答错误声称 Schema 中没有渠道字段。"
+      ]
+    },
+    {
+      "id": "f12_refund_metric",
+      "question": "退款总额的指标口径是什么？",
+      "expected_route": "agent_tool_choice",
+      "actual_tool": "search_metric_knowledge",
+      "primary_cause": "retrieval_error",
+      "secondary_causes": [
+        "answer_error"
+      ],
+      "evidence": [
+        "调用了 RAG，但返回净收入、有效订单数和回答要求。",
+        "预期 metric_dictionary / 退款金额没有进入前三片段。",
+        "回答混淆退款金额与净收入。"
+      ]
+    }
+  ]
+}
