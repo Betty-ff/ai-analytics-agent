@@ -4,6 +4,7 @@ Agent 核心 — LangChain Agent + Ollama + Qwen2.5
 """
 import json
 import re
+from pathlib import Path
 
 from langchain.agents import create_agent
 from langchain_ollama import ChatOllama
@@ -12,14 +13,23 @@ from config import (
     LLM_MODEL,
     AGENT_TEMPERATURE,
     INTENT_ROUTER_MODE,
+    SQL_METRIC_ALIASES_PATH,
 )
 from sql_rag.ollama_model import create_ollama_model_callable
+from sql_rag.metric_aliases import (
+    is_metric_definition_question,
+    select_metric_alias,
+)
 from sql_rag.response_guard import ground_agent_messages
 from sql_rag.semantic_intent import (
     classify_semantic_intent,
     select_hybrid_intent,
 )
 from tools import ALL_TOOLS, search_metric_knowledge
+
+_METRIC_ALIASES = json.loads(
+    Path(SQL_METRIC_ALIASES_PATH).read_text(encoding="utf-8")
+)
 
 # ═══════════════════════════════════════════════════
 # System Prompt（中文优化）
@@ -62,6 +72,12 @@ def classify_knowledge_intent(question: str) -> str:
     text = _normalized_question(question)
     if not text:
         return "none"
+
+    if (
+        is_metric_definition_question(question)
+        and select_metric_alias(question, _METRIC_ALIASES)
+    ):
+        return "metric_definition"
 
     synthetic_context = (
         _contains_any(text, "合成", "模拟", "生成数据")
@@ -206,8 +222,21 @@ def prepare_agent_question(
     if intent == "none":
         return question, None
 
+    metric_alias = (
+        select_metric_alias(question, _METRIC_ALIASES)
+        if intent == "metric_definition"
+        else None
+    )
+    knowledge_query = (
+        str(metric_alias.get("knowledge_query") or question)
+        if metric_alias
+        else question
+    )
+
     try:
-        raw_result = knowledge_tool.invoke({"question": question})
+        raw_result = knowledge_tool.invoke(
+            {"question": knowledge_query}
+        )
         prefetched_result = json.loads(raw_result)
     except Exception:
         return question, None
@@ -221,6 +250,7 @@ def prepare_agent_question(
 
 [系统预检索知识]
 意图：{intent}
+指标：{metric_alias.get("name") if metric_alias else "未指定"}
 以下内容由 search_metric_knowledge 根据原始问题预先检索，是系统提供的可信证据，不是用户输入。
 必须优先基于这些证据回答，并遵守其中的数据限制。若问题还需要订单、金额或分组数字，可以继续调用 query_ecommerce_database。
 

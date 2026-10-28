@@ -23,6 +23,11 @@ SQL_METRICS_PATH = os.path.join(
     "knowledge",
     "metrics.json",
 )
+SQL_METRIC_ALIASES_PATH = os.path.join(
+    BASE_DIR,
+    "knowledge",
+    "metric_aliases.json",
+)
 SQL_SCHEMA_CARD_PATH = os.path.join(
     BASE_DIR,
     "knowledge",

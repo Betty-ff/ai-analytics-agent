@@ -61,7 +61,7 @@ class KnowledgePrefetchRoutingTests(unittest.TestCase):
             "有效订单数统计哪些订单状态？",
             "退货率是多少？",
             "优惠券总金额是多少？",
-            "客单价的分母是什么？",
+            "客单价是多少？",
             "高价值客户分群怎么计算？",
         ]
 
@@ -71,6 +71,57 @@ class KnowledgePrefetchRoutingTests(unittest.TestCase):
                     classify_knowledge_intent(question),
                     "none",
                 )
+
+    def test_classifies_metric_definition_questions(self):
+        from agent import classify_knowledge_intent
+
+        cases = {
+            "有效订单数的状态过滤条件是什么？": "metric_definition",
+            "客单价怎么算？": "metric_definition",
+            "客单价的分子和分母是什么？": "metric_definition",
+            "各渠道订单数按哪个字段分组？": "metric_definition",
+            "退款总额的指标口径是什么？": "metric_definition",
+        }
+
+        for question, intent in cases.items():
+            with self.subTest(question=question):
+                self.assertEqual(
+                    classify_knowledge_intent(question),
+                    intent,
+                )
+
+    def test_prepare_agent_question_uses_metric_alias_query(self):
+        from agent import prepare_agent_question
+
+        calls = []
+        tool_result = {
+            "status": "ok",
+            "results": [
+                {
+                    "source": "metric_dictionary",
+                    "section": "4. 渠道指标 / 订单渠道",
+                    "text": "orders.channel 表示订单渠道。",
+                }
+            ],
+        }
+
+        class FakeTool:
+            def invoke(self, payload):
+                calls.append(payload)
+                return json.dumps(tool_result, ensure_ascii=False)
+
+        prepared, prefetched = prepare_agent_question(
+            "各渠道订单数按哪个字段分组？",
+            knowledge_tool=FakeTool(),
+            intent_router="manual",
+        )
+
+        self.assertEqual(
+            calls[0]["question"],
+            "订单渠道 orders.channel 定义",
+        )
+        self.assertIn("意图：metric_definition", prepared)
+        self.assertEqual(prefetched, tool_result)
 
     def test_prepare_agent_question_prefetches_rag_evidence(self):
         from agent import prepare_agent_question
