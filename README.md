@@ -226,6 +226,31 @@ evaluation/agent_response_guard_smoke.json
 订单量最高的下单渠道是“organic”，订单数为999单。
 ```
 
+## RAG 检索
+
+当前使用中文友好的字符 n-gram TF-IDF 建立内存向量索引：
+
+```text
+sql_rag/knowledge_base.py
+knowledge/task01_metric_dictionary.md
+knowledge/task01_analysis_report.md
+knowledge/data_limitations.md
+```
+
+RAG 检索评测：
+
+```powershell
+python evaluation/run_rag_eval.py
+```
+
+10 条问题的 Top-3 检索命中率：
+
+```text
+10 / 10 = 100%
+```
+
+注意：这只表示正确来源进入了前 3 个片段，不代表最终回答完全正确。
+
 ## 版本控制
 
 - 大型测试数据、模型文件、日志和缓存不进入 Git。

@@ -1,0 +1,250 @@
+{
+  "run_at": "2026-10-28T10:26:01+08:00",
+  "top_k": 3,
+  "total": 10,
+  "passed": 10,
+  "failed": 0,
+  "pass_rate": 1.0,
+  "results": [
+    {
+      "id": "r01_gmv",
+      "question": "本项目的 GMV 口径是什么？",
+      "expected_source": "metric_dictionary",
+      "expected_section": "GMV",
+      "passed": true,
+      "retrieved": [
+        {
+          "source": "metric_dictionary",
+          "section": "1. 收入指标 / GMV",
+          "score": 0.352797
+        },
+        {
+          "source": "metric_dictionary",
+          "section": "7. 指标使用规则",
+          "score": 0.112537
+        },
+        {
+          "source": "schema_card",
+          "section": "7. 指标口径 / 7.1 GMV",
+          "score": 0.101311
+        }
+      ]
+    },
+    {
+      "id": "r02_net_income",
+      "question": "净收入怎么计算？",
+      "expected_source": "metric_dictionary",
+      "expected_section": "净收入",
+      "passed": true,
+      "retrieved": [
+        {
+          "source": "metric_dictionary",
+          "section": "1. 收入指标 / 净收入",
+          "score": 0.336775
+        },
+        {
+          "source": "schema_card",
+          "section": "7. 指标口径 / 7.4 净收入",
+          "score": 0.227719
+        },
+        {
+          "source": "metric_dictionary",
+          "section": "4. 渠道指标 / 订单渠道收入",
+          "score": 0.062733
+        }
+      ]
+    },
+    {
+      "id": "r03_repurchase",
+      "question": "复购率的分子和分母是什么？",
+      "expected_source": "metric_dictionary",
+      "expected_section": "复购率",
+      "passed": true,
+      "retrieved": [
+        {
+          "source": "metric_dictionary",
+          "section": "7. 指标使用规则",
+          "score": 0.159948
+        },
+        {
+          "source": "metric_dictionary",
+          "section": "3. 客户指标 / 复购率",
+          "score": 0.141008
+        },
+        {
+          "source": "schema_card",
+          "section": "7. 指标口径 / 7.5 复购率",
+          "score": 0.12783
+        }
+      ]
+    },
+    {
+      "id": "r04_channel",
+      "question": "订单渠道和客户获客渠道为什么不能混用？",
+      "expected_source": "metric_dictionary",
+      "expected_section": "渠道",
+      "passed": true,
+      "retrieved": [
+        {
+          "source": "metric_dictionary",
+          "section": "4. 渠道指标 / 客户获客渠道",
+          "score": 0.276458
+        },
+        {
+          "source": "metric_dictionary",
+          "section": "7. 指标使用规则",
+          "score": 0.242975
+        },
+        {
+          "source": "metric_dictionary",
+          "section": "4. 渠道指标 / 订单渠道",
+          "score": 0.231245
+        }
+      ]
+    },
+    {
+      "id": "r05_return_rate",
+      "question": "退货率有哪些口径？",
+      "expected_source": "metric_dictionary",
+      "expected_section": "退货率",
+      "passed": true,
+      "retrieved": [
+        {
+          "source": "metric_dictionary",
+          "section": "2. 订单与退款指标 / 退货率",
+          "score": 0.22101
+        },
+        {
+          "source": "metric_dictionary",
+          "section": "5. 商品指标 / 类目退货率",
+          "score": 0.206267
+        },
+        {
+          "source": "schema_card",
+          "section": "7. 指标口径 / 7.7 退货率",
+          "score": 0.198711
+        }
+      ]
+    },
+    {
+      "id": "r06_synthetic",
+      "question": "这些数据能代表真实企业经营结论吗？",
+      "expected_source": "data_limitations",
+      "expected_section": "合成数据",
+      "passed": true,
+      "retrieved": [
+        {
+          "source": "data_limitations",
+          "section": "合成数据",
+          "score": 0.347916
+        },
+        {
+          "source": "schema_card",
+          "section": "8. 已知数据质量风险",
+          "score": 0.178518
+        },
+        {
+          "source": "analysis_report",
+          "section": "5. 局限性",
+          "score": 0.115109
+        }
+      ]
+    },
+    {
+      "id": "r07_return_attribution",
+      "question": "为什么退货记录不能唯一定位订单明细？",
+      "expected_source": "schema_card",
+      "expected_section": "returns",
+      "passed": true,
+      "retrieved": [
+        {
+          "source": "data_limitations",
+          "section": "退货明细归因",
+          "score": 0.154405
+        },
+        {
+          "source": "schema_card",
+          "section": "5.5 returns / 可支持指标",
+          "score": 0.124434
+        },
+        {
+          "source": "schema_card",
+          "section": "5.5 returns / 风险和限制",
+          "score": 0.115091
+        }
+      ]
+    },
+    {
+      "id": "r08_price_snapshot",
+      "question": "商品当前标价和成交价格有什么区别？",
+      "expected_source": "schema_card",
+      "expected_section": "products",
+      "passed": true,
+      "retrieved": [
+        {
+          "source": "schema_card",
+          "section": "5.2 products / 业务用途",
+          "score": 0.269485
+        },
+        {
+          "source": "schema_card",
+          "section": "5.2 products / 风险和限制",
+          "score": 0.151056
+        },
+        {
+          "source": "schema_card",
+          "section": "4. 全局查询规则 / 4.4 当前属性与历史事实",
+          "score": 0.04496
+        }
+      ]
+    },
+    {
+      "id": "r09_coupon_grain",
+      "question": "为什么订单级优惠券不能直接复制到每条订单明细？",
+      "expected_source": "schema_card",
+      "expected_section": "orders",
+      "passed": true,
+      "retrieved": [
+        {
+          "source": "schema_card",
+          "section": "5.3 orders / 风险和限制",
+          "score": 0.135395
+        },
+        {
+          "source": "metric_dictionary",
+          "section": "1. 收入指标 / 净收入",
+          "score": 0.130706
+        },
+        {
+          "source": "data_limitations",
+          "section": "退货明细归因",
+          "score": 0.111732
+        }
+      ]
+    },
+    {
+      "id": "r10_history_cost",
+      "question": "为什么历史毛利不能直接使用当前商品成本？",
+      "expected_source": "data_limitations",
+      "expected_section": "历史成本",
+      "passed": true,
+      "retrieved": [
+        {
+          "source": "data_limitations",
+          "section": "历史成本",
+          "score": 0.180456
+        },
+        {
+          "source": "schema_card",
+          "section": "4. 全局查询规则 / 4.4 当前属性与历史事实",
+          "score": 0.16713
+        },
+        {
+          "source": "schema_card",
+          "section": "6. 建议变更 / 6.4 成本历史",
+          "score": 0.14543
+        }
+      ]
+    }
+  ]
+}

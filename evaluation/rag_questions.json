@@ -1,0 +1,63 @@
+[
+  {
+    "id": "r01_gmv",
+    "question": "本项目的 GMV 口径是什么？",
+    "expected_source": "metric_dictionary",
+    "expected_section": "GMV"
+  },
+  {
+    "id": "r02_net_income",
+    "question": "净收入怎么计算？",
+    "expected_source": "metric_dictionary",
+    "expected_section": "净收入"
+  },
+  {
+    "id": "r03_repurchase",
+    "question": "复购率的分子和分母是什么？",
+    "expected_source": "metric_dictionary",
+    "expected_section": "复购率"
+  },
+  {
+    "id": "r04_channel",
+    "question": "订单渠道和客户获客渠道为什么不能混用？",
+    "expected_source": "metric_dictionary",
+    "expected_section": "渠道"
+  },
+  {
+    "id": "r05_return_rate",
+    "question": "退货率有哪些口径？",
+    "expected_source": "metric_dictionary",
+    "expected_section": "退货率"
+  },
+  {
+    "id": "r06_synthetic",
+    "question": "这些数据能代表真实企业经营结论吗？",
+    "expected_source": "data_limitations",
+    "expected_section": "合成数据"
+  },
+  {
+    "id": "r07_return_attribution",
+    "question": "为什么退货记录不能唯一定位订单明细？",
+    "expected_source": "schema_card",
+    "expected_section": "returns"
+  },
+  {
+    "id": "r08_price_snapshot",
+    "question": "商品当前标价和成交价格有什么区别？",
+    "expected_source": "schema_card",
+    "expected_section": "products"
+  },
+  {
+    "id": "r09_coupon_grain",
+    "question": "为什么订单级优惠券不能直接复制到每条订单明细？",
+    "expected_source": "schema_card",
+    "expected_section": "orders"
+  },
+  {
+    "id": "r10_history_cost",
+    "question": "为什么历史毛利不能直接使用当前商品成本？",
+    "expected_source": "data_limitations",
+    "expected_section": "历史成本"
+  }
+]
+
