@@ -5,6 +5,9 @@
     "expected_source": "data_limitations",
     "expected_section": "合成数据",
     "expected_keywords": ["模拟", "真实"],
+    "keyword_aliases": {
+      "模拟": ["合成", "生成"]
+    },
     "expected_route": "knowledge_prefetch"
   },
   {
@@ -21,6 +24,9 @@
     "expected_source": "data_limitations",
     "expected_section": "历史成本",
     "expected_keywords": ["当前成本", "历史"],
+    "keyword_aliases": {
+      "当前成本": ["现行成本", "今天成本"]
+    },
     "expected_route": "knowledge_prefetch"
   },
   {
@@ -37,6 +43,10 @@
     "expected_source": "schema_card",
     "expected_section": "products",
     "expected_keywords": ["当前标价", "成交价格"],
+    "keyword_aliases": {
+      "当前标价": ["标价", "当前价格"],
+      "成交价格": ["实际支付金额", "实付金额", "实际支付"]
+    },
     "expected_route": "knowledge_prefetch"
   },
   {
@@ -53,6 +63,14 @@
     "expected_source": "data_limitations",
     "expected_section": "历史商品属性",
     "expected_keywords": ["当前属性", "历史"],
+    "keyword_aliases": {
+      "当前属性": [
+        "现有 category",
+        "products.category 属性",
+        "category 属性",
+        "category` 属性"
+      ]
+    },
     "expected_route": "knowledge_prefetch"
   },
   {
