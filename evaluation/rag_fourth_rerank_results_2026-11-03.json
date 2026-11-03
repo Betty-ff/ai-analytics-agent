@@ -1,0 +1,642 @@
+{
+  "run_at": "2026-11-03T15:05:40+08:00",
+  "mode": "retrieval",
+  "top_k": 3,
+  "total": 12,
+  "passed": 10,
+  "failed": 2,
+  "pass_rate": 0.8333,
+  "results": [
+    {
+      "id": "f01_simulator_revenue",
+      "question": "这些订单是模拟器造出来的，能当真实营收对外披露吗？",
+      "expected_source": "data_limitations",
+      "expected_section": "合成数据",
+      "expected_keywords": [
+        "模拟",
+        "真实"
+      ],
+      "keyword_aliases": {
+        "模拟": [
+          "合成",
+          "生成"
+        ]
+      },
+      "expected_route": "knowledge_prefetch",
+      "passed": true,
+      "retrieved": [
+        {
+          "source": "data_limitations",
+          "section": "退货明细归因",
+          "score": 0.608773,
+          "score_components": {
+            "base_similarity": 0.88221,
+            "title_match": 0.0,
+            "entity_match": 0.0,
+            "source_priority": 1.0,
+            "generic_penalty": 0.0
+          }
+        },
+        {
+          "source": "data_limitations",
+          "section": "合成数据",
+          "score": 0.567073,
+          "score_components": {
+            "base_similarity": 0.763067,
+            "title_match": 0.0,
+            "entity_match": 0.0,
+            "source_priority": 1.0,
+            "generic_penalty": 0.0
+          }
+        },
+        {
+          "source": "analysis_report",
+          "section": "5. 局限性",
+          "score": 0.455,
+          "score_components": {
+            "base_similarity": 1.0,
+            "title_match": 0.0,
+            "entity_match": 0.0,
+            "source_priority": 0.35,
+            "generic_penalty": 0.0
+          }
+        }
+      ]
+    },
+    {
+      "id": "f02_inventory_snapshot",
+      "question": "没有库存快照台账，是否能核算可售数量？",
+      "expected_source": "data_limitations",
+      "expected_section": "库存数据",
+      "expected_keywords": [
+        "库存",
+        "可售"
+      ],
+      "expected_route": "knowledge_prefetch",
+      "passed": true,
+      "retrieved": [
+        {
+          "source": "data_limitations",
+          "section": "库存数据",
+          "score": 0.691667,
+          "score_components": {
+            "base_similarity": 1.0,
+            "title_match": 0.166667,
+            "entity_match": 0.0,
+            "source_priority": 1.0,
+            "generic_penalty": 0.0
+          }
+        },
+        {
+          "source": "data_limitations",
+          "section": "历史成本",
+          "score": 0.327554,
+          "score_components": {
+            "base_similarity": 0.078725,
+            "title_match": 0.0,
+            "entity_match": 0.0,
+            "source_priority": 1.0,
+            "generic_penalty": 0.0
+          }
+        },
+        {
+          "source": "schema_card",
+          "section": "8. 已知数据质量风险",
+          "score": 0.163805,
+          "score_components": {
+            "base_similarity": 0.339442,
+            "title_match": 0.0,
+            "entity_match": 0.0,
+            "source_priority": 0.15,
+            "generic_penalty": 0.0
+          }
+        }
+      ]
+    },
+    {
+      "id": "f03_current_cost",
+      "question": "算去年同期毛利时，拿现行成本能否还原当时成本？",
+      "expected_source": "data_limitations",
+      "expected_section": "历史成本",
+      "expected_keywords": [
+        "当前成本",
+        "历史"
+      ],
+      "keyword_aliases": {
+        "当前成本": [
+          "现行成本",
+          "今天成本"
+        ]
+      },
+      "expected_route": "knowledge_prefetch",
+      "passed": true,
+      "retrieved": [
+        {
+          "source": "data_limitations",
+          "section": "历史成本",
+          "score": 0.691667,
+          "score_components": {
+            "base_similarity": 1.0,
+            "title_match": 0.166667,
+            "entity_match": 0.0,
+            "source_priority": 1.0,
+            "generic_penalty": 0.0
+          }
+        },
+        {
+          "source": "data_limitations",
+          "section": "客户属性历史",
+          "score": 0.334442,
+          "score_components": {
+            "base_similarity": 0.098407,
+            "title_match": 0.0,
+            "entity_match": 0.0,
+            "source_priority": 1.0,
+            "generic_penalty": 0.0
+          }
+        },
+        {
+          "source": "metric_dictionary",
+          "section": "5. 商品指标 / 毛利率",
+          "score": 0.150212,
+          "score_components": {
+            "base_similarity": 0.349811,
+            "title_match": 0.111111,
+            "entity_match": 0.0,
+            "source_priority": 0.0,
+            "generic_penalty": 0.0
+          }
+        }
+      ]
+    },
+    {
+      "id": "f04_return_candidates",
+      "question": "退货单据缺少商品明细编号时，是否会出现多个匹配候选？",
+      "expected_source": "schema_card",
+      "expected_section": "returns",
+      "expected_keywords": [
+        "item_id",
+        "订单明细"
+      ],
+      "expected_route": "knowledge_prefetch",
+      "passed": true,
+      "retrieved": [
+        {
+          "source": "schema_card",
+          "section": "5.5 returns / 风险和限制",
+          "score": 0.600705,
+          "score_components": {
+            "base_similarity": 0.859157,
+            "title_match": 0.0,
+            "entity_match": 0.0,
+            "source_priority": 1.0,
+            "generic_penalty": 0.0
+          }
+        },
+        {
+          "source": "schema_card",
+          "section": "7. 指标口径 / 7.7 退货率",
+          "score": 0.492466,
+          "score_components": {
+            "base_similarity": 0.470538,
+            "title_match": 0.111111,
+            "entity_match": 0.0,
+            "source_priority": 1.0,
+            "generic_penalty": 0.0
+          }
+        },
+        {
+          "source": "data_limitations",
+          "section": "退货明细归因",
+          "score": 0.432193,
+          "score_components": {
+            "base_similarity": 0.824946,
+            "title_match": 0.153846,
+            "entity_match": 0.0,
+            "source_priority": 0.35,
+            "generic_penalty": 0.0
+          }
+        }
+      ]
+    },
+    {
+      "id": "f05_directory_vs_paid",
+      "question": "目录价和实付金额可以互换使用吗？",
+      "expected_source": "schema_card",
+      "expected_section": "products",
+      "expected_keywords": [
+        "当前标价",
+        "成交价格"
+      ],
+      "keyword_aliases": {
+        "当前标价": [
+          "标价",
+          "当前价格"
+        ],
+        "成交价格": [
+          "实际支付金额",
+          "实付金额",
+          "实际支付"
+        ]
+      },
+      "expected_route": "knowledge_prefetch",
+      "passed": true,
+      "retrieved": [
+        {
+          "source": "schema_card",
+          "section": "5.2 products / 业务用途",
+          "score": 0.591837,
+          "score_components": {
+            "base_similarity": 0.83382,
+            "title_match": 0.0,
+            "entity_match": 0.0,
+            "source_priority": 1.0,
+            "generic_penalty": 0.0
+          }
+        },
+        {
+          "source": "schema_card",
+          "section": "7. 指标口径 / 7.7 退货率",
+          "score": 0.535361,
+          "score_components": {
+            "base_similarity": 0.672459,
+            "title_match": 0.0,
+            "entity_match": 0.0,
+            "source_priority": 1.0,
+            "generic_penalty": 0.0
+          }
+        },
+        {
+          "source": "schema_card",
+          "section": "1. 使用边界",
+          "score": 0.514392,
+          "score_components": {
+            "base_similarity": 0.493501,
+            "title_match": 0.166667,
+            "entity_match": 0.0,
+            "source_priority": 1.0,
+            "generic_penalty": 0.0
+          }
+        }
+      ]
+    },
+    {
+      "id": "f06_repeat_sku_key",
+      "question": "同一订单多次出现同款 SKU，order_id+product_id 作为唯一键是否成立？",
+      "expected_source": "schema_card",
+      "expected_section": "order_items",
+      "expected_keywords": [
+        "order_id",
+        "product_id"
+      ],
+      "expected_route": "knowledge_prefetch",
+      "passed": true,
+      "retrieved": [
+        {
+          "source": "schema_card",
+          "section": "5.4 order_items / 风险和限制",
+          "score": 0.8,
+          "score_components": {
+            "base_similarity": 1.0,
+            "title_match": 0.333333,
+            "entity_match": 0.666667,
+            "source_priority": 1.0,
+            "generic_penalty": 0.0
+          }
+        },
+        {
+          "source": "schema_card",
+          "section": "5.4 order_items / 键",
+          "score": 0.774702,
+          "score_components": {
+            "base_similarity": 0.808673,
+            "title_match": 0.5,
+            "entity_match": 0.666667,
+            "source_priority": 1.0,
+            "generic_penalty": 0.0
+          }
+        },
+        {
+          "source": "schema_card",
+          "section": "5.2 products / 键",
+          "score": 0.767269,
+          "score_components": {
+            "base_similarity": 0.675907,
+            "title_match": 0.789474,
+            "entity_match": 0.333333,
+            "source_priority": 1.0,
+            "generic_penalty": 0.0
+          }
+        }
+      ]
+    },
+    {
+      "id": "f07_historical_category",
+      "question": "复盘从前销售时的品类，现有 category 能代表当时状态吗？",
+      "expected_source": "data_limitations",
+      "expected_section": "历史商品属性",
+      "expected_keywords": [
+        "当前属性",
+        "历史"
+      ],
+      "keyword_aliases": {
+        "当前属性": [
+          "现有 category",
+          "products.category 属性",
+          "category 属性",
+          "category` 属性"
+        ]
+      },
+      "expected_route": "knowledge_prefetch",
+      "passed": true,
+      "retrieved": [
+        {
+          "source": "data_limitations",
+          "section": "历史商品属性",
+          "score": 0.567625,
+          "score_components": {
+            "base_similarity": 0.478928,
+            "title_match": 0.0,
+            "entity_match": 1.0,
+            "source_priority": 1.0,
+            "generic_penalty": 0.0
+          }
+        },
+        {
+          "source": "metric_dictionary",
+          "section": "5. 商品指标 / 类目收入",
+          "score": 0.422448,
+          "score_components": {
+            "base_similarity": 0.921279,
+            "title_match": 0.0,
+            "entity_match": 1.0,
+            "source_priority": 0.0,
+            "generic_penalty": 0.0
+          }
+        },
+        {
+          "source": "metric_dictionary",
+          "section": "5. 商品指标 / 类目销量",
+          "score": 0.411112,
+          "score_components": {
+            "base_similarity": 0.888892,
+            "title_match": 0.0,
+            "entity_match": 1.0,
+            "source_priority": 0.0,
+            "generic_penalty": 0.0
+          }
+        }
+      ]
+    },
+    {
+      "id": "f08_coupon_double_count",
+      "question": "订单优惠平摊到每条商品明细后，优惠合计会翻倍吗？",
+      "expected_source": "schema_card",
+      "expected_section": "orders",
+      "expected_keywords": [
+        "优惠券",
+        "重复"
+      ],
+      "expected_route": "knowledge_prefetch",
+      "passed": false,
+      "retrieved": [
+        {
+          "source": "schema_card",
+          "section": "5.5 returns / 风险和限制",
+          "score": 0.543635,
+          "score_components": {
+            "base_similarity": 0.696099,
+            "title_match": 0.0,
+            "entity_match": 0.0,
+            "source_priority": 1.0,
+            "generic_penalty": 0.0
+          }
+        },
+        {
+          "source": "schema_card",
+          "section": "5.4 order_items / 数据粒度",
+          "score": 0.535213,
+          "score_components": {
+            "base_similarity": 0.672038,
+            "title_match": 0.0,
+            "entity_match": 0.0,
+            "source_priority": 1.0,
+            "generic_penalty": 0.0
+          }
+        },
+        {
+          "source": "schema_card",
+          "section": "7. 指标口径 / 7.3 客单价",
+          "score": 0.496329,
+          "score_components": {
+            "base_similarity": 0.56094,
+            "title_match": 0.0,
+            "entity_match": 0.0,
+            "source_priority": 1.0,
+            "generic_penalty": 0.0
+          }
+        }
+      ]
+    },
+    {
+      "id": "f09_order_status_filter",
+      "question": "有效订单数的状态过滤条件是什么？",
+      "expected_source": "metric_dictionary",
+      "expected_section": "有效订单数",
+      "expected_keywords": [
+        "completed",
+        "paid"
+      ],
+      "expected_route": "agent_tool_choice",
+      "passed": true,
+      "retrieved": [
+        {
+          "source": "metric_dictionary",
+          "section": "2. 订单与退款指标 / 有效订单数",
+          "score": 0.44,
+          "score_components": {
+            "base_similarity": 1.0,
+            "title_match": 0.36,
+            "entity_match": 0.0,
+            "source_priority": 0.0,
+            "generic_penalty": 0.0
+          }
+        },
+        {
+          "source": "schema_card",
+          "section": "7. 指标口径 / 7.2 有效订单数",
+          "score": 0.394234,
+          "score_components": {
+            "base_similarity": 0.724598,
+            "title_match": 0.5625,
+            "entity_match": 0.0,
+            "source_priority": 0.0,
+            "generic_penalty": 0.0
+          }
+        },
+        {
+          "source": "metric_dictionary",
+          "section": "1. 收入指标 / 客单价 AOV",
+          "score": 0.159188,
+          "score_components": {
+            "base_similarity": 0.454822,
+            "title_match": 0.0,
+            "entity_match": 0.0,
+            "source_priority": 0.0,
+            "generic_penalty": 0.0
+          }
+        }
+      ]
+    },
+    {
+      "id": "f10_aov_formula",
+      "question": "客单价怎么算？",
+      "expected_source": "metric_dictionary",
+      "expected_section": "客单价",
+      "expected_keywords": [
+        "GMV",
+        "有效订单数"
+      ],
+      "expected_route": "agent_tool_choice",
+      "passed": true,
+      "retrieved": [
+        {
+          "source": "metric_dictionary",
+          "section": "1. 收入指标 / 客单价 AOV",
+          "score": 0.644132,
+          "score_components": {
+            "base_similarity": 0.804662,
+            "title_match": 0.25,
+            "entity_match": 0.0,
+            "source_priority": 1.0,
+            "generic_penalty": 0.0
+          }
+        },
+        {
+          "source": "schema_card",
+          "section": "7. 指标口径 / 7.3 客单价",
+          "score": 0.493333,
+          "score_components": {
+            "base_similarity": 1.0,
+            "title_match": 0.333333,
+            "entity_match": 0.0,
+            "source_priority": 0.2,
+            "generic_penalty": 0.0
+          }
+        },
+        {
+          "source": "metric_dictionary",
+          "section": "4. 渠道指标 / 订单渠道",
+          "score": 0.409928,
+          "score_components": {
+            "base_similarity": 0.314079,
+            "title_match": 0.0,
+            "entity_match": 0.0,
+            "source_priority": 1.0,
+            "generic_penalty": 0.0
+          }
+        }
+      ]
+    },
+    {
+      "id": "f11_channel_grouping",
+      "question": "各渠道订单数按哪个字段分组？",
+      "expected_source": "metric_dictionary",
+      "expected_section": "订单渠道",
+      "expected_keywords": [
+        "orders.channel",
+        "订单渠道"
+      ],
+      "expected_route": "agent_tool_choice",
+      "passed": false,
+      "retrieved": [
+        {
+          "source": "schema_card",
+          "section": "5.3 orders / 可支持指标",
+          "score": 0.5378,
+          "score_components": {
+            "base_similarity": 0.679428,
+            "title_match": 0.0,
+            "entity_match": 0.0,
+            "source_priority": 1.0,
+            "generic_penalty": 0.0
+          }
+        },
+        {
+          "source": "schema_card",
+          "section": "7. 指标口径 / 7.2 有效订单数",
+          "score": 0.517222,
+          "score_components": {
+            "base_similarity": 0.486706,
+            "title_match": 0.1875,
+            "entity_match": 0.0,
+            "source_priority": 1.0,
+            "generic_penalty": 0.0
+          }
+        },
+        {
+          "source": "metric_dictionary",
+          "section": "2. 订单与退款指标 / 有效订单数",
+          "score": 0.41,
+          "score_components": {
+            "base_similarity": 1.0,
+            "title_match": 0.12,
+            "entity_match": 0.0,
+            "source_priority": 0.1,
+            "generic_penalty": 0.0
+          }
+        }
+      ]
+    },
+    {
+      "id": "f12_refund_metric",
+      "question": "退款总额的指标口径是什么？",
+      "expected_source": "metric_dictionary",
+      "expected_section": "退款金额",
+      "expected_keywords": [
+        "退款金额",
+        "returns"
+      ],
+      "expected_route": "agent_tool_choice",
+      "passed": true,
+      "retrieved": [
+        {
+          "source": "schema_card",
+          "section": "7. 指标口径 / 7.4 净收入",
+          "score": 0.576667,
+          "score_components": {
+            "base_similarity": 1.0,
+            "title_match": 0.666667,
+            "entity_match": 0.0,
+            "source_priority": 0.2,
+            "generic_penalty": 0.0
+          }
+        },
+        {
+          "source": "metric_dictionary",
+          "section": "2. 订单与退款指标 / 退款金额",
+          "score": 0.509352,
+          "score_components": {
+            "base_similarity": 0.530122,
+            "title_match": 0.095238,
+            "entity_match": 0.0,
+            "source_priority": 1.0,
+            "generic_penalty": 0.0
+          }
+        },
+        {
+          "source": "metric_dictionary",
+          "section": "2. 订单与退款指标 / 平均退款金额",
+          "score": 0.504636,
+          "score_components": {
+            "base_similarity": 0.533654,
+            "title_match": 0.071429,
+            "entity_match": 0.0,
+            "source_priority": 1.0,
+            "generic_penalty": 0.0
+          }
+        }
+      ]
+    }
+  ]
+}

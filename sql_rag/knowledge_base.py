@@ -4,10 +4,87 @@ from __future__ import annotations
 
 import re
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
+
+
+_IDENTIFIER_PATTERN = re.compile(r"[A-Za-z_][A-Za-z0-9_.]*")
+_TEXT_TOKEN_PATTERN = re.compile(r"[0-9a-z\u4e00-\u9fff]+")
+_DATA_LIMIT_MARKERS = (
+    "历史",
+    "从前",
+    "过去",
+    "当年",
+    "当时",
+    "合成",
+    "模拟",
+    "仿真",
+    "仿造",
+    "库存",
+    "快照",
+    "当前属性",
+    "当前成本",
+    "当前城市",
+    "真实经营",
+    "真实企业",
+    "管理层",
+    "可售",
+    "可卖",
+    "缺货",
+    "安全库存",
+    "还原",
+)
+_SCHEMA_MARKERS = (
+    "唯一",
+    "业务键",
+    "主键",
+    "粒度",
+    "多候选",
+    "重复",
+    "翻倍",
+    "放大",
+    "连接",
+    "明细",
+    "字段",
+    "order_id",
+    "product_id",
+    "item_id",
+    "unit_price",
+    "标价",
+    "目录价",
+    "成交价格",
+    "成交单价",
+    "实付",
+    "优惠券",
+)
+_METRIC_MARKERS = (
+    "定义",
+    "口径",
+    "公式",
+    "怎么算",
+    "如何算",
+    "分子",
+    "分母",
+    "指标",
+    "含义",
+    "是什么意思",
+)
+_GENERIC_SECTION_MARKERS = (
+    "通用说明",
+    "全局查询规则",
+    "指标使用规则",
+    "Text-to-SQL 回答要求",
+    "建议变更",
+)
+_SCORE_WEIGHTS = {
+    "base_similarity": 0.35,
+    "title_match": 0.25,
+    "entity_match": 0.10,
+    "source_priority": 0.30,
+    "generic_penalty": 0.20,
+}
 
 
 @dataclass(frozen=True)
@@ -23,6 +100,7 @@ class SearchResult:
     section: str
     text: str
     score: float
+    score_components: Mapping[str, float] = field(default_factory=dict)
 
 
 def split_markdown_document(
@@ -111,8 +189,14 @@ class KnowledgeBase:
             ]
             self._matrix = self._vectorizer.fit_transform(corpus)
 
-    def search(self, query: str, top_k: int = 3) -> list[SearchResult]:
-        """Return the most relevant chunks with source citations."""
+    def search(
+        self,
+        query: str,
+        top_k: int = 3,
+        *,
+        candidate_k: int | None = None,
+    ) -> list[SearchResult]:
+        """Return reranked chunks with source citations."""
         if (
             self._vectorizer is None
             or self._matrix is None
@@ -125,24 +209,162 @@ class KnowledgeBase:
         query_vector = self._vectorizer.transform([query])
         scores = cosine_similarity(query_vector, self._matrix).ravel()
         indices = scores.argsort()[::-1]
+        candidate_limit = max(
+            top_k,
+            candidate_k if candidate_k and candidate_k > 0 else top_k * 4,
+        )
+        candidate_indices = [
+            int(index)
+            for index in indices[:candidate_limit]
+            if float(scores[index]) > 0
+        ]
+        if not candidate_indices:
+            return []
 
-        results: list[SearchResult] = []
-        for index in indices:
-            score = float(scores[index])
-            if score <= 0:
-                continue
-            chunk = self.chunks[int(index)]
-            results.append(
+        max_base_score = max(
+            float(scores[index]) for index in candidate_indices
+        )
+        ranked: list[SearchResult] = []
+        for index in candidate_indices:
+            chunk = self.chunks[index]
+            components = {
+                "base_similarity": round(
+                    float(scores[index]) / max_base_score,
+                    6,
+                ),
+                "title_match": round(
+                    _title_match_score(query, chunk.section),
+                    6,
+                ),
+                "entity_match": round(
+                    _entity_match_score(query, chunk.text),
+                    6,
+                ),
+                "source_priority": round(
+                    _source_priority(query, chunk.source),
+                    6,
+                ),
+                "generic_penalty": round(
+                    _generic_section_penalty(chunk.section),
+                    6,
+                ),
+            }
+            final_score = sum(
+                components[name] * weight
+                for name, weight in _SCORE_WEIGHTS.items()
+                if name != "generic_penalty"
+            ) - (
+                components["generic_penalty"]
+                * _SCORE_WEIGHTS["generic_penalty"]
+            )
+            ranked.append(
                 SearchResult(
                     source=chunk.source,
                     section=chunk.section,
                     text=chunk.text,
-                    score=round(score, 6),
+                    score=round(final_score, 6),
+                    score_components=components,
                 )
             )
+
+        ranked.sort(
+            key=lambda result: (
+                result.score,
+                result.score_components["base_similarity"],
+            ),
+            reverse=True,
+        )
+        results: list[SearchResult] = []
+        seen_sections: set[tuple[str, str]] = set()
+        for result in ranked:
+            section_key = (result.source, result.section)
+            if section_key in seen_sections:
+                continue
+            seen_sections.add(section_key)
+            results.append(result)
             if len(results) >= top_k:
                 break
         return results
+
+
+def _title_match_score(query: str, section: str) -> float:
+    query_terms = _text_features(query)
+    section_terms = _text_features(section)
+    if not query_terms or not section_terms:
+        return 0.0
+    overlap = query_terms & section_terms
+    return len(overlap) / min(len(query_terms), len(section_terms))
+
+
+def _entity_match_score(query: str, text: str) -> float:
+    identifiers = {
+        match.group(0).casefold()
+        for match in _IDENTIFIER_PATTERN.finditer(query or "")
+        if len(match.group(0)) >= 2
+    }
+    if not identifiers:
+        return 0.0
+    folded_text = (text or "").casefold()
+    matched = sum(
+        1 for identifier in identifiers if identifier in folded_text
+    )
+    return matched / len(identifiers)
+
+
+def _source_priority(query: str, source: str) -> float:
+    intent = _retrieval_intent(query)
+    priorities = {
+        "data_limitation": {
+            "data_limitations": 1.0,
+            "analysis_report": 0.35,
+            "schema_card": 0.15,
+        },
+        "schema_constraint": {
+            "schema_card": 1.0,
+            "data_limitations": 0.35,
+            "metric_dictionary": 0.10,
+        },
+        "metric_definition": {
+            "metric_dictionary": 1.0,
+            "schema_card": 0.20,
+        },
+    }
+    return priorities.get(intent, {}).get(source, 0.0)
+
+
+def _retrieval_intent(query: str) -> str:
+    folded = (query or "").casefold()
+    if any(marker.casefold() in folded for marker in _DATA_LIMIT_MARKERS):
+        return "data_limitation"
+    if any(marker.casefold() in folded for marker in _SCHEMA_MARKERS):
+        return "schema_constraint"
+    if any(marker.casefold() in folded for marker in _METRIC_MARKERS):
+        return "metric_definition"
+    return "none"
+
+
+def _generic_section_penalty(section: str) -> float:
+    folded = (section or "").casefold()
+    return float(
+        any(
+            marker.casefold() in folded
+            for marker in _GENERIC_SECTION_MARKERS
+        )
+    )
+
+
+def _text_features(text: str) -> set[str]:
+    normalized = (text or "").casefold()
+    features: set[str] = set()
+    for token in _TEXT_TOKEN_PATTERN.findall(normalized):
+        if len(token) >= 2:
+            features.add(token)
+        for width in (2, 3, 4):
+            features.update(
+                token[index : index + width]
+                for index in range(len(token) - width + 1)
+            )
+    return features
 
 
 def _split_long_text(text: str, max_chars: int) -> list[str]:
