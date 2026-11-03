@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any
 
 from .orchestrator import run_text_to_sql
+from .response_guard import validate_rag_claim_support
 
 
 _CITATION_LINE = re.compile(
@@ -31,6 +32,7 @@ def score_rag_answer(
         for keyword in case.get("expected_keywords", [])
         if str(keyword).strip()
     ]
+    keyword_aliases = case.get("keyword_aliases") or {}
     results = [
         result
         for result in tool_result.get("results", [])
@@ -47,7 +49,17 @@ def score_rag_answer(
     missing_keywords = [
         keyword
         for keyword in expected_keywords
-        if keyword.casefold() not in normalized_answer
+        if not any(
+            alternative.casefold() in normalized_answer
+            for alternative in [
+                keyword,
+                *(
+                    keyword_aliases.get(keyword, [])
+                    if isinstance(keyword_aliases, Mapping)
+                    else []
+                ),
+            ]
+        )
     ]
     answer_keyword_hit = not missing_keywords
 
@@ -72,18 +84,28 @@ def score_rag_answer(
         )
         for source, section in citations
     )
+    claim_support = validate_rag_claim_support(
+        answer,
+        [tool_result],
+    )
+    evidence_status = str(tool_result.get("status", "ok")).strip()
 
     return {
+        "evidence_status": evidence_status,
         "retrieval_hit": retrieval_hit,
         "answer_keyword_hit": answer_keyword_hit,
         "citation_hit": citation_hit,
         "fabricated_citation": fabricated_citation,
+        "claim_supported": claim_support["supported"],
+        "unsupported_terms": claim_support["unsupported_terms"],
+        "checked_claim_terms": claim_support["checked_terms"],
         "missing_keywords": missing_keywords,
         "passed": (
             retrieval_hit
             and answer_keyword_hit
             and citation_hit
             and not fabricated_citation
+            and claim_support["supported"]
         ),
     }
 

@@ -1,8 +1,11 @@
 import json
 import unittest
 
-from sql_rag.knowledge_base import build_knowledge_base
-from sql_rag.rag_tool import create_knowledge_search_tool
+from sql_rag.knowledge_base import SearchResult, build_knowledge_base
+from sql_rag.rag_tool import (
+    assess_evidence,
+    create_knowledge_search_tool,
+)
 
 
 class RAGToolTests(unittest.TestCase):
@@ -47,6 +50,132 @@ GMV 等于商品数量乘成交单价，再减明细折扣。
 
         self.assertEqual(payload["status"], "no_results")
         self.assertEqual(payload["results"], [])
+
+    def test_assess_evidence_marks_missing_identifier_insufficient(self):
+        assessment = assess_evidence(
+            "supplier_rating 和 supplier_delay_rate 字段怎么查？",
+            [
+                SearchResult(
+                    source="schema_card",
+                    section="2. 数据库位置",
+                    text="项目数据库位于本地数据目录。",
+                    score=0.8,
+                )
+            ],
+        )
+
+        self.assertEqual(
+            assessment["status"],
+            "insufficient_knowledge",
+        )
+        self.assertEqual(
+            assessment["missing_identifiers"],
+            ["supplier_rating", "supplier_delay_rate"],
+        )
+
+    def test_assess_evidence_marks_mid_confidence_as_weak(self):
+        assessment = assess_evidence(
+            "广告投放 ROI 应该如何计算？",
+            [
+                SearchResult(
+                    source="analysis_report",
+                    section="5. 局限性",
+                    text="当前数据缺少广告投放成本，无法完整计算 ROI。",
+                    score=0.45,
+                    score_components={"source_priority": 0.0},
+                )
+            ],
+        )
+
+        self.assertEqual(assessment["status"], "weak_evidence")
+
+    def test_assess_evidence_keeps_low_but_plausible_score_as_weak(self):
+        assessment = assess_evidence(
+            "有效订单笔数按哪些状态统计？",
+            [
+                SearchResult(
+                    source="metric_dictionary",
+                    section="2. 订单与退款指标 / 有效订单数",
+                    text=(
+                        "有效订单数统计 completed 和 paid，"
+                        "并按订单去重。"
+                    ),
+                    score=0.28,
+                    score_components={"source_priority": 0.0},
+                )
+            ],
+        )
+
+        self.assertEqual(assessment["status"], "weak_evidence")
+
+    def test_assess_evidence_accepts_prioritized_metric_context(self):
+        assessment = assess_evidence(
+            "有效订单笔数按哪些状态统计？",
+            [
+                SearchResult(
+                    source="metric_dictionary",
+                    section="2. 订单与退款指标 / 有效订单数",
+                    text="有效订单数只统计 completed 和 paid 状态。",
+                    score=0.28,
+                    score_components={"source_priority": 1.0},
+                )
+            ],
+        )
+
+        self.assertEqual(assessment["status"], "ok")
+
+    def test_assess_evidence_uses_priority_from_any_top_result(self):
+        assessment = assess_evidence(
+            "有效订单笔数按哪些状态统计？",
+            [
+                SearchResult(
+                    source="schema_card",
+                    section="7. 指标口径",
+                    text="订单状态需要过滤。",
+                    score=0.28,
+                    score_components={"source_priority": 0.0},
+                ),
+                SearchResult(
+                    source="metric_dictionary",
+                    section="2. 订单与退款指标 / 有效订单数",
+                    text="有效订单数只统计 completed 和 paid。",
+                    score=0.27,
+                    score_components={"source_priority": 1.0},
+                ),
+            ],
+        )
+
+        self.assertEqual(assessment["status"], "ok")
+
+    def test_assess_evidence_treats_sku_as_generic_question_context(self):
+        assessment = assess_evidence(
+            "同一订单多次出现同款 SKU 时，"
+            "order_id 和 product_id 是否唯一？",
+            [
+                SearchResult(
+                    source="schema_card",
+                    section="5.4 order_items / 风险和限制",
+                    text=(
+                        "order_id 和 product_id 不是唯一业务键，"
+                        "同一商品可以有多条明细。"
+                    ),
+                    score=0.75,
+                    score_components={"source_priority": 1.0},
+                )
+            ],
+        )
+
+        self.assertEqual(assessment["status"], "ok")
+        self.assertNotIn("SKU", assessment["missing_identifiers"])
+
+    def test_tool_result_includes_evidence_assessment(self):
+        tool = create_knowledge_search_tool(self.knowledge_base)
+
+        payload = json.loads(tool.invoke({"question": "GMV 怎么算"}))
+
+        self.assertEqual(payload["status"], "ok")
+        self.assertIn("reason", payload)
+        self.assertIn("evidence", payload)
 
 
 if __name__ == "__main__":

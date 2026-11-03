@@ -19,6 +19,41 @@ _SOURCE_HEADER = re.compile(
     r"[^：:\n]{0,20}(?:来源于|来源)"
     r"(?:\*\*)?\s*[：:].*$"
 )
+_CRITICAL_IDENTIFIER = re.compile(r"[A-Za-z_][A-Za-z0-9_.]*")
+_CRITICAL_NUMBER = re.compile(
+    r"(?<![A-Za-z0-9_.])\d+(?:\.\d+)?(?![A-Za-z0-9_.])"
+)
+_CLAIM_TERM_STOPWORDS = {
+    "ai",
+    "api",
+    "rag",
+    "sql",
+    "analysis_report",
+    "data_limitations",
+    "metric_dictionary",
+    "predict_sales",
+    "query_ecommerce_database",
+    "schema_card",
+    "search_metric_knowledge",
+    "select",
+    "sku",
+    "with",
+}
+_KNOWN_ENUM_IDENTIFIERS = {
+    "ads",
+    "cancelled",
+    "completed",
+    "organic",
+    "paid",
+    "referral",
+    "refunded",
+    "social",
+}
+_UNUSABLE_RAG_STATUSES = {
+    "error",
+    "insufficient_knowledge",
+    "no_results",
+}
 
 
 def extract_grounding_values(tool_result: Mapping[str, Any]) -> list[str]:
@@ -106,7 +141,12 @@ def append_rag_sources(
     tool_results: Sequence[Mapping[str, Any]],
 ) -> str:
     """Replace model-written sources with authoritative Tool citations."""
-    citations_block = _format_rag_citations(tool_results)
+    usable_results = [
+        tool_result
+        for tool_result in tool_results
+        if _is_usable_rag_result(tool_result)
+    ]
+    citations_block = _format_rag_citations(usable_results)
     if not citations_block:
         return answer
 
@@ -147,8 +187,21 @@ def ground_agent_messages(
 
     if not final_answer:
         return final_answer
+    all_rag_tool_results = [
+        *extra_rag_tool_results,
+        *message_rag_tool_results,
+    ]
+    if all_rag_tool_results:
+        claim_support = validate_rag_claim_support(
+            final_answer,
+            all_rag_tool_results,
+        )
+        if not claim_support["supported"]:
+            return _format_unsupported_claim_answer(
+                claim_support["unsupported_terms"]
+            )
     if tool_result is None:
-        return append_rag_sources(final_answer, extra_rag_tool_results)
+        return append_rag_sources(final_answer, all_rag_tool_results)
     grounded_answer = ensure_grounded_answer(
         question,
         tool_result,
@@ -157,8 +210,41 @@ def ground_agent_messages(
     )
     return append_rag_sources(
         grounded_answer,
-        [*extra_rag_tool_results, *message_rag_tool_results],
+        all_rag_tool_results,
     )
+
+
+def validate_rag_claim_support(
+    answer: str,
+    tool_results: Sequence[Mapping[str, Any]],
+) -> dict[str, Any]:
+    """Check machine-readable answer terms against retrieved evidence."""
+    body = _strip_trailing_source_block(answer or "")
+    critical_terms = _extract_critical_terms(body)
+    if not critical_terms:
+        return {
+            "supported": True,
+            "checked_terms": [],
+            "unsupported_terms": [],
+        }
+
+    evidence_text = "\n".join(
+        f"{result.get('section', '')}\n{result.get('text', '')}"
+        for tool_result in tool_results
+        if _is_usable_rag_result(tool_result)
+        for result in tool_result.get("results") or []
+        if isinstance(result, Mapping)
+    )
+    unsupported_terms = [
+        term
+        for term in critical_terms
+        if not _contains_term(evidence_text, term)
+    ]
+    return {
+        "supported": not unsupported_terms,
+        "checked_terms": critical_terms,
+        "unsupported_terms": unsupported_terms,
+    }
 
 
 def _format_rag_citations(
@@ -184,6 +270,8 @@ def _collect_rag_citations(
 ) -> list[tuple[str, str]]:
     citations: list[tuple[str, str]] = []
     for tool_result in tool_results:
+        if not _is_usable_rag_result(tool_result):
+            continue
         for result in tool_result.get("results") or []:
             if not isinstance(result, Mapping):
                 continue
@@ -193,6 +281,70 @@ def _collect_rag_citations(
             if source and section and citation not in citations:
                 citations.append(citation)
     return citations
+
+
+def _is_usable_rag_result(tool_result: Mapping[str, Any]) -> bool:
+    if not isinstance(tool_result.get("results"), list):
+        return False
+    status = str(tool_result.get("status", "ok")).strip()
+    return status not in _UNUSABLE_RAG_STATUSES
+
+
+def _extract_critical_terms(answer: str) -> list[str]:
+    terms: list[str] = []
+    for match in _CRITICAL_IDENTIFIER.finditer(answer):
+        value = match.group(0)
+        if not _is_critical_identifier(value):
+            continue
+        if value not in terms:
+            terms.append(value)
+    if any(marker in answer for marker in ("假设", "例如", "示例")):
+        return terms
+    for match in _CRITICAL_NUMBER.finditer(answer):
+        value = match.group(0)
+        if len(value) < 2 and "." not in value:
+            continue
+        if value not in terms:
+            terms.append(value)
+    return terms
+
+
+def _is_critical_identifier(value: str) -> bool:
+    if len(value) < 2:
+        return False
+    folded = value.casefold()
+    if folded in _CLAIM_TERM_STOPWORDS:
+        return False
+    if folded in _KNOWN_ENUM_IDENTIFIERS:
+        return True
+    if "_" in value or "." in value:
+        return True
+    return bool(value.isupper() and value.isalpha() and len(value) <= 8)
+
+
+def _contains_term(text: str, term: str) -> bool:
+    if _CRITICAL_NUMBER.fullmatch(term):
+        return bool(
+            re.search(rf"(?<!\d){re.escape(term)}(?!\d)", text)
+        )
+    return bool(
+        re.search(
+            rf"(?<![A-Za-z0-9_]){re.escape(term)}"
+            rf"(?![A-Za-z0-9_.])",
+            text,
+            flags=re.IGNORECASE,
+        )
+    )
+
+
+def _format_unsupported_claim_answer(
+    unsupported_terms: Sequence[str],
+) -> str:
+    terms = "、".join(f"`{term}`" for term in unsupported_terms)
+    return (
+        "当前知识片段不足以支持回答中的这些关键内容："
+        f"{terms}。无法据此给出确定结论。"
+    )
 
 
 def _strip_trailing_source_block(answer: str) -> str:

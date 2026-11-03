@@ -268,6 +268,69 @@ class EvaluationTests(unittest.TestCase):
         self.assertEqual(score["missing_keywords"], ["明细折扣", "优惠券"])
         self.assertFalse(score["passed"])
 
+    def test_flags_answer_with_claim_not_supported_by_evidence(self):
+        case = {
+            "id": "gmv-definition",
+            "expected_source": "metric_dictionary",
+            "expected_section": "GMV",
+            "expected_keywords": ["明细折扣"],
+        }
+        tool_result = {
+            "status": "ok",
+            "results": [
+                {
+                    "source": "metric_dictionary",
+                    "section": "1. 收入指标 / GMV",
+                    "text": "GMV 扣除明细折扣。",
+                }
+            ],
+        }
+        answer = (
+            "GMV 会扣除明细折扣，具体由 supplier_rating 决定。\n\n"
+            "来源：\n"
+            "- metric_dictionary / 1. 收入指标 / GMV"
+        )
+
+        score = score_rag_answer(case, tool_result, answer)
+
+        self.assertTrue(score["retrieval_hit"])
+        self.assertTrue(score["answer_keyword_hit"])
+        self.assertTrue(score["citation_hit"])
+        self.assertFalse(score["claim_supported"])
+        self.assertEqual(score["unsupported_terms"], ["supplier_rating"])
+        self.assertFalse(score["passed"])
+
+    def test_accepts_configured_business_keyword_aliases(self):
+        case = {
+            "id": "historical-cost",
+            "expected_source": "data_limitations",
+            "expected_section": "历史成本",
+            "expected_keywords": ["当前成本", "历史"],
+            "keyword_aliases": {
+                "当前成本": ["现行成本"],
+            },
+        }
+        tool_result = {
+            "status": "ok",
+            "results": [
+                {
+                    "source": "data_limitations",
+                    "section": "历史成本",
+                    "text": "products.cost 是当前成本，历史毛利不能直接使用。",
+                }
+            ],
+        }
+        answer = (
+            "现行成本不能还原历史毛利。\n\n"
+            "来源：\n"
+            "- data_limitations / 历史成本"
+        )
+
+        score = score_rag_answer(case, tool_result, answer)
+
+        self.assertTrue(score["answer_keyword_hit"])
+        self.assertTrue(score["passed"])
+
     def test_scores_bilingual_citation_appended_by_response_guard(self):
         case = {
             "id": "gmv-definition",

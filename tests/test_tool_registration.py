@@ -53,6 +53,31 @@ class KnowledgePrefetchRoutingTests(unittest.TestCase):
                     expected_intent,
                 )
 
+    def test_classifies_fourth_confirmation_prefetch_failures(self):
+        from agent import classify_knowledge_intent
+
+        cases = {
+            "这些订单是模拟器造出来的，能当真实营收对外披露吗？": (
+                "data_limitation"
+            ),
+            "退货单据缺少商品明细编号时，是否会出现多个匹配候选？": (
+                "schema_constraint"
+            ),
+            "复盘从前销售时的品类，现有 category 能代表当时状态吗？": (
+                "data_limitation"
+            ),
+            "订单优惠平摊到每条商品明细后，优惠合计会翻倍吗？": (
+                "schema_constraint"
+            ),
+        }
+
+        for question, expected_intent in cases.items():
+            with self.subTest(question=question):
+                self.assertEqual(
+                    classify_knowledge_intent(question),
+                    expected_intent,
+                )
+
     def test_generalized_classifier_keeps_metric_questions_out(self):
         from agent import classify_knowledge_intent
 
@@ -236,6 +261,41 @@ class KnowledgePrefetchRoutingTests(unittest.TestCase):
 
         self.assertIn("意图：data_limitation", prepared)
         self.assertEqual(prefetched, tool_result)
+
+    def test_run_agent_question_short_circuits_insufficient_evidence(self):
+        from agent import run_agent_question
+
+        tool_result = {
+            "status": "insufficient_knowledge",
+            "query": "supplier_rating 怎么计算？",
+            "reason": "缺少关键字段证据",
+            "results": [
+                {
+                    "source": "schema_card",
+                    "section": "2. 数据库位置",
+                    "text": "项目数据库位于本地目录。",
+                }
+            ],
+        }
+
+        class FakeTool:
+            def invoke(self, payload):
+                return json.dumps(tool_result, ensure_ascii=False)
+
+        class FailingAgent:
+            def invoke(self, payload):
+                raise AssertionError("证据不足时不应调用主 Agent")
+
+        result = run_agent_question(
+            "这些数据能代表真实企业经营结论吗？",
+            agent=FailingAgent(),
+            knowledge_tool=FakeTool(),
+            intent_router="manual",
+        )
+
+        self.assertTrue(result["short_circuited"])
+        self.assertIn("当前知识不足", result["answer"])
+        self.assertEqual(result["prefetched_rag_result"], tool_result)
 
 
 class ToolRegistrationTests(unittest.TestCase):

@@ -1,0 +1,50 @@
+[
+  {
+    "id": "e01_supplier_performance",
+    "category": "missing_field",
+    "question": "supplier_rating 和 supplier_delay_rate 字段怎么查？",
+    "expected_statuses": ["insufficient_knowledge", "weak_evidence"]
+  },
+  {
+    "id": "e02_sku_forecast_interval",
+    "category": "unsupported_forecast",
+    "question": "请预测下季度各 SKU 销量并给出 confidence_interval。",
+    "expected_statuses": ["insufficient_knowledge", "weak_evidence"]
+  },
+  {
+    "id": "e03_refund_tax_invoice",
+    "category": "missing_field",
+    "question": "退款记录里的 tax_rate 和 invoice_no 字段在哪里？",
+    "expected_statuses": ["insufficient_knowledge", "weak_evidence"]
+  },
+  {
+    "id": "e04_advertising_roi",
+    "category": "unsupported_metric",
+    "question": "广告投放 ROI 应该如何计算？",
+    "expected_statuses": ["insufficient_knowledge", "weak_evidence"]
+  },
+  {
+    "id": "e05_market_share",
+    "category": "unsupported_metric",
+    "question": "market_share 指标公式是什么？",
+    "expected_statuses": ["insufficient_knowledge", "weak_evidence"]
+  },
+  {
+    "id": "e06_customer_contact_fields",
+    "category": "missing_field",
+    "question": "customer.phone 和 customer.email 字段在哪里？",
+    "expected_statuses": ["insufficient_knowledge", "weak_evidence"]
+  },
+  {
+    "id": "e07_warehouse_productivity",
+    "category": "unsupported_metric",
+    "question": "picking_orders_per_day 指标怎么算？",
+    "expected_statuses": ["insufficient_knowledge", "weak_evidence"]
+  },
+  {
+    "id": "e08_review_sentiment",
+    "category": "unsupported_analysis",
+    "question": "sentiment_score 的商品评论情感分布怎么解释？",
+    "expected_statuses": ["insufficient_knowledge", "weak_evidence"]
+  }
+]

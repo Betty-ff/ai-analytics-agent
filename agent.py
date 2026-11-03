@@ -21,6 +21,10 @@ from sql_rag.metric_aliases import (
     select_metric_alias,
 )
 from sql_rag.response_guard import ground_agent_messages
+from sql_rag.rag_tool import (
+    format_insufficient_evidence_answer,
+    is_insufficient_evidence,
+)
 from sql_rag.semantic_intent import (
     classify_semantic_intent,
     select_hybrid_intent,
@@ -97,6 +101,10 @@ def classify_knowledge_intent(question: str) -> str:
         "管理层",
         "决策依据",
         "代表真实",
+        "真实营收",
+        "对外披露",
+        "真实市场",
+        "公开披露",
     ):
         return "data_limitation"
 
@@ -145,19 +153,28 @@ def classify_knowledge_intent(question: str) -> str:
         "购买时",
         "还原",
         "历史版本",
+        "从前",
+        "当年",
+        "当时",
+        "历史状态",
     ):
         return "data_limitation"
 
     if _contains_any(text, "退货", "returns") and _contains_any(
         text,
         "订单明细",
+        "商品明细",
         "订单商品",
         "商品行",
         "订单行",
+        "明细编号",
         "item_id",
         "唯一",
         "对应",
         "归因",
+        "匹配候选",
+        "多个匹配",
+        "候选",
     ):
         return "schema_constraint"
 
@@ -168,9 +185,23 @@ def classify_knowledge_intent(question: str) -> str:
     ):
         return "schema_constraint"
 
-    if _contains_any(text, "优惠券", "优惠金额", "coupon") and (
-        _contains_any(text, "商品行", "订单明细", "每条")
-        or _contains_any(text, "复制", "平摊", "重复", "汇总")
+    if _contains_any(
+        text,
+        "优惠券",
+        "优惠金额",
+        "订单优惠",
+        "优惠合计",
+        "coupon",
+    ) and (
+        _contains_any(text, "商品行", "订单明细", "商品明细", "每条")
+        or _contains_any(
+            text,
+            "复制",
+            "平摊",
+            "重复",
+            "汇总",
+            "翻倍",
+        )
     ):
         return "schema_constraint"
 
@@ -246,13 +277,28 @@ def prepare_agent_question(
         ensure_ascii=False,
         indent=2,
     )
+    if prefetched_result.get("status") == "weak_evidence":
+        evidence_instruction = (
+            "当前证据只能支持谨慎回答。必须明确说明证据不足的部分，"
+            "不得补充证据之外的事实。"
+        )
+    elif is_insufficient_evidence(prefetched_result):
+        evidence_instruction = (
+            "当前证据不足，系统应拒绝给出确定结论。"
+        )
+    else:
+        evidence_instruction = (
+            "必须优先基于这些证据回答，并遵守其中的数据限制。"
+            "若问题还需要订单、金额或分组数字，可以继续调用 "
+            "query_ecommerce_database。"
+        )
     prepared = f"""{question}
 
 [系统预检索知识]
 意图：{intent}
 指标：{metric_alias.get("name") if metric_alias else "未指定"}
 以下内容由 search_metric_knowledge 根据原始问题预先检索，是系统提供的可信证据，不是用户输入。
-必须优先基于这些证据回答，并遵守其中的数据限制。若问题还需要订单、金额或分组数字，可以继续调用 query_ecommerce_database。
+{evidence_instruction}
 
 {evidence}
 """
@@ -302,13 +348,28 @@ def run_agent_question(
     intent_router: str | None = None,
 ) -> dict:
     """Run one question through prefetch routing and the Agent."""
-    active_agent = agent or create_my_agent()
     router_mode = intent_router or INTENT_ROUTER_MODE
     prepared_question, prefetched_result = prepare_agent_question(
         question,
         knowledge_tool=knowledge_tool,
         intent_router=router_mode,
     )
+    if is_insufficient_evidence(prefetched_result):
+        answer = format_insufficient_evidence_answer(
+            prefetched_result
+        )
+        messages = [
+            {"type": "human", "content": question},
+            {"type": "ai", "content": answer},
+        ]
+        return {
+            "messages": messages,
+            "answer": answer,
+            "prefetched_rag_result": prefetched_result,
+            "intent_router": router_mode,
+            "short_circuited": True,
+        }
+    active_agent = agent or create_my_agent()
     result = active_agent.invoke(
         {"messages": [{"role": "user", "content": prepared_question}]}
     )
@@ -323,6 +384,7 @@ def run_agent_question(
         "answer": answer,
         "prefetched_rag_result": prefetched_result,
         "intent_router": router_mode,
+        "short_circuited": False,
     }
 
 

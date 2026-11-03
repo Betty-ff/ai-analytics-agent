@@ -9,6 +9,7 @@ from sql_rag.response_guard import (
     format_rag_sources,
     format_grounded_answer,
     ground_agent_messages,
+    validate_rag_claim_support,
     validate_final_answer,
 )
 
@@ -281,6 +282,163 @@ class ResponseGuardTests(unittest.TestCase):
             "- 数据限制说明（data_limitations） / 合成数据",
             result,
         )
+
+    def test_flags_answer_claim_with_identifier_absent_from_evidence(self):
+        tool_result = {
+            "status": "ok",
+            "results": [
+                {
+                    "source": "metric_dictionary",
+                    "section": "GMV",
+                    "text": "GMV 扣除明细折扣。",
+                }
+            ],
+        }
+
+        result = validate_rag_claim_support(
+            "GMV 的 supplier_rating 字段决定成交金额。",
+            [tool_result],
+        )
+
+        self.assertFalse(result["supported"])
+        self.assertEqual(result["unsupported_terms"], ["supplier_rating"])
+
+    def test_accepts_answer_claim_when_identifier_exists_in_evidence(self):
+        tool_result = {
+            "status": "ok",
+            "results": [
+                {
+                    "source": "metric_dictionary",
+                    "section": "退款金额",
+                    "text": "退款金额等于 returns.refund_amount 求和。",
+                }
+            ],
+        }
+
+        result = validate_rag_claim_support(
+            "退款金额按 returns.refund_amount 汇总。",
+            [tool_result],
+        )
+
+        self.assertTrue(result["supported"])
+        self.assertEqual(result["unsupported_terms"], [])
+
+    def test_accepts_identifier_suffix_of_fully_qualified_field(self):
+        tool_result = {
+            "status": "ok",
+            "results": [
+                {
+                    "source": "metric_dictionary",
+                    "section": "退款金额",
+                    "text": "退款金额等于 returns.refund_amount 求和。",
+                }
+            ],
+        }
+
+        result = validate_rag_claim_support(
+            "退款金额按 refund_amount 汇总。",
+            [tool_result],
+        )
+
+        self.assertTrue(result["supported"])
+        self.assertEqual(result["unsupported_terms"], [])
+
+    def test_ignores_rag_source_ids_in_answer_prose(self):
+        tool_result = {
+            "status": "ok",
+            "results": [
+                {
+                    "source": "metric_dictionary",
+                    "section": "GMV",
+                    "text": "GMV 扣除明细折扣。",
+                }
+            ],
+        }
+
+        result = validate_rag_claim_support(
+            "根据 metric_dictionary 中的说明，GMV 扣除明细折扣。",
+            [tool_result],
+        )
+
+        self.assertTrue(result["supported"])
+        self.assertEqual(result["unsupported_terms"], [])
+
+    def test_ignores_formula_words_that_are_not_business_identifiers(self):
+        tool_result = {
+            "status": "ok",
+            "results": [
+                {
+                    "source": "metric_dictionary",
+                    "section": "客单价 AOV",
+                    "text": "客单价 = GMV ÷ 有效订单数。",
+                }
+            ],
+        }
+
+        result = validate_rag_claim_support(
+            "Average Order Value 等于 AOV。",
+            [tool_result],
+        )
+
+        self.assertTrue(result["supported"])
+        self.assertEqual(result["unsupported_terms"], [])
+
+    def test_ignores_generic_sku_term_in_answer_prose(self):
+        tool_result = {
+            "status": "ok",
+            "results": [
+                {
+                    "source": "schema_card",
+                    "section": "5.4 order_items / 风险和限制",
+                    "text": "order_id 和 product_id 不是唯一业务键。",
+                }
+            ],
+        }
+
+        result = validate_rag_claim_support(
+            "同一 SKU 重复出现时，order_id 和 product_id 不唯一。",
+            [tool_result],
+        )
+
+        self.assertTrue(result["supported"])
+        self.assertEqual(result["unsupported_terms"], [])
+
+    def test_ignores_sql_keywords_and_tool_names_in_answer_prose(self):
+        tool_result = {
+            "status": "ok",
+            "results": [
+                {
+                    "source": "schema_card",
+                    "section": "5.4 order_items / 风险和限制",
+                    "text": "order_id 和 product_id 不是唯一业务键。",
+                }
+            ],
+        }
+
+        result = validate_rag_claim_support(
+            "不要用 SELECT 或 WITH 查询 predict_sales；"
+            "order_id 和 product_id 不唯一。",
+            [tool_result],
+        )
+
+        self.assertTrue(result["supported"])
+        self.assertEqual(result["unsupported_terms"], [])
+
+    def test_does_not_append_sources_for_insufficient_evidence(self):
+        tool_result = {
+            "status": "insufficient_knowledge",
+            "results": [
+                {
+                    "source": "schema_card",
+                    "section": "2. 数据库位置",
+                    "text": "项目数据库位于本地目录。",
+                }
+            ],
+        }
+
+        result = append_rag_sources("当前知识不足。", [tool_result])
+
+        self.assertEqual(result, "当前知识不足。")
 
 
 if __name__ == "__main__":

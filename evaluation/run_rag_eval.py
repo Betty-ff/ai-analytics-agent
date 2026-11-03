@@ -15,6 +15,11 @@ if str(ROOT) not in sys.path:
 
 from sql_rag.evaluation import evaluate_rag_agent_messages
 from sql_rag.knowledge_base import build_knowledge_base
+from sql_rag.rag_tool import create_knowledge_search_tool
+from sql_rag.rag_tool import (
+    format_insufficient_evidence_answer,
+    is_insufficient_evidence,
+)
 
 
 DOCUMENTS = {
@@ -53,6 +58,9 @@ def run_retrieval_evaluation(
                         "source": result.source,
                         "section": result.section,
                         "score": result.score,
+                        "score_components": dict(
+                            result.score_components
+                        ),
                     }
                     for result in retrieved
                 ],
@@ -80,25 +88,37 @@ def run_agent_evaluation(
                 case["question"],
                 intent_router=intent_router,
             )
-            response = agent.invoke(
-                {
-                    "messages": [
-                        {
-                            "role": "user",
-                            "content": prepared_question,
-                        }
-                    ]
-                }
-            )
-            messages = response.get("messages", [])
-            answer = finalize_answer(
-                messages,
-                rag_tool_results=(
-                    [prefetched_result]
-                    if prefetched_result
-                    else None
-                ),
-            )
+            if is_insufficient_evidence(prefetched_result):
+                answer = format_insufficient_evidence_answer(
+                    prefetched_result
+                )
+                messages = [
+                    {
+                        "type": "human",
+                        "content": case["question"],
+                    },
+                    {"type": "ai", "content": answer},
+                ]
+            else:
+                response = agent.invoke(
+                    {
+                        "messages": [
+                            {
+                                "role": "user",
+                                "content": prepared_question,
+                            }
+                        ]
+                    }
+                )
+                messages = response.get("messages", [])
+                answer = finalize_answer(
+                    messages,
+                    rag_tool_results=(
+                        [prefetched_result]
+                        if prefetched_result
+                        else None
+                    ),
+                )
             result = evaluate_rag_agent_messages(
                 case,
                 messages,
@@ -127,13 +147,53 @@ def run_agent_evaluation(
     return results
 
 
+def run_evidence_evaluation(
+    questions: list[dict[str, Any]],
+    *,
+    top_k: int,
+) -> list[dict[str, Any]]:
+    documents = {
+        source: path.read_text(encoding="utf-8")
+        for source, path in DOCUMENTS.items()
+    }
+    knowledge_tool = create_knowledge_search_tool(
+        build_knowledge_base(documents),
+        top_k=top_k,
+    )
+    results = []
+    for case in questions:
+        payload = json.loads(
+            knowledge_tool.invoke({"question": case["question"]})
+        )
+        expected_statuses = list(case.get("expected_statuses") or [])
+        actual_status = str(payload.get("status", ""))
+        accepted_statuses = (
+            expected_statuses
+            or ["ok", "weak_evidence"]
+        )
+        results.append(
+            {
+                **case,
+                "passed": actual_status in accepted_statuses,
+                "actual_status": actual_status,
+                "reason": payload.get("reason"),
+                "evidence": payload.get("evidence"),
+                "results": payload.get("results", []),
+            }
+        )
+    return results
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Run RAG evaluation")
     parser.add_argument(
         "--mode",
-        choices=("retrieval", "agent"),
+        choices=("retrieval", "agent", "evidence"),
         default="retrieval",
-        help="retrieval checks Top-K search; agent runs the real Agent",
+        help=(
+            "retrieval checks Top-K search; agent runs the real Agent; "
+            "evidence checks sufficiency status"
+        ),
     )
     parser.add_argument(
         "--questions",
@@ -154,6 +214,11 @@ def main() -> int:
         results = run_agent_evaluation(
             questions,
             intent_router=args.intent_router,
+        )
+    elif args.mode == "evidence":
+        results = run_evidence_evaluation(
+            questions,
+            top_k=args.top_k,
         )
     else:
         results = run_retrieval_evaluation(questions, top_k=args.top_k)
@@ -183,11 +248,26 @@ def main() -> int:
         output["fabricated_citations"] = sum(
             1 for result in results if result["fabricated_citation"]
         )
+    elif args.mode == "evidence":
+        output["status_counts"] = {
+            status: sum(
+                1
+                for result in results
+                if result["actual_status"] == status
+            )
+            for status in sorted(
+                {result["actual_status"] for result in results}
+            )
+        }
 
     output_path = args.output or (
         ROOT / "evaluation" / "rag_agent_results.json"
         if args.mode == "agent"
-        else ROOT / "evaluation" / "rag_baseline_results.json"
+        else (
+            ROOT / "evaluation" / "rag_evidence_challenge_results.json"
+            if args.mode == "evidence"
+            else ROOT / "evaluation" / "rag_baseline_results.json"
+        )
     )
     output_path.parent.mkdir(parents=True, exist_ok=True)
     output_path.write_text(
