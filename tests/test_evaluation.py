@@ -202,6 +202,7 @@ class EvaluationTests(unittest.TestCase):
 
         self.assertTrue(score["retrieval_hit"])
         self.assertTrue(score["answer_keyword_hit"])
+        self.assertTrue(score["answer_concept_hit"])
         self.assertTrue(score["citation_hit"])
         self.assertFalse(score["fabricated_citation"])
         self.assertTrue(score["passed"])
@@ -264,8 +265,13 @@ class EvaluationTests(unittest.TestCase):
 
         self.assertTrue(score["retrieval_hit"])
         self.assertFalse(score["answer_keyword_hit"])
+        self.assertFalse(score["answer_concept_hit"])
         self.assertTrue(score["citation_hit"])
         self.assertEqual(score["missing_keywords"], ["明细折扣", "优惠券"])
+        self.assertEqual(
+            score["missing_concepts"],
+            ["明细折扣", "优惠券"],
+        )
         self.assertFalse(score["passed"])
 
     def test_flags_answer_with_claim_not_supported_by_evidence(self):
@@ -300,14 +306,14 @@ class EvaluationTests(unittest.TestCase):
         self.assertEqual(score["unsupported_terms"], ["supplier_rating"])
         self.assertFalse(score["passed"])
 
-    def test_accepts_configured_business_keyword_aliases(self):
+    def test_separates_exact_keywords_from_normalized_concept_aliases(self):
         case = {
-            "id": "historical-cost",
+            "id": "historical-category",
             "expected_source": "data_limitations",
-            "expected_section": "历史成本",
-            "expected_keywords": ["当前成本", "历史"],
+            "expected_section": "历史商品属性",
+            "expected_keywords": ["当前属性", "历史"],
             "keyword_aliases": {
-                "当前成本": ["现行成本"],
+                "当前属性": ["现有 category"],
             },
         }
         tool_result = {
@@ -315,20 +321,27 @@ class EvaluationTests(unittest.TestCase):
             "results": [
                 {
                     "source": "data_limitations",
-                    "section": "历史成本",
-                    "text": "products.cost 是当前成本，历史毛利不能直接使用。",
+                    "section": "历史商品属性",
+                    "text": (
+                        "products.category 是当前属性，"
+                        "没有完整商品属性历史。"
+                    ),
                 }
             ],
         }
         answer = (
-            "现行成本不能还原历史毛利。\n\n"
+            "现有 `category` 不能代表当时状态，"
+            "因为没有完整商品属性历史。\n\n"
             "来源：\n"
-            "- data_limitations / 历史成本"
+            "- data_limitations / 历史商品属性"
         )
 
         score = score_rag_answer(case, tool_result, answer)
 
-        self.assertTrue(score["answer_keyword_hit"])
+        self.assertFalse(score["answer_keyword_hit"])
+        self.assertTrue(score["answer_concept_hit"])
+        self.assertEqual(score["missing_keywords"], ["当前属性"])
+        self.assertEqual(score["missing_concepts"], [])
         self.assertTrue(score["passed"])
 
     def test_scores_bilingual_citation_appended_by_response_guard(self):

@@ -1,4 +1,5 @@
 import unittest
+from pathlib import Path
 
 from sql_rag.knowledge_base import (
     KnowledgeBase,
@@ -92,6 +93,7 @@ GMV 等于商品成交金额。
                 "title_match",
                 "entity_match",
                 "source_priority",
+                "concept_match",
                 "generic_penalty",
             },
         )
@@ -243,6 +245,45 @@ GMV 等于商品成交金额。
         self.assertEqual(
             len({(result.source, result.section) for result in results}),
             2,
+        )
+
+    def test_order_coupon_duplication_query_prefers_orders_risk_section(self):
+        root = Path(__file__).resolve().parents[1]
+        documents = {
+            "metric_dictionary": (
+                root / "knowledge" / "task01_metric_dictionary.md"
+            ).read_text(encoding="utf-8"),
+            "analysis_report": (
+                root / "knowledge" / "task01_analysis_report.md"
+            ).read_text(encoding="utf-8"),
+            "schema_card": (
+                root / "knowledge" / "schema_card.md"
+            ).read_text(encoding="utf-8"),
+            "data_limitations": (
+                root / "knowledge" / "data_limitations.md"
+            ).read_text(encoding="utf-8"),
+        }
+        kb = build_knowledge_base(documents)
+
+        results = kb.search(
+            "订单优惠平摊到每条商品明细后，优惠合计会翻倍吗？",
+            top_k=3,
+        )
+
+        orders_risk = next(
+            (
+                result
+                for result in results
+                if result.source == "schema_card"
+                and "orders" in result.section
+                and "风险和限制" in result.section
+            ),
+            None,
+        )
+        self.assertIsNotNone(orders_risk)
+        self.assertGreater(
+            orders_risk.score_components["concept_match"],
+            0,
         )
 
 

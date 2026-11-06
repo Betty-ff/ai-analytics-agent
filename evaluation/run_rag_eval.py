@@ -136,9 +136,11 @@ def run_agent_evaluation(
                 "tool_result": {"status": "error", "results": []},
                 "retrieval_hit": False,
                 "answer_keyword_hit": False,
+                "answer_concept_hit": False,
                 "citation_hit": False,
                 "fabricated_citation": False,
                 "missing_keywords": case.get("expected_keywords", []),
+                "missing_concepts": case.get("expected_keywords", []),
                 "passed": False,
                 "error": str(exc),
                 "intent_router": intent_router,
@@ -241,6 +243,9 @@ def main() -> int:
         )
         output["answer_keyword_passed"] = sum(
             1 for result in results if result["answer_keyword_hit"]
+        )
+        output["answer_concept_passed"] = sum(
+            1 for result in results if result["answer_concept_hit"]
         )
         output["citation_passed"] = sum(
             1 for result in results if result["citation_hit"]

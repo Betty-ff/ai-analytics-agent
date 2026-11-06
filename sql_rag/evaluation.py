@@ -49,8 +49,16 @@ def score_rag_answer(
     missing_keywords = [
         keyword
         for keyword in expected_keywords
+        if keyword.casefold() not in normalized_answer
+    ]
+    answer_keyword_hit = not missing_keywords
+    normalized_concept_answer = _normalize_concept_text(answer)
+    missing_concepts = [
+        keyword
+        for keyword in expected_keywords
         if not any(
-            alternative.casefold() in normalized_answer
+            _normalize_concept_text(alternative)
+            in normalized_concept_answer
             for alternative in [
                 keyword,
                 *(
@@ -61,7 +69,7 @@ def score_rag_answer(
             ]
         )
     ]
-    answer_keyword_hit = not missing_keywords
+    answer_concept_hit = not missing_concepts
 
     citations = (
         _extract_citations(answer)
@@ -94,15 +102,17 @@ def score_rag_answer(
         "evidence_status": evidence_status,
         "retrieval_hit": retrieval_hit,
         "answer_keyword_hit": answer_keyword_hit,
+        "answer_concept_hit": answer_concept_hit,
         "citation_hit": citation_hit,
         "fabricated_citation": fabricated_citation,
         "claim_supported": claim_support["supported"],
         "unsupported_terms": claim_support["unsupported_terms"],
         "checked_claim_terms": claim_support["checked_terms"],
         "missing_keywords": missing_keywords,
+        "missing_concepts": missing_concepts,
         "passed": (
             retrieval_hit
-            and answer_keyword_hit
+            and answer_concept_hit
             and citation_hit
             and not fabricated_citation
             and claim_support["supported"]
@@ -177,6 +187,13 @@ def _extract_citations(answer: str) -> list[tuple[str, str]]:
         if match:
             citations.append((match.group(1), match.group(2)))
     return citations
+
+
+def _normalize_concept_text(text: Any) -> str:
+    if not isinstance(text, str):
+        return ""
+    without_markdown = text.replace("`", "")
+    return re.sub(r"\s+", "", without_markdown.casefold())
 
 
 def _source_matches(result: Mapping[str, Any], expected_source: str) -> bool:

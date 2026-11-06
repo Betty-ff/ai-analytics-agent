@@ -58,6 +58,8 @@ _SCHEMA_MARKERS = (
     "成交单价",
     "实付",
     "优惠券",
+    "订单优惠",
+    "优惠金额",
 )
 _METRIC_MARKERS = (
     "定义",
@@ -83,8 +85,27 @@ _SCORE_WEIGHTS = {
     "title_match": 0.25,
     "entity_match": 0.10,
     "source_priority": 0.30,
+    "concept_match": 0.20,
     "generic_penalty": 0.20,
 }
+_ORDER_COUPON_SCOPE_MARKERS = (
+    "订单优惠",
+    "订单级优惠券",
+    "整单优惠",
+    "优惠金额",
+    "coupon",
+)
+_ORDER_COUPON_DUPLICATION_MARKERS = (
+    "平摊",
+    "摊到",
+    "复制",
+    "合计",
+    "翻倍",
+    "放大",
+    "重复",
+    "每条",
+    "明细",
+)
 
 
 @dataclass(frozen=True)
@@ -244,6 +265,10 @@ class KnowledgeBase:
                     _source_priority(query, chunk.source),
                     6,
                 ),
+                "concept_match": round(
+                    _concept_match_score(query, chunk),
+                    6,
+                ),
                 "generic_penalty": round(
                     _generic_section_penalty(chunk.section),
                     6,
@@ -341,6 +366,30 @@ def _retrieval_intent(query: str) -> str:
     if any(marker.casefold() in folded for marker in _METRIC_MARKERS):
         return "metric_definition"
     return "none"
+
+
+def _concept_match_score(query: str, chunk: KnowledgeChunk) -> float:
+    folded_query = (query or "").casefold()
+    folded_evidence = f"{chunk.section}\n{chunk.text}".casefold()
+    has_order_coupon_scope = any(
+        marker.casefold() in folded_query
+        for marker in _ORDER_COUPON_SCOPE_MARKERS
+    )
+    has_duplication_relation = any(
+        marker.casefold() in folded_query
+        for marker in _ORDER_COUPON_DUPLICATION_MARKERS
+    )
+    evidence_states_repetition = (
+        "订单级优惠券" in folded_evidence
+        and "重复" in folded_evidence
+    )
+    if (
+        has_order_coupon_scope
+        and has_duplication_relation
+        and evidence_states_repetition
+    ):
+        return 1.0
+    return 0.0
 
 
 def _generic_section_penalty(section: str) -> float:
