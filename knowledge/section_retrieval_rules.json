@@ -1,0 +1,187 @@
+{
+  "version": 1,
+  "rules": [
+    {
+      "id": "metric_gmv_scope",
+      "source": "metric_dictionary",
+      "section_contains": "1. 收入指标 / GMV",
+      "boost": 0.50,
+      "terms_any": ["gmv", "成交规模"],
+      "terms_all": ["明细折扣"],
+      "any_groups": []
+    },
+    {
+      "id": "metric_net_income",
+      "source": "metric_dictionary",
+      "section_contains": "1. 收入指标 / 净收入",
+      "boost": 0.45,
+      "terms_any": ["净收入", "净销售额", "减去退款", "扣掉退款"],
+      "terms_all": [],
+      "any_groups": []
+    },
+    {
+      "id": "metric_average_order_value",
+      "source": "metric_dictionary",
+      "section_contains": "1. 收入指标 / 客单价 AOV",
+      "boost": 0.45,
+      "terms_any": ["客单价", "平均每笔", "成交金额除以", "每笔有效订单贡献"],
+      "terms_all": [],
+      "any_groups": []
+    },
+    {
+      "id": "metric_repurchase_rate",
+      "source": "metric_dictionary",
+      "section_contains": "3. 客户指标 / 复购率",
+      "boost": 0.50,
+      "terms_any": ["复购率", "重复购买客户", "至少两笔有效订单", "下过至少两笔"],
+      "terms_all": [],
+      "any_groups": []
+    },
+    {
+      "id": "metric_return_rate",
+      "source": "metric_dictionary",
+      "section_contains": "2. 订单与退款指标 / 退货率",
+      "boost": 0.40,
+      "terms_any": ["退货率", "退货订单数除以有效订单数"],
+      "terms_all": [],
+      "any_groups": []
+    },
+    {
+      "id": "metric_refund_amount",
+      "source": "metric_dictionary",
+      "section_contains": "2. 订单与退款指标 / 退款金额",
+      "boost": 0.40,
+      "terms_any": ["退款金额", "refund_amount", "退款总额"],
+      "terms_all": [],
+      "any_groups": []
+    },
+    {
+      "id": "data_synthetic",
+      "source": "data_limitations",
+      "section_contains": "合成数据",
+      "boost": 0.35,
+      "terms_any": ["合成", "模拟", "仿真", "程序生成", "程序模拟"],
+      "terms_all": [],
+      "any_groups": []
+    },
+    {
+      "id": "data_inventory",
+      "source": "data_limitations",
+      "section_contains": "库存数据",
+      "boost": 0.50,
+      "terms_any": ["库存", "库房", "可售", "可卖", "安全库存", "缺货"],
+      "terms_all": [],
+      "any_groups": []
+    },
+    {
+      "id": "data_historical_cost",
+      "source": "data_limitations",
+      "section_contains": "历史成本",
+      "boost": 0.55,
+      "terms_any": [
+        "历史成本",
+        "当前成本",
+        "当前商品成本",
+        "成交时成本",
+        "成交成本快照"
+      ],
+      "terms_all": ["成本"],
+      "any_groups": []
+    },
+    {
+      "id": "data_product_history",
+      "source": "data_limitations",
+      "section_contains": "历史商品属性",
+      "boost": 0.60,
+      "terms_any": [
+        "历史商品属性",
+        "当前 products",
+        "当前商品属性",
+        "改过类目",
+        "改过标价",
+        "旧订单成交时的属性"
+      ],
+      "terms_all": [],
+      "any_groups": []
+    },
+    {
+      "id": "data_customer_city_history",
+      "source": "data_limitations",
+      "section_contains": "客户属性历史",
+      "boost": 0.55,
+      "terms_any": ["customers.city", "客户城市", "下单时所在城市", "换过城市"],
+      "terms_all": [],
+      "any_groups": []
+    },
+    {
+      "id": "data_return_attribution",
+      "source": "data_limitations",
+      "section_contains": "退货明细归因",
+      "boost": 0.50,
+      "terms_any": ["退货明细归因", "商品级退货率", "待复核"],
+      "terms_all": ["退货"],
+      "any_groups": []
+    },
+    {
+      "id": "schema_order_items_key",
+      "source": "schema_card",
+      "section_contains": "5.4 order_items",
+      "boost": 0.40,
+      "terms_any": [
+        "order_id 加 product_id",
+        "order_id+product_id",
+        "order_id 和 product_id",
+        "唯一业务键"
+      ],
+      "terms_all": [],
+      "any_groups": []
+    },
+    {
+      "id": "schema_returns_item_id",
+      "source": "schema_card",
+      "section_contains": "5.5 returns",
+      "boost": 0.40,
+      "terms_any": ["returns 缺少 item_id", "与 order_items 连接", "多候选"],
+      "terms_all": ["item_id"],
+      "any_groups": []
+    },
+    {
+      "id": "schema_orders_coupon_duplication",
+      "source": "schema_card",
+      "section_contains": "5.3 orders",
+      "boost": 0.50,
+      "terms_any": ["整单优惠", "订单优惠", "订单级优惠券"],
+      "terms_all": [],
+      "any_groups": [
+        ["平摊", "复制", "合计", "翻倍", "放大", "重复", "明细"]
+      ]
+    },
+    {
+      "id": "schema_products_current_price",
+      "source": "schema_card",
+      "section_contains": "5.2 products",
+      "boost": 0.50,
+      "terms_any": ["products.unit_price", "当前标价"],
+      "terms_all": ["成交单价"],
+      "any_groups": []
+    },
+    {
+      "id": "schema_connection_grain",
+      "source": "schema_card",
+      "section_contains": "4.3 连接粒度",
+      "boost": 0.60,
+      "terms_any": ["聚合到订单粒度", "连接粒度", "订单级字段连接商品明细"],
+      "terms_all": [],
+      "any_groups": []
+    },
+    {
+      "id": "schema_partial_returns",
+      "source": "schema_card",
+      "section_contains": "5.5 returns",
+      "boost": 0.40,
+      "terms_any": ["部分退货", "重复数量或金额"],
+      "terms_all": [],
+      "any_groups": []
+    }
+  ]
+}
