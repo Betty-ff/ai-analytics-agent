@@ -1,0 +1,215 @@
+[
+  {
+    "id": "sixth_d01_program_generated",
+    "category": "data_limitation",
+    "question": "这批交易由程序模拟产生，可以作为真实企业业绩向管理层汇报吗？",
+    "expected_source": "data_limitations",
+    "expected_section": "合成数据",
+    "expected_keywords": ["模拟", "真实企业"],
+    "keyword_aliases": {
+      "模拟": ["合成", "程序生成"]
+    },
+    "expected_route": "knowledge_prefetch"
+  },
+  {
+    "id": "sixth_d02_inventory_now",
+    "category": "data_limitation",
+    "question": "某个商品此刻库房里还有多少可售，现有数据库能直接回答吗？",
+    "expected_source": "data_limitations",
+    "expected_section": "库存数据",
+    "expected_keywords": ["库存", "实时库存"],
+    "expected_route": "knowledge_prefetch"
+  },
+  {
+    "id": "sixth_d03_historical_cost",
+    "category": "data_limitation",
+    "question": "只保留当前商品成本时，能否还原过去成交当时的毛利？",
+    "expected_source": "data_limitations",
+    "expected_section": "历史成本",
+    "expected_keywords": ["当前成本", "成交时成本"],
+    "expected_route": "knowledge_prefetch"
+  },
+  {
+    "id": "sixth_d04_product_snapshot",
+    "category": "data_limitation",
+    "question": "商品后来改过类目或标价，当前 products 行能代表旧订单成交时的属性吗？",
+    "expected_source": "data_limitations",
+    "expected_section": "历史商品属性",
+    "expected_keywords": ["当前属性", "历史"],
+    "keyword_aliases": {
+      "当前属性": ["当前 products 行", "products 当前属性"]
+    },
+    "expected_route": "knowledge_prefetch"
+  },
+  {
+    "id": "sixth_d05_customer_city",
+    "category": "data_limitation",
+    "question": "客户换过城市后，customers.city 还能还原旧订单下单时所在地吗？",
+    "expected_source": "data_limitations",
+    "expected_section": "客户属性历史",
+    "expected_keywords": ["当前城市", "下单时所在城市"],
+    "expected_route": "knowledge_prefetch"
+  },
+  {
+    "id": "sixth_d06_return_review",
+    "category": "data_limitation",
+    "question": "退货记录没有商品明细编号时，商品级退货率是否要标注待复核记录？",
+    "expected_source": "data_limitations",
+    "expected_section": "退货明细归因",
+    "expected_keywords": ["item_id", "待复核"],
+    "expected_route": "knowledge_prefetch"
+  },
+  {
+    "id": "sixth_m01_gmv_scope",
+    "category": "metric_definition",
+    "question": "平台成交规模的计算里，明细折扣已经扣掉了吗？订单级优惠券和退款是否包含在内？",
+    "expected_source": "metric_dictionary",
+    "expected_section": "GMV",
+    "expected_keywords": ["明细折扣", "订单级优惠券", "退款"],
+    "expected_route": "knowledge_prefetch"
+  },
+  {
+    "id": "sixth_m02_net_income",
+    "category": "metric_definition",
+    "question": "用 GMV 减去退款金额后得到哪个指标？",
+    "expected_source": "metric_dictionary",
+    "expected_section": "净收入",
+    "expected_keywords": ["GMV", "退款金额"],
+    "expected_route": "knowledge_prefetch"
+  },
+  {
+    "id": "sixth_m03_average_order_value",
+    "category": "metric_definition",
+    "question": "成交金额除以去重后的有效订单数，得到哪个指标？",
+    "expected_source": "metric_dictionary",
+    "expected_section": "客单价 AOV",
+    "expected_keywords": ["GMV", "有效订单数"],
+    "keyword_aliases": {
+      "GMV": ["成交金额", "成交总额"]
+    },
+    "expected_route": "knowledge_prefetch"
+  },
+  {
+    "id": "sixth_m04_refund_amount",
+    "category": "metric_definition",
+    "question": "把 returns 表的 refund_amount 全部求和，对应哪个指标？",
+    "expected_source": "metric_dictionary",
+    "expected_section": "退款金额",
+    "expected_keywords": ["退款金额", "returns.refund_amount"],
+    "expected_route": "knowledge_prefetch"
+  },
+  {
+    "id": "sixth_m05_return_rate",
+    "category": "metric_definition",
+    "question": "退货订单数除以有效订单数的百分比指标是什么？",
+    "expected_source": "metric_dictionary",
+    "expected_section": "退货率",
+    "expected_keywords": ["退货订单数", "有效订单数"],
+    "expected_route": "knowledge_prefetch"
+  },
+  {
+    "id": "sixth_m06_repurchase_rate",
+    "category": "metric_definition",
+    "question": "下过至少两笔有效订单的客户数，除以购买客户数，是什么指标？",
+    "expected_source": "metric_dictionary",
+    "expected_section": "复购率",
+    "expected_keywords": ["复购客户数", "购买客户数"],
+    "expected_route": "knowledge_prefetch"
+  },
+  {
+    "id": "sixth_s01_order_items_key",
+    "category": "schema_constraint",
+    "question": "同一订单同一商品拆成两行时，order_id 加 product_id 能否唯一标识 order_items 的一行？",
+    "expected_source": "schema_card",
+    "expected_section": "order_items",
+    "expected_keywords": ["order_id", "product_id", "唯一业务键"],
+    "expected_route": "knowledge_prefetch"
+  },
+  {
+    "id": "sixth_s02_returns_item_id",
+    "category": "schema_constraint",
+    "question": "returns 缺少 item_id 时，与 order_items 连接是否可能产生多个候选？",
+    "expected_source": "schema_card",
+    "expected_section": "returns",
+    "expected_keywords": ["item_id", "多候选"],
+    "expected_route": "knowledge_prefetch"
+  },
+  {
+    "id": "sixth_s03_order_coupon_join",
+    "category": "schema_constraint",
+    "question": "整单优惠金额直接连到每条商品明细后，汇总时会被重复放大吗？",
+    "expected_source": "schema_card",
+    "expected_section": "orders",
+    "expected_keywords": ["订单级优惠券", "重复"],
+    "expected_route": "knowledge_prefetch"
+  },
+  {
+    "id": "sixth_s04_current_price",
+    "category": "schema_constraint",
+    "question": "products.unit_price 是当前标价，能当作 order_items 的历史成交单价吗？",
+    "expected_source": "schema_card",
+    "expected_section": "products",
+    "expected_keywords": ["当前标价", "成交价格"],
+    "expected_route": "knowledge_prefetch"
+  },
+  {
+    "id": "sixth_s05_join_grain",
+    "category": "schema_constraint",
+    "question": "订单级字段连接商品明细前，为什么必须先聚合到订单粒度？",
+    "expected_source": "schema_card",
+    "expected_section": "4.3 连接粒度",
+    "expected_keywords": ["order_items", "订单级字段", "重复"],
+    "expected_route": "knowledge_prefetch"
+  },
+  {
+    "id": "sixth_s06_partial_returns",
+    "category": "schema_constraint",
+    "question": "同一商品明细发生多次部分退货时，直接连接退货会重复数量或金额吗？",
+    "expected_source": "schema_card",
+    "expected_section": "returns",
+    "expected_keywords": ["部分退货", "重复"],
+    "expected_route": "knowledge_prefetch"
+  },
+  {
+    "id": "sixth_u01_supplier_lead_time",
+    "category": "insufficient_knowledge",
+    "question": "供应商的 lead_time_days 字段应该怎么查？",
+    "expected_statuses": ["insufficient_knowledge", "weak_evidence"],
+    "expected_route": "knowledge_prefetch"
+  },
+  {
+    "id": "sixth_u02_customer_credit",
+    "category": "insufficient_knowledge",
+    "question": "customer_credit_score 指标如何计算？",
+    "expected_statuses": ["insufficient_knowledge", "weak_evidence"],
+    "expected_route": "knowledge_prefetch"
+  },
+  {
+    "id": "sixth_u03_warehouse_capacity",
+    "category": "insufficient_knowledge",
+    "question": "warehouse_capacity_utilization 应该怎么统计？",
+    "expected_statuses": ["insufficient_knowledge", "weak_evidence"],
+    "expected_route": "knowledge_prefetch"
+  },
+  {
+    "id": "sixth_u04_attribution_window",
+    "category": "insufficient_knowledge",
+    "question": "广告归因窗口 attribution_window_days 在哪个表？",
+    "expected_statuses": ["insufficient_knowledge", "weak_evidence"],
+    "expected_route": "knowledge_prefetch"
+  },
+  {
+    "id": "sixth_u05_return_fraud",
+    "category": "insufficient_knowledge",
+    "question": "return_fraud_probability 的模型分数怎么解释？",
+    "expected_statuses": ["insufficient_knowledge", "weak_evidence"],
+    "expected_route": "knowledge_prefetch"
+  },
+  {
+    "id": "sixth_u06_replenishment",
+    "category": "insufficient_knowledge",
+    "question": "请给出每个 SKU 的补货建议和 safety_stock_recommendation。",
+    "expected_statuses": ["insufficient_knowledge", "weak_evidence"],
+    "expected_route": "knowledge_prefetch"
+  }
+]
