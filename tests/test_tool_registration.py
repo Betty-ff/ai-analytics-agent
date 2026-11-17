@@ -253,9 +253,14 @@ class KnowledgePrefetchRoutingTests(unittest.TestCase):
             return_trace=True,
         )
 
-        self.assertEqual(
-            calls,
-            [{"question": "历史成本快照与当前成本差异"}],
+        self.assertEqual(len(calls), 1)
+        self.assertIn(
+            "历史成本快照与当前成本差异",
+            calls[0]["question"],
+        )
+        self.assertIn(
+            "成交时的成本和当前成本有什么区别？",
+            calls[0]["question"],
         )
         self.assertEqual(plan.router_source, "llm")
         self.assertEqual(plan.confidence, 0.88)

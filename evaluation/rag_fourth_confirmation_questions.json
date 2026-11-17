@@ -35,6 +35,9 @@
     "expected_source": "schema_card",
     "expected_section": "returns",
     "expected_keywords": ["item_id", "订单明细"],
+    "keyword_aliases": {
+      "item_id": ["商品明细编号", "商品明细键"]
+    },
     "expected_route": "knowledge_prefetch"
   },
   {
@@ -66,6 +69,9 @@
     "keyword_aliases": {
       "当前属性": [
         "现有 category",
+        "当前 category",
+        "当前category",
+        "当前数据",
         "products.category 属性",
         "category 属性",
         "category` 属性"

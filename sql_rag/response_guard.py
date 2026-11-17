@@ -37,6 +37,8 @@ _CLAIM_TERM_STOPWORDS = {
     "search_metric_knowledge",
     "select",
     "sku",
+    "sum",
+    "sum_",
     "with",
 }
 _KNOWN_ENUM_IDENTIFIERS = {
@@ -319,6 +321,8 @@ def _extract_critical_terms(answer: str) -> list[str]:
 
 def _is_critical_identifier(value: str) -> bool:
     if len(value) < 2:
+        return False
+    if value.endswith("_"):
         return False
     folded = value.casefold()
     if folded in _CLAIM_TERM_STOPWORDS:

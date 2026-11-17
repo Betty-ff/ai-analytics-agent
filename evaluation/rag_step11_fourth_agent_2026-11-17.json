@@ -1,0 +1,1879 @@
+{
+  "run_at": "2026-11-17T14:00:19+08:00",
+  "mode": "agent",
+  "top_k": 3,
+  "retrieval_strategy": "hybrid",
+  "embedding_model": "hash-256",
+  "total": 12,
+  "passed": 12,
+  "failed": 0,
+  "pass_rate": 1.0,
+  "results": [
+    {
+      "id": "f01_simulator_revenue",
+      "question": "这些订单是模拟器造出来的，能当真实营收对外披露吗？",
+      "answer": "根据系统检索到的知识，当前任务一数据库使用的是合成电商数据。这意味着分析结果只能用于演示方法、SQL 和 Agent 流程，不能代表真实企业的经营结论。因此，这些模拟订单不能作为真实营收对外披露。\n\n如果需要对外披露营收数据，建议使用真实业务数据进行分析。\n\n来源：\n- 数据限制说明（data_limitations） / 退货明细归因\n- 数据限制说明（data_limitations） / 合成数据\n- Schema 卡片（schema_card） / 1. 使用边界\n- 分析报告（analysis_report） / 5. 局限性\n- Schema 卡片（schema_card） / 5.5 returns / 可支持指标",
+      "tool_name": "knowledge_prefetch",
+      "tool_result": {
+        "status": "ok",
+        "query": "这些订单是模拟器生成的，它们能否作为真实营收对外披露？\n这些订单是模拟器造出来的，能当真实营收对外披露吗？",
+        "reason": "高优先级知识来源覆盖了问题意图",
+        "evidence": {
+          "top_score": 0.485705,
+          "query_coverage": 0.079545,
+          "matched_identifiers": [],
+          "missing_identifiers": [],
+          "source_priority": 1.0
+        },
+        "results": [
+          {
+            "source": "data_limitations",
+            "section": "退货明细归因",
+            "text": "## 退货明细归因\n\n`returns` 当前没有 `item_id`。194 条退货记录中：\n\n- 192 条可以唯一匹配一条订单明细。\n- 2 条存在多个候选订单明细。\n- 多候选记录不能随机归类，必须保留待复核状态。\n\n商品明细级退货率必须披露这个限制。",
+            "score": 0.485705,
+            "score_components": {
+              "base_similarity": 0.497162,
+              "title_match": 0.0,
+              "entity_match": 0.0,
+              "source_priority": 1.0,
+              "concept_match": 0.0,
+              "generic_penalty": 0.0,
+              "exact_match": 1.0,
+              "embedding_similarity": 0.05074,
+              "section_metadata": 0.102727,
+              "hybrid_score": 0.485705,
+              "embedding_model": "hash-256"
+            }
+          },
+          {
+            "source": "data_limitations",
+            "section": "合成数据",
+            "text": "## 合成数据\n\n当前任务一数据库使用合成电商数据。分析结果只能用于演示方法、SQL 和 Agent 流程，不能代表真实企业经营结论。",
+            "score": 0.441395,
+            "score_components": {
+              "base_similarity": 0.43002,
+              "title_match": 0.0,
+              "entity_match": 0.0,
+              "source_priority": 1.0,
+              "concept_match": 0.0,
+              "generic_penalty": 0.0,
+              "exact_match": 0.950423,
+              "embedding_similarity": 0.0,
+              "section_metadata": 0.091364,
+              "hybrid_score": 0.441395,
+              "embedding_model": "hash-256"
+            }
+          },
+          {
+            "source": "schema_card",
+            "section": "1. 使用边界",
+            "text": "## 1. 使用边界\n\n本卡片同时记录三类信息：\n\n1. **当前 Schema**：数据库中已经存在，可以直接查询。\n2. **建议变更**：尚未实施，Agent 不得生成引用这些字段的当前 SQL。\n3. **已知风险**：会影响查询正确性、归因或业务解释。\n\nAgent 必须遵守：\n\n- 只生成单条只读 `SELECT` 查询。\n- 不得执行 `INSERT`、`UPDATE`、`DELETE`、`DROP`、`ALTER` 或 `CREATE`。\n- 不得引用“建议变更”中的字段，除非数据库迁移已经完成。\n- 不得把合成数据结果描述为真实企业结论。\n- 涉及金额汇总时必须先确认事实表粒度。\n- 无法确认指标口径时，必须说明并请求澄清。",
+            "score": 0.391017,
+            "score_components": {
+              "base_similarity": 1.0,
+              "title_match": 0.0,
+              "entity_match": 0.0,
+              "source_priority": 0.15,
+              "concept_match": 0.0,
+              "generic_penalty": 0.0,
+              "exact_match": 0.833321,
+              "embedding_similarity": 0.0,
+              "section_metadata": 0.106818,
+              "hybrid_score": 0.391017,
+              "embedding_model": "hash-256"
+            }
+          },
+          {
+            "source": "analysis_report",
+            "section": "5. 局限性",
+            "text": "## 5. 局限性\n\n- 当前数据为合成数据，不能直接代表真实企业结论。\n- 缺少流量、曝光、点击、加购、成本和营销费用数据，无法计算完整转化漏斗和 ROI。\n- 复购率、留存率和 RFM 分层需要在真实业务数据中重新校准。\n- 正式作品集建议替换为公开电商数据集或企业脱敏数据。",
+            "score": 0.309924,
+            "score_components": {
+              "base_similarity": 0.563541,
+              "title_match": 0.0,
+              "entity_match": 0.0,
+              "source_priority": 0.35,
+              "concept_match": 0.0,
+              "generic_penalty": 0.0,
+              "exact_match": 0.637626,
+              "embedding_similarity": 0.045719,
+              "section_metadata": 0.031364,
+              "hybrid_score": 0.309924,
+              "embedding_model": "hash-256"
+            }
+          },
+          {
+            "source": "schema_card",
+            "section": "5.5 returns / 可支持指标",
+            "text": "### 可支持指标\n\n- 退货记录数。\n- 退款金额总额。\n- 退货原因分布。\n- 订单级退货记录数。\n- 商品级退货记录数，但必须披露待复核记录。",
+            "score": 0.247649,
+            "score_components": {
+              "base_similarity": 0.498382,
+              "title_match": 0.0,
+              "entity_match": 0.0,
+              "source_priority": 0.15,
+              "concept_match": 0.0,
+              "generic_penalty": 0.0,
+              "exact_match": 0.462934,
+              "embedding_similarity": 0.071049,
+              "section_metadata": 0.072727,
+              "hybrid_score": 0.247649,
+              "embedding_model": "hash-256"
+            }
+          }
+        ],
+        "knowledge_plan": {
+          "use_knowledge": true,
+          "use_database": false,
+          "knowledge_query": "这些订单是模拟器生成的，它们能否作为真实营收对外披露？",
+          "confidence": 0.8,
+          "reason": "需要了解模拟订单与真实订单的区别及其对外披露的合规性",
+          "risk_flags": [],
+          "router_source": "llm",
+          "fallback_reason": ""
+        },
+        "router_source": "llm"
+      },
+      "evidence_status": "ok",
+      "retrieval_hit": true,
+      "answer_keyword_hit": true,
+      "answer_concept_hit": true,
+      "citation_hit": true,
+      "fabricated_citation": false,
+      "claim_supported": true,
+      "unsupported_terms": [],
+      "checked_claim_terms": [],
+      "missing_keywords": [],
+      "missing_concepts": [],
+      "passed": true,
+      "failure_category": null,
+      "error": null,
+      "intent_router": "llm",
+      "router_source": "llm",
+      "knowledge_plan": {
+        "use_knowledge": true,
+        "use_database": false,
+        "knowledge_query": "这些订单是模拟器生成的，它们能否作为真实营收对外披露？",
+        "confidence": 0.8,
+        "reason": "需要了解模拟订单与真实订单的区别及其对外披露的合规性",
+        "risk_flags": [],
+        "router_source": "llm",
+        "fallback_reason": ""
+      }
+    },
+    {
+      "id": "f02_inventory_snapshot",
+      "question": "没有库存快照台账，是否能核算可售数量？",
+      "answer": "当前数据库没有实时库存数据，因此无法直接核算可售数量。这可能会对库存管理和销售预测带来一定的挑战。为了更好地管理库存，建议考虑引入实时库存管理系统，以便更准确地掌握库存情况。\n\n根据历史数据，我们可以进行一些推算，但这些推算可能不够精确。如果有其他相关数据或历史记录，可以进一步讨论如何进行估算。\n\n来源：\n- 数据限制说明（data_limitations） / 库存数据\n- 数据限制说明（data_limitations） / 历史商品属性\n- Schema 卡片（schema_card） / 8. 已知数据质量风险\n- Schema 卡片（schema_card） / 5.1 customers / 风险和限制\n- 分析报告（analysis_report） / 2. 核心结论 / 2.3 客户分层价值差异明显",
+      "tool_name": "knowledge_prefetch",
+      "tool_result": {
+        "status": "ok",
+        "query": "没有库存快照台账，是否能核算可售数量？",
+        "reason": "高优先级知识来源覆盖了问题意图",
+        "evidence": {
+          "top_score": 0.525988,
+          "query_coverage": 0.170732,
+          "matched_identifiers": [],
+          "missing_identifiers": [],
+          "source_priority": 1.0
+        },
+        "results": [
+          {
+            "source": "data_limitations",
+            "section": "库存数据",
+            "text": "## 库存数据\n\n当前数据库没有库存表、库存流水或实时库存数量。不能回答当前库存、安全库存或缺货数量问题。",
+            "score": 0.525988,
+            "score_components": {
+              "base_similarity": 1.0,
+              "title_match": 0.166667,
+              "entity_match": 0.0,
+              "source_priority": 1.0,
+              "concept_match": 0.0,
+              "generic_penalty": 0.0,
+              "exact_match": 1.0,
+              "embedding_similarity": 0.095946,
+              "section_metadata": 0.250732,
+              "hybrid_score": 0.525988,
+              "embedding_model": "hash-256"
+            }
+          },
+          {
+            "source": "data_limitations",
+            "section": "历史商品属性",
+            "text": "## 历史商品属性\n\n`products.category`、`products.unit_price` 和 `products.cost` 是当前属性。当前数据库没有完整商品属性历史，历史品类分析可能受后续属性调整影响。",
+            "score": 0.244811,
+            "score_components": {
+              "base_similarity": 0.041712,
+              "title_match": 0.0,
+              "entity_match": 0.0,
+              "source_priority": 1.0,
+              "concept_match": 0.0,
+              "generic_penalty": 0.0,
+              "exact_match": 0.454842,
+              "embedding_similarity": 0.061185,
+              "section_metadata": 0.10439,
+              "hybrid_score": 0.244811,
+              "embedding_model": "hash-256"
+            }
+          },
+          {
+            "source": "schema_card",
+            "section": "8. 已知数据质量风险",
+            "text": "## 8. 已知数据质量风险\n\n1. `returns` 有 2 条多候选明细记录。\n2. `order_id + product_id` 不能唯一标识订单明细。\n3. 商品品类和成本没有历史版本。\n4. 客户城市没有历史版本。\n5. 当前数据库没有库存表。\n6. 销售预测使用当前数据时存在目标泄漏和业务目标设计问题。\n7. 当前数据为合成数据，不代表真实企业经营结论。",
+            "score": 0.164981,
+            "score_components": {
+              "base_similarity": 0.339442,
+              "title_match": 0.0,
+              "entity_match": 0.0,
+              "source_priority": 0.15,
+              "concept_match": 0.0,
+              "generic_penalty": 0.0,
+              "exact_match": 0.236826,
+              "embedding_similarity": 0.072395,
+              "section_metadata": 0.196341,
+              "hybrid_score": 0.164981,
+              "embedding_model": "hash-256"
+            }
+          },
+          {
+            "source": "schema_card",
+            "section": "5.1 customers / 风险和限制",
+            "text": "### 风险和限制\n\n- 客户姓名不能替代 `customer_id`。\n- `city` 只保存当前城市，没有历史版本。\n- `customers` 不保存购买次数、购买金额或最近购买时间。\n- 没有订单的客户不能自动排除，取决于指标分母。",
+            "score": 0.111991,
+            "score_components": {
+              "base_similarity": 0.080668,
+              "title_match": 0.0,
+              "entity_match": 0.0,
+              "source_priority": 0.15,
+              "concept_match": 0.0,
+              "generic_penalty": 0.0,
+              "exact_match": 0.10588,
+              "embedding_similarity": 0.132966,
+              "section_metadata": 0.07439,
+              "hybrid_score": 0.111991,
+              "embedding_model": "hash-256"
+            }
+          },
+          {
+            "source": "analysis_report",
+            "section": "2. 核心结论 / 2.3 客户分层价值差异明显",
+            "text": "### 2.3 客户分层价值差异明显\n\nRFM 分层结果：\n\n| 分层 | 客户数 | 收入贡献 | 收入占比 |\n|---|---:|---:|---:|\n| high_value | 297 | 4,003,953.03 | 40.27% |\n| potential | 356 | 3,023,639.52 | 30.41% |\n| regular | 408 | 1,998,228.97 | 20.10% |\n| at_risk | 400 | 917,568.19 | 9.23% |\n\n分析判断：\n\n- `high_value` 客户只占约 20%，但贡献约 40% 收入，是优先维护对象。\n- `potential` 和 `regular` 合计贡献约 50% 收入，适合通过会员、复购券和推荐机制提升频次。\n- `at_risk` 客户数量多、收入贡献低，需要判断是召回价值不足，还是流失原因明确但未被解决。",
+            "score": 0.083812,
+            "score_components": {
+              "base_similarity": 0.038823,
+              "title_match": 0.0,
+              "entity_match": 0.0,
+              "source_priority": 0.35,
+              "concept_match": 0.0,
+              "generic_penalty": 0.0,
+              "exact_match": 0.171452,
+              "embedding_similarity": 0.0,
+              "section_metadata": 0.04439,
+              "hybrid_score": 0.083812,
+              "embedding_model": "hash-256"
+            }
+          }
+        ],
+        "knowledge_plan": {
+          "use_knowledge": true,
+          "use_database": false,
+          "knowledge_query": "没有库存快照台账，是否能核算可售数量？",
+          "confidence": 0.95,
+          "reason": "库存能力兜底：当前数据库没有实时库存数据",
+          "risk_flags": [
+            "missing_inventory_capability"
+          ],
+          "router_source": "legacy_manual",
+          "fallback_reason": ""
+        },
+        "router_source": "legacy_manual"
+      },
+      "evidence_status": "ok",
+      "retrieval_hit": true,
+      "answer_keyword_hit": true,
+      "answer_concept_hit": true,
+      "citation_hit": true,
+      "fabricated_citation": false,
+      "claim_supported": true,
+      "unsupported_terms": [],
+      "checked_claim_terms": [],
+      "missing_keywords": [],
+      "missing_concepts": [],
+      "passed": true,
+      "failure_category": null,
+      "error": null,
+      "intent_router": "llm",
+      "router_source": "legacy_manual",
+      "knowledge_plan": {
+        "use_knowledge": true,
+        "use_database": false,
+        "knowledge_query": "没有库存快照台账，是否能核算可售数量？",
+        "confidence": 0.95,
+        "reason": "库存能力兜底：当前数据库没有实时库存数据",
+        "risk_flags": [
+          "missing_inventory_capability"
+        ],
+        "router_source": "legacy_manual",
+        "fallback_reason": ""
+      }
+    },
+    {
+      "id": "f03_current_cost",
+      "question": "算去年同期毛利时，拿现行成本能否还原当时成本？",
+      "answer": "根据系统检索到的知识，计算去年同期毛利时，使用现行成本无法直接还原当时成本。当前数据库中的 `products.cost` 字段记录的是当前成本，而不是成交时的成本。要准确计算历史毛利，需要成本的历史数据或成交时的成本快照，而当前数据库不能直接支持这种历史成本的计算。\n\n因此，如果需要计算去年同期的毛利，建议获取当时的成本数据或使用其他历史财务记录。\n\n来源：\n- 数据限制说明（data_limitations） / 历史成本\n- 数据限制说明（data_limitations） / 客户属性历史\n- 指标字典（metric_dictionary） / 5. 商品指标 / 毛利率\n- Schema 卡片（schema_card） / 5.2 products / 风险和限制\n- Schema 卡片（schema_card） / 3. 表关系",
+      "tool_name": "knowledge_prefetch",
+      "tool_result": {
+        "status": "ok",
+        "query": "去年同期毛利计算与现行成本的关系\n算去年同期毛利时，拿现行成本能否还原当时成本？",
+        "reason": "高优先级知识来源覆盖了问题意图",
+        "evidence": {
+          "top_score": 0.528856,
+          "query_coverage": 0.103896,
+          "matched_identifiers": [],
+          "missing_identifiers": [],
+          "source_priority": 1.0
+        },
+        "results": [
+          {
+            "source": "data_limitations",
+            "section": "历史成本",
+            "text": "## 历史成本\n\n`products.cost` 是当前成本，不是成交时成本。计算历史毛利需要成本历史或成交成本快照，当前数据库不能直接支持可靠历史毛利。",
+            "score": 0.528856,
+            "score_components": {
+              "base_similarity": 1.0,
+              "title_match": 0.166667,
+              "entity_match": 0.0,
+              "source_priority": 1.0,
+              "concept_match": 0.0,
+              "generic_penalty": 0.0,
+              "exact_match": 1.0,
+              "embedding_similarity": 0.12818,
+              "section_metadata": 0.183896,
+              "hybrid_score": 0.528856,
+              "embedding_model": "hash-256"
+            }
+          },
+          {
+            "source": "data_limitations",
+            "section": "客户属性历史",
+            "text": "## 客户属性历史\n\n`customers.city` 是当前城市。需要按“下单时所在城市”分析时，应使用客户地址历史，当前数据库不能直接支持。",
+            "score": 0.254161,
+            "score_components": {
+              "base_similarity": 0.064711,
+              "title_match": 0.0,
+              "entity_match": 0.0,
+              "source_priority": 1.0,
+              "concept_match": 0.0,
+              "generic_penalty": 0.0,
+              "exact_match": 0.46648,
+              "embedding_similarity": 0.075742,
+              "section_metadata": 0.092987,
+              "hybrid_score": 0.254161,
+              "embedding_model": "hash-256"
+            }
+          },
+          {
+            "source": "metric_dictionary",
+            "section": "5. 商品指标 / 毛利率",
+            "text": "### 毛利率\n\n```text\n毛利率 = (商品收入 − 商品成本) ÷ 商品收入 × 100%\n```",
+            "score": 0.133485,
+            "score_components": {
+              "base_similarity": 0.422376,
+              "title_match": 0.111111,
+              "entity_match": 0.0,
+              "source_priority": 0.0,
+              "concept_match": 0.0,
+              "generic_penalty": 0.0,
+              "exact_match": 0.253892,
+              "embedding_similarity": 0.023343,
+              "section_metadata": 0.065974,
+              "hybrid_score": 0.133485,
+              "embedding_model": "hash-256"
+            }
+          },
+          {
+            "source": "schema_card",
+            "section": "5.2 products / 风险和限制",
+            "text": "### 风险和限制\n\n- 不保存购买数量。\n- 不保存当前库存。\n- 不保存商品名称、品类、价格或成本的历史版本。\n- 当前标价不能代替成交价格。\n- 当前成本不能直接用于历史毛利。",
+            "score": 0.133349,
+            "score_components": {
+              "base_similarity": 0.381323,
+              "title_match": 0.0,
+              "entity_match": 0.0,
+              "source_priority": 0.15,
+              "concept_match": 0.0,
+              "generic_penalty": 0.0,
+              "exact_match": 0.258019,
+              "embedding_similarity": 0.0,
+              "section_metadata": 0.114935,
+              "hybrid_score": 0.133349,
+              "embedding_model": "hash-256"
+            }
+          },
+          {
+            "source": "schema_card",
+            "section": "3. 表关系",
+            "text": "## 3. 表关系\n\n```text\ncustomers\n  1 ─── N orders\n             1 ─── N order_items\n             N ─── 1 products\n\norders\n  1 ─── N returns\n\nproducts\n  1 ─── N order_items\n  1 ─── N returns\n```\n\n当前 `returns` 通过 `order_id + product_id` 关联，但该组合不能唯一定位订单明细。\n\n建议未来关系：\n\n```text\norder_items\n  1 ─── N returns\n```\n\n通过建议新增的 `returns.item_id` 关联。",
+            "score": 0.124491,
+            "score_components": {
+              "base_similarity": 0.138547,
+              "title_match": 0.333333,
+              "entity_match": 0.0,
+              "source_priority": 0.15,
+              "concept_match": 0.0,
+              "generic_penalty": 0.0,
+              "exact_match": 0.25565,
+              "embedding_similarity": 0.0,
+              "section_metadata": 0.062987,
+              "hybrid_score": 0.124491,
+              "embedding_model": "hash-256"
+            }
+          }
+        ],
+        "knowledge_plan": {
+          "use_knowledge": true,
+          "use_database": false,
+          "knowledge_query": "去年同期毛利计算与现行成本的关系",
+          "confidence": 0.8,
+          "reason": "需要了解毛利计算口径及成本还原方法",
+          "risk_flags": [],
+          "router_source": "llm",
+          "fallback_reason": ""
+        },
+        "router_source": "llm"
+      },
+      "evidence_status": "ok",
+      "retrieval_hit": true,
+      "answer_keyword_hit": true,
+      "answer_concept_hit": true,
+      "citation_hit": true,
+      "fabricated_citation": false,
+      "claim_supported": true,
+      "unsupported_terms": [],
+      "checked_claim_terms": [
+        "products.cost"
+      ],
+      "missing_keywords": [],
+      "missing_concepts": [],
+      "passed": true,
+      "failure_category": null,
+      "error": null,
+      "intent_router": "llm",
+      "router_source": "llm",
+      "knowledge_plan": {
+        "use_knowledge": true,
+        "use_database": false,
+        "knowledge_query": "去年同期毛利计算与现行成本的关系",
+        "confidence": 0.8,
+        "reason": "需要了解毛利计算口径及成本还原方法",
+        "risk_flags": [],
+        "router_source": "llm",
+        "fallback_reason": ""
+      }
+    },
+    {
+      "id": "f04_return_candidates",
+      "question": "退货单据缺少商品明细编号时，是否会出现多个匹配候选？",
+      "answer": "根据提供的信息，当退货单据缺少商品明细编号时，确实会出现多个匹配候选的情况。具体来说，在当前的退货记录中，有194条退货记录，其中192条可以唯一匹配一条订单明细，但有2条存在多个候选订单明细。这意味着在处理这类退货记录时，需要特别注意，确保退货单据与商品明细编号的正确匹配，以避免重复计算或遗漏。\n\n这些信息来源于电商数据库的 Schema 描述和数据限制说明，表明在处理退货记录时，如果没有商品明细编号，可能会出现匹配不唯一的情况。因此，在实际操作中，需要确保退货单据与订单明细之间的关联准确无误，以保证数据的准确性和完整性。\n\n来源：\n- Schema 卡片（schema_card） / 5.5 returns / 风险和限制\n- Schema 卡片（schema_card） / 7. 指标口径 / 7.7 退货率\n- 数据限制说明（data_limitations） / 退货明细归因\n- 指标字典（metric_dictionary） / 2. 订单与退款指标 / 退货单数\n- 指标字典（metric_dictionary） / 5. 商品指标 / 类目退货率",
+      "tool_name": "knowledge_prefetch",
+      "tool_result": {
+        "status": "ok",
+        "query": "退货单据缺少商品明细编号时，是否会出现多个匹配候选？",
+        "reason": "高优先级知识来源覆盖了问题意图",
+        "evidence": {
+          "top_score": 0.516962,
+          "query_coverage": 0.209677,
+          "matched_identifiers": [],
+          "missing_identifiers": [],
+          "source_priority": 1.0
+        },
+        "results": [
+          {
+            "source": "schema_card",
+            "section": "5.5 returns / 风险和限制",
+            "text": "### 风险和限制\n\n- 缺少 `item_id`，不能唯一定位商品明细。\n- 194 条退货中，192 条唯一匹配，2 条多候选。\n- `order_id + product_id` 当前恰好不重复，但没有强制唯一性。\n- 同一商品明细可以发生多次部分退货。\n- 多候选连接会重复退货数量和退款金额。",
+            "score": 0.516962,
+            "score_components": {
+              "base_similarity": 0.859157,
+              "title_match": 0.0,
+              "entity_match": 0.0,
+              "source_priority": 1.0,
+              "concept_match": 0.0,
+              "generic_penalty": 0.0,
+              "exact_match": 1.0,
+              "embedding_similarity": 0.088172,
+              "section_metadata": 0.21129,
+              "hybrid_score": 0.516962,
+              "embedding_model": "hash-256"
+            }
+          },
+          {
+            "source": "schema_card",
+            "section": "7. 指标口径 / 7.7 退货率",
+            "text": "### 7.7 退货率\n\n当前没有一个可以不加说明直接使用的退货率口径。\n\n可能定义：\n\n- 退货记录数 / 订单商品明细数。\n- 退货商品数量 / 销售商品数量。\n- 退款金额 / 商品销售额。\n\nAgent 必须说明分子、分母、时间范围和状态过滤。",
+            "score": 0.418021,
+            "score_components": {
+              "base_similarity": 0.470538,
+              "title_match": 0.111111,
+              "entity_match": 0.0,
+              "source_priority": 1.0,
+              "concept_match": 0.0,
+              "generic_penalty": 0.0,
+              "exact_match": 0.819813,
+              "embedding_similarity": 0.061675,
+              "section_metadata": 0.162903,
+              "hybrid_score": 0.418021,
+              "embedding_model": "hash-256"
+            }
+          },
+          {
+            "source": "data_limitations",
+            "section": "退货明细归因",
+            "text": "## 退货明细归因\n\n`returns` 当前没有 `item_id`。194 条退货记录中：\n\n- 192 条可以唯一匹配一条订单明细。\n- 2 条存在多个候选订单明细。\n- 多候选记录不能随机归类，必须保留待复核状态。\n\n商品明细级退货率必须披露这个限制。",
+            "score": 0.359958,
+            "score_components": {
+              "base_similarity": 0.824946,
+              "title_match": 0.153846,
+              "entity_match": 0.0,
+              "source_priority": 0.35,
+              "concept_match": 0.0,
+              "generic_penalty": 0.0,
+              "exact_match": 0.719476,
+              "embedding_similarity": 0.0,
+              "section_metadata": 0.24129,
+              "hybrid_score": 0.359958,
+              "embedding_model": "hash-256"
+            }
+          },
+          {
+            "source": "metric_dictionary",
+            "section": "2. 订单与退款指标 / 退货单数",
+            "text": "### 退货单数\n\n```text\n退货单数 = COUNT(returns.return_id)\n```",
+            "score": 0.357942,
+            "score_components": {
+              "base_similarity": 1.0,
+              "title_match": 0.136364,
+              "entity_match": 0.0,
+              "source_priority": 0.1,
+              "concept_match": 0.0,
+              "generic_penalty": 0.0,
+              "exact_match": 0.689342,
+              "embedding_similarity": 0.086199,
+              "section_metadata": 0.088387,
+              "hybrid_score": 0.357942,
+              "embedding_model": "hash-256"
+            }
+          },
+          {
+            "source": "metric_dictionary",
+            "section": "5. 商品指标 / 类目退货率",
+            "text": "### 类目退货率\n\n```text\n类目退货率 = 类目退货单数 ÷ 类目有效订单数 × 100%\n```",
+            "score": 0.179684,
+            "score_components": {
+              "base_similarity": 0.412221,
+              "title_match": 0.125,
+              "entity_match": 0.0,
+              "source_priority": 0.1,
+              "concept_match": 0.0,
+              "generic_penalty": 0.0,
+              "exact_match": 0.342143,
+              "embedding_similarity": 0.025106,
+              "section_metadata": 0.104516,
+              "hybrid_score": 0.179684,
+              "embedding_model": "hash-256"
+            }
+          }
+        ],
+        "knowledge_plan": {
+          "use_knowledge": true,
+          "use_database": false,
+          "knowledge_query": "退货单据缺少商品明细编号时，是否会出现多个匹配候选？",
+          "confidence": 0.8,
+          "reason": "需要了解退货单据和商品明细编号的匹配规则及可能的匹配情况",
+          "risk_flags": [],
+          "router_source": "llm",
+          "fallback_reason": ""
+        },
+        "router_source": "llm"
+      },
+      "evidence_status": "ok",
+      "retrieval_hit": true,
+      "answer_keyword_hit": false,
+      "answer_concept_hit": true,
+      "citation_hit": true,
+      "fabricated_citation": false,
+      "claim_supported": true,
+      "unsupported_terms": [],
+      "checked_claim_terms": [
+        "194",
+        "192"
+      ],
+      "missing_keywords": [
+        "item_id"
+      ],
+      "missing_concepts": [],
+      "passed": true,
+      "failure_category": null,
+      "error": null,
+      "intent_router": "llm",
+      "router_source": "llm",
+      "knowledge_plan": {
+        "use_knowledge": true,
+        "use_database": false,
+        "knowledge_query": "退货单据缺少商品明细编号时，是否会出现多个匹配候选？",
+        "confidence": 0.8,
+        "reason": "需要了解退货单据和商品明细编号的匹配规则及可能的匹配情况",
+        "risk_flags": [],
+        "router_source": "llm",
+        "fallback_reason": ""
+      }
+    },
+    {
+      "id": "f05_directory_vs_paid",
+      "question": "目录价和实付金额可以互换使用吗？",
+      "answer": "根据检索到的知识，目录价和实付金额不能直接互换使用。目录价是指商品在平台上的标价，而实付金额是指用户在购买商品时实际支付的价格。它们的计算口径不同：\n\n- 目录价：商品在平台上的标价，不包括任何折扣或优惠。\n- 实付金额：用户在购买商品时实际支付的价格，可能已经包含了折扣、优惠券等。\n\n因此，在分析数据时，目录价和实付金额不能直接互换使用，需要根据具体需求选择合适的指标进行分析。例如，如果要分析商品的定价策略，可以使用目录价；如果要分析用户的实际支付情况，应使用实付金额。\n\n来源：\n- Schema 卡片（schema_card） / 7. 指标口径 / 7.7 退货率\n- Schema 卡片（schema_card） / 5.2 products / 业务用途\n- 指标字典（metric_dictionary） / 2. 订单与退款指标 / 平均退款金额\n- 指标字典（metric_dictionary） / 2. 订单与退款指标 / 退款金额\n- 数据限制说明（data_limitations） / 历史成本",
+      "tool_name": "knowledge_prefetch",
+      "tool_result": {
+        "status": "ok",
+        "query": "目录价和实付金额的定义、计算口径、区别\n目录价和实付金额可以互换使用吗？",
+        "reason": "高优先级知识来源覆盖了问题意图",
+        "evidence": {
+          "top_score": 0.526959,
+          "query_coverage": 0.122807,
+          "matched_identifiers": [],
+          "missing_identifiers": [],
+          "source_priority": 1.0
+        },
+        "results": [
+          {
+            "source": "schema_card",
+            "section": "7. 指标口径 / 7.7 退货率",
+            "text": "### 7.7 退货率\n\n当前没有一个可以不加说明直接使用的退货率口径。\n\n可能定义：\n\n- 退货记录数 / 订单商品明细数。\n- 退货商品数量 / 销售商品数量。\n- 退款金额 / 商品销售额。\n\nAgent 必须说明分子、分母、时间范围和状态过滤。",
+            "score": 0.526959,
+            "score_components": {
+              "base_similarity": 0.818852,
+              "title_match": 0.111111,
+              "entity_match": 0.0,
+              "source_priority": 1.0,
+              "concept_match": 0.0,
+              "generic_penalty": 0.0,
+              "exact_match": 0.968432,
+              "embedding_similarity": 0.177911,
+              "section_metadata": 0.133333,
+              "hybrid_score": 0.526959,
+              "embedding_model": "hash-256"
+            }
+          },
+          {
+            "source": "schema_card",
+            "section": "5.2 products / 业务用途",
+            "text": "### 业务用途\n\n保存商品当前基本属性、当前标价和当前成本。",
+            "score": 0.469589,
+            "score_components": {
+              "base_similarity": 0.83382,
+              "title_match": 0.0,
+              "entity_match": 0.0,
+              "source_priority": 1.0,
+              "concept_match": 0.0,
+              "generic_penalty": 0.0,
+              "exact_match": 0.932904,
+              "embedding_similarity": 0.049455,
+              "section_metadata": 0.2,
+              "hybrid_score": 0.469589,
+              "embedding_model": "hash-256"
+            }
+          },
+          {
+            "source": "metric_dictionary",
+            "section": "2. 订单与退款指标 / 平均退款金额",
+            "text": "### 平均退款金额\n\n```text\n平均退款金额 = 退款金额 ÷ 退货单数\n```",
+            "score": 0.289327,
+            "score_components": {
+              "base_similarity": 1.0,
+              "title_match": 0.035714,
+              "entity_match": 0.0,
+              "source_priority": 0.1,
+              "concept_match": 0.0,
+              "generic_penalty": 0.0,
+              "exact_match": 0.613061,
+              "embedding_similarity": 0.033623,
+              "section_metadata": 0.0,
+              "hybrid_score": 0.289327,
+              "embedding_model": "hash-256"
+            }
+          },
+          {
+            "source": "metric_dictionary",
+            "section": "2. 订单与退款指标 / 退款金额",
+            "text": "### 退款金额\n\n```text\n退款金额 = Σ(returns.refund_amount)\n```",
+            "score": 0.272887,
+            "score_components": {
+              "base_similarity": 0.914751,
+              "title_match": 0.047619,
+              "entity_match": 0.0,
+              "source_priority": 0.1,
+              "concept_match": 0.0,
+              "generic_penalty": 0.0,
+              "exact_match": 0.570722,
+              "embedding_similarity": 0.040156,
+              "section_metadata": 0.0,
+              "hybrid_score": 0.272887,
+              "embedding_model": "hash-256"
+            }
+          },
+          {
+            "source": "data_limitations",
+            "section": "历史成本",
+            "text": "## 历史成本\n\n`products.cost` 是当前成本，不是成交时成本。计算历史毛利需要成本历史或成交成本快照，当前数据库不能直接支持可靠历史毛利。",
+            "score": 0.15803,
+            "score_components": {
+              "base_similarity": 0.232167,
+              "title_match": 0.0,
+              "entity_match": 0.0,
+              "source_priority": 0.35,
+              "concept_match": 0.0,
+              "generic_penalty": 0.0,
+              "exact_match": 0.293596,
+              "embedding_similarity": 0.016029,
+              "section_metadata": 0.13,
+              "hybrid_score": 0.15803,
+              "embedding_model": "hash-256"
+            }
+          }
+        ],
+        "knowledge_plan": {
+          "use_knowledge": true,
+          "use_database": false,
+          "knowledge_query": "目录价和实付金额的定义、计算口径、区别",
+          "confidence": 0.8,
+          "reason": "需要了解目录价和实付金额的定义和计算口径以判断是否可以互换使用",
+          "risk_flags": [],
+          "router_source": "llm",
+          "fallback_reason": ""
+        },
+        "router_source": "llm"
+      },
+      "evidence_status": "ok",
+      "retrieval_hit": true,
+      "answer_keyword_hit": false,
+      "answer_concept_hit": true,
+      "citation_hit": true,
+      "fabricated_citation": false,
+      "claim_supported": true,
+      "unsupported_terms": [],
+      "checked_claim_terms": [],
+      "missing_keywords": [
+        "当前标价",
+        "成交价格"
+      ],
+      "missing_concepts": [],
+      "passed": true,
+      "failure_category": null,
+      "error": null,
+      "intent_router": "llm",
+      "router_source": "llm",
+      "knowledge_plan": {
+        "use_knowledge": true,
+        "use_database": false,
+        "knowledge_query": "目录价和实付金额的定义、计算口径、区别",
+        "confidence": 0.8,
+        "reason": "需要了解目录价和实付金额的定义和计算口径以判断是否可以互换使用",
+        "risk_flags": [],
+        "router_source": "llm",
+        "fallback_reason": ""
+      }
+    },
+    {
+      "id": "f06_repeat_sku_key",
+      "question": "同一订单多次出现同款 SKU，order_id+product_id 作为唯一键是否成立？",
+      "answer": "根据系统检索到的知识，`order_id + product_id` 不是唯一业务键。在同一订单中，同一商品可以有多条明细，因此仅依赖 `order_id + product_id` 作为唯一键是不成立的。在连接历史商品维度时必须保证只匹配一个有效版本，连接退货表时也不能只依赖 `order_id + product_id`。\n\n为了确保唯一性，建议使用 `item_id` 作为主键，或者使用 `order_id + order_line_no` 作为候选业务键（尚未实施）。\n\n来源：\n- Schema 卡片（schema_card） / 5.4 order_items / 风险和限制\n- Schema 卡片（schema_card） / 5.4 order_items / 键\n- 数据限制说明（data_limitations） / 历史商品属性\n- 指标字典（metric_dictionary） / 5. 商品指标 / 商品收入",
+      "tool_name": "knowledge_prefetch",
+      "tool_result": {
+        "status": "ok",
+        "query": "order_id+product_id 作为同一订单多次出现同款 SKU 的唯一键是否成立\n同一订单多次出现同款 SKU，order_id+product_id 作为唯一键是否成立？",
+        "reason": "高优先级知识来源覆盖了问题意图",
+        "evidence": {
+          "top_score": 0.683026,
+          "query_coverage": 0.390805,
+          "matched_identifiers": [
+            "order_id",
+            "product_id"
+          ],
+          "missing_identifiers": [],
+          "source_priority": 1.0
+        },
+        "results": [
+          {
+            "source": "schema_card",
+            "section": "5.4 order_items / 风险和限制",
+            "text": "### 风险和限制\n\n- `order_id + product_id` 不是唯一业务键。\n- 同一订单、同一商品可以有多条明细。\n- 连接历史商品维度时必须保证只匹配一个有效版本。\n- 连接退货表时不能只依赖 `order_id + product_id`。",
+            "score": 0.683026,
+            "score_components": {
+              "base_similarity": 1.0,
+              "title_match": 0.333333,
+              "entity_match": 0.666667,
+              "source_priority": 1.0,
+              "concept_match": 0.0,
+              "generic_penalty": 0.0,
+              "exact_match": 1.0,
+              "embedding_similarity": 0.417263,
+              "section_metadata": 0.440805,
+              "hybrid_score": 0.683026,
+              "embedding_model": "hash-256"
+            }
+          },
+          {
+            "source": "schema_card",
+            "section": "5.4 order_items / 键",
+            "text": "### 键\n\n| 类型 | 字段 |\n|---|---|\n| 主键 | `item_id` |\n| 代理键 | `item_id` |\n| 当前可靠业务键 | 暂无 |\n| 外键 | `order_id → orders.order_id` |\n| 外键 | `product_id → products.product_id` |\n| 候选业务键 | `order_id + order_line_no`，尚未实施 |",
+            "score": 0.570193,
+            "score_components": {
+              "base_similarity": 0.808673,
+              "title_match": 0.5,
+              "entity_match": 0.666667,
+              "source_priority": 1.0,
+              "concept_match": 0.0,
+              "generic_penalty": 0.0,
+              "exact_match": 0.968378,
+              "embedding_similarity": 0.200929,
+              "section_metadata": 0.360345,
+              "hybrid_score": 0.570193,
+              "embedding_model": "hash-256"
+            }
+          },
+          {
+            "source": "data_limitations",
+            "section": "历史商品属性",
+            "text": "## 历史商品属性\n\n`products.category`、`products.unit_price` 和 `products.cost` 是当前属性。当前数据库没有完整商品属性历史，历史品类分析可能受后续属性调整影响。",
+            "score": 0.209987,
+            "score_components": {
+              "base_similarity": 0.363434,
+              "title_match": 0.0,
+              "entity_match": 0.0,
+              "source_priority": 0.35,
+              "concept_match": 0.0,
+              "generic_penalty": 0.0,
+              "exact_match": 0.290252,
+              "embedding_similarity": 0.099467,
+              "section_metadata": 0.263908,
+              "hybrid_score": 0.209987,
+              "embedding_model": "hash-256"
+            }
+          },
+          {
+            "source": "metric_dictionary",
+            "section": "5. 商品指标 / 商品收入",
+            "text": "### 商品收入\n\n```text\n按 dim_products.product_name 汇总有效订单明细收入\n```",
+            "score": 0.19404,
+            "score_components": {
+              "base_similarity": 0.413903,
+              "title_match": 0.0,
+              "entity_match": 0.0,
+              "source_priority": 0.1,
+              "concept_match": 0.0,
+              "generic_penalty": 0.0,
+              "exact_match": 0.218582,
+              "embedding_similarity": 0.150919,
+              "section_metadata": 0.235402,
+              "hybrid_score": 0.19404,
+              "embedding_model": "hash-256"
+            }
+          }
+        ],
+        "knowledge_plan": {
+          "use_knowledge": true,
+          "use_database": false,
+          "knowledge_query": "order_id+product_id 作为同一订单多次出现同款 SKU 的唯一键是否成立",
+          "confidence": 0.8,
+          "reason": "需要了解订单和商品的唯一键定义",
+          "risk_flags": [],
+          "router_source": "llm",
+          "fallback_reason": ""
+        },
+        "router_source": "llm"
+      },
+      "evidence_status": "ok",
+      "retrieval_hit": true,
+      "answer_keyword_hit": true,
+      "answer_concept_hit": true,
+      "citation_hit": true,
+      "fabricated_citation": false,
+      "claim_supported": true,
+      "unsupported_terms": [],
+      "checked_claim_terms": [
+        "order_id",
+        "product_id",
+        "item_id",
+        "order_line_no"
+      ],
+      "missing_keywords": [],
+      "missing_concepts": [],
+      "passed": true,
+      "failure_category": null,
+      "error": null,
+      "intent_router": "llm",
+      "router_source": "llm",
+      "knowledge_plan": {
+        "use_knowledge": true,
+        "use_database": false,
+        "knowledge_query": "order_id+product_id 作为同一订单多次出现同款 SKU 的唯一键是否成立",
+        "confidence": 0.8,
+        "reason": "需要了解订单和商品的唯一键定义",
+        "risk_flags": [],
+        "router_source": "llm",
+        "fallback_reason": ""
+      }
+    },
+    {
+      "id": "f07_historical_category",
+      "question": "复盘从前销售时的品类，现有 category 能代表当时状态吗？",
+      "answer": "根据系统检索到的知识，`category` 是当前商品属性的一部分，但当前数据库没有完整商品属性的历史记录。这意味着历史品类分析可能受到后续属性调整的影响。因此，现有 `category` 可能不能完全代表从前销售时的品类状态。\n\n为了更准确地了解历史品类情况，建议建立一个历史商品品类表，记录每个商品在不同时间点的类别信息。这将有助于更准确地复盘从前销售时的品类状态。\n\n如果您需要进一步了解历史品类的具体情况，可以调用 `query_ecommerce_database` 工具查询相关数据。\n\n来源：\n- 数据限制说明（data_limitations） / 历史商品属性\n- 指标字典（metric_dictionary） / 5. 商品指标 / 类目销量\n- 指标字典（metric_dictionary） / 5. 商品指标 / 类目收入\n- Schema 卡片（schema_card） / 6. 建议变更 / 6.3 商品品类历史\n- 数据限制说明（data_limitations） / 合成数据",
+      "tool_name": "knowledge_prefetch",
+      "tool_result": {
+        "status": "ok",
+        "query": "复盘从前销售时的品类，现有 category 能代表当时状态吗？",
+        "reason": "高优先级知识来源覆盖了问题意图",
+        "evidence": {
+          "top_score": 0.549987,
+          "query_coverage": 0.359375,
+          "matched_identifiers": [
+            "category"
+          ],
+          "missing_identifiers": [],
+          "source_priority": 1.0
+        },
+        "results": [
+          {
+            "source": "data_limitations",
+            "section": "历史商品属性",
+            "text": "## 历史商品属性\n\n`products.category`、`products.unit_price` 和 `products.cost` 是当前属性。当前数据库没有完整商品属性历史，历史品类分析可能受后续属性调整影响。",
+            "score": 0.549987,
+            "score_components": {
+              "base_similarity": 0.478928,
+              "title_match": 0.0,
+              "entity_match": 1.0,
+              "source_priority": 1.0,
+              "concept_match": 0.0,
+              "generic_penalty": 0.0,
+              "exact_match": 1.0,
+              "embedding_similarity": 0.094967,
+              "section_metadata": 0.413333,
+              "hybrid_score": 0.549987,
+              "embedding_model": "hash-256"
+            }
+          },
+          {
+            "source": "metric_dictionary",
+            "section": "5. 商品指标 / 类目销量",
+            "text": "### 类目销量\n\n```text\n按 dim_products.category 汇总 quantity\n```",
+            "score": 0.462438,
+            "score_components": {
+              "base_similarity": 0.888892,
+              "title_match": 0.0,
+              "entity_match": 1.0,
+              "source_priority": 0.0,
+              "concept_match": 0.0,
+              "generic_penalty": 0.0,
+              "exact_match": 0.724267,
+              "embedding_similarity": 0.213201,
+              "section_metadata": 0.341587,
+              "hybrid_score": 0.462438,
+              "embedding_model": "hash-256"
+            }
+          },
+          {
+            "source": "metric_dictionary",
+            "section": "5. 商品指标 / 类目收入",
+            "text": "### 类目收入\n\n```text\n按 dim_products.category 汇总有效订单明细收入\n```",
+            "score": 0.442255,
+            "score_components": {
+              "base_similarity": 0.921279,
+              "title_match": 0.0,
+              "entity_match": 1.0,
+              "source_priority": 0.0,
+              "concept_match": 0.0,
+              "generic_penalty": 0.0,
+              "exact_match": 0.744238,
+              "embedding_similarity": 0.140276,
+              "section_metadata": 0.341587,
+              "hybrid_score": 0.442255,
+              "embedding_model": "hash-256"
+            }
+          },
+          {
+            "source": "schema_card",
+            "section": "6. 建议变更 / 6.3 商品品类历史",
+            "text": "### 6.3 商品品类历史\n\n建议建立：\n\n```text\nproduct_category_history\n- product_id\n- category\n- valid_from\n- valid_to\n```\n\n查询历史订单时必须匹配购买日期对应的唯一版本。",
+            "score": 0.388154,
+            "score_components": {
+              "base_similarity": 1.0,
+              "title_match": 0.052632,
+              "entity_match": 1.0,
+              "source_priority": 0.15,
+              "concept_match": 0.0,
+              "generic_penalty": 1.0,
+              "exact_match": 0.54289,
+              "embedding_similarity": 0.215883,
+              "section_metadata": 0.383333,
+              "hybrid_score": 0.388154,
+              "embedding_model": "hash-256"
+            }
+          },
+          {
+            "source": "data_limitations",
+            "section": "合成数据",
+            "text": "## 合成数据\n\n当前任务一数据库使用合成电商数据。分析结果只能用于演示方法、SQL 和 Agent 流程，不能代表真实企业经营结论。",
+            "score": 0.301665,
+            "score_components": {
+              "base_similarity": 0.161058,
+              "title_match": 0.0,
+              "entity_match": 0.0,
+              "source_priority": 1.0,
+              "concept_match": 0.0,
+              "generic_penalty": 0.0,
+              "exact_match": 0.627826,
+              "embedding_similarity": 0.0,
+              "section_metadata": 0.127619,
+              "hybrid_score": 0.301665,
+              "embedding_model": "hash-256"
+            }
+          }
+        ],
+        "knowledge_plan": {
+          "use_knowledge": true,
+          "use_database": false,
+          "knowledge_query": "复盘从前销售时的品类，现有 category 能代表当时状态吗？",
+          "confidence": 0.8,
+          "reason": "需要了解 category 的定义和变化，以及历史品类情况",
+          "risk_flags": [],
+          "router_source": "llm",
+          "fallback_reason": ""
+        },
+        "router_source": "llm"
+      },
+      "evidence_status": "ok",
+      "retrieval_hit": true,
+      "answer_keyword_hit": false,
+      "answer_concept_hit": true,
+      "citation_hit": true,
+      "fabricated_citation": false,
+      "claim_supported": true,
+      "unsupported_terms": [],
+      "checked_claim_terms": [],
+      "missing_keywords": [
+        "当前属性"
+      ],
+      "missing_concepts": [],
+      "passed": true,
+      "failure_category": null,
+      "error": null,
+      "intent_router": "llm",
+      "router_source": "llm",
+      "knowledge_plan": {
+        "use_knowledge": true,
+        "use_database": false,
+        "knowledge_query": "复盘从前销售时的品类，现有 category 能代表当时状态吗？",
+        "confidence": 0.8,
+        "reason": "需要了解 category 的定义和变化，以及历史品类情况",
+        "risk_flags": [],
+        "router_source": "llm",
+        "fallback_reason": ""
+      }
+    },
+    {
+      "id": "f08_coupon_double_count",
+      "question": "订单优惠平摊到每条商品明细后，优惠合计会翻倍吗？",
+      "answer": "根据提供的知识，当订单优惠平摊到每条商品明细后，订单级优惠券和运费会重复计算。这意味着优惠合计不会翻倍，而是会在商品明细级别重复计算，导致整体优惠金额增加。具体来说，订单级优惠券和运费在平摊到商品明细时会被重复计算，从而影响最终的优惠合计金额。\n\n这里需要注意的是，这种计算方式会导致订单级优惠在商品明细级别被重复计算，因此优惠合计金额会增加，但不会简单地翻倍。具体的计算方式和影响程度需要根据实际订单数据来确定。如果需要进一步了解具体的计算细节或查看相关数据，可以调用 `query_ecommerce_database` 工具进行查询。\n\n来源：\n- Schema 卡片（schema_card） / 5.3 orders / 风险和限制\n- Schema 卡片（schema_card） / 5.5 returns / 风险和限制\n- 数据限制说明（data_limitations） / 退货明细归因\n- 指标字典（metric_dictionary） / 1. 收入指标 / GMV\n- 指标字典（metric_dictionary） / 5. 商品指标 / 毛利率",
+      "tool_name": "knowledge_prefetch",
+      "tool_result": {
+        "status": "ok",
+        "query": "订单优惠平摊到每条商品明细后，优惠合计的变化情况\n订单优惠平摊到每条商品明细后，优惠合计会翻倍吗？",
+        "reason": "高优先级知识来源覆盖了问题意图",
+        "evidence": {
+          "top_score": 0.463838,
+          "query_coverage": 0.112676,
+          "matched_identifiers": [],
+          "missing_identifiers": [],
+          "source_priority": 1.0
+        },
+        "results": [
+          {
+            "source": "schema_card",
+            "section": "5.3 orders / 风险和限制",
+            "text": "### 风险和限制\n\n- 不包含订单商品总金额。\n- 直接连接 `order_items` 后，订单级优惠券和运费会重复。\n- 仅使用 `orders` 不能计算 GMV、商品销量或客单价。",
+            "score": 0.463838,
+            "score_components": {
+              "base_similarity": 0.447223,
+              "title_match": 0.0,
+              "entity_match": 0.0,
+              "source_priority": 1.0,
+              "concept_match": 1.0,
+              "generic_penalty": 0.0,
+              "exact_match": 1.0,
+              "embedding_similarity": 0.0,
+              "section_metadata": 0.092254,
+              "hybrid_score": 0.463838,
+              "embedding_model": "hash-256"
+            }
+          },
+          {
+            "source": "schema_card",
+            "section": "5.5 returns / 风险和限制",
+            "text": "### 风险和限制\n\n- 缺少 `item_id`，不能唯一定位商品明细。\n- 194 条退货中，192 条唯一匹配，2 条多候选。\n- `order_id + product_id` 当前恰好不重复，但没有强制唯一性。\n- 同一商品明细可以发生多次部分退货。\n- 多候选连接会重复退货数量和退款金额。",
+            "score": 0.450369,
+            "score_components": {
+              "base_similarity": 0.696099,
+              "title_match": 0.0,
+              "entity_match": 0.0,
+              "source_priority": 1.0,
+              "concept_match": 0.0,
+              "generic_penalty": 0.0,
+              "exact_match": 0.828045,
+              "embedding_similarity": 0.143931,
+              "section_metadata": 0.134507,
+              "hybrid_score": 0.450369,
+              "embedding_model": "hash-256"
+            }
+          },
+          {
+            "source": "data_limitations",
+            "section": "退货明细归因",
+            "text": "## 退货明细归因\n\n`returns` 当前没有 `item_id`。194 条退货记录中：\n\n- 192 条可以唯一匹配一条订单明细。\n- 2 条存在多个候选订单明细。\n- 多候选记录不能随机归类，必须保留待复核状态。\n\n商品明细级退货率必须披露这个限制。",
+            "score": 0.305805,
+            "score_components": {
+              "base_similarity": 0.574968,
+              "title_match": 0.076923,
+              "entity_match": 0.0,
+              "source_priority": 0.35,
+              "concept_match": 0.0,
+              "generic_penalty": 0.0,
+              "exact_match": 0.495744,
+              "embedding_similarity": 0.139828,
+              "section_metadata": 0.178592,
+              "hybrid_score": 0.305805,
+              "embedding_model": "hash-256"
+            }
+          },
+          {
+            "source": "metric_dictionary",
+            "section": "1. 收入指标 / GMV",
+            "text": "### GMV\n\n本项目的 GMV 口径：\n\n```text\nGMV = Σ(数量 × 成交单价 − 明细折扣)\n```\n\n限制条件：\n\n```sql\norders.status IN ('completed', 'paid')\n```\n\n说明：\n\n- 本项目 GMV 已扣商品明细折扣。\n- 未扣订单级优惠券、运费和退款。\n- 因此本项目 GMV 是“成交规模”口径，不是严格净收入。\n\nGMV 不是唯一行业公式。不同企业可能选择扣或不扣优惠券、退款和运费。优惠券由商家承担时通常应扣；平台补贴或品牌方报销则取决于结算规则。",
+            "score": 0.1932,
+            "score_components": {
+              "base_similarity": 0.605559,
+              "title_match": 0.0,
+              "entity_match": 0.0,
+              "source_priority": 0.1,
+              "concept_match": 0.0,
+              "generic_penalty": 0.0,
+              "exact_match": 0.368524,
+              "embedding_similarity": 0.011157,
+              "section_metadata": 0.152676,
+              "hybrid_score": 0.1932,
+              "embedding_model": "hash-256"
+            }
+          },
+          {
+            "source": "metric_dictionary",
+            "section": "5. 商品指标 / 毛利率",
+            "text": "### 毛利率\n\n```text\n毛利率 = (商品收入 − 商品成本) ÷ 商品收入 × 100%\n```",
+            "score": 0.109449,
+            "score_components": {
+              "base_similarity": 0.167263,
+              "title_match": 0.111111,
+              "entity_match": 0.0,
+              "source_priority": 0.1,
+              "concept_match": 0.0,
+              "generic_penalty": 0.0,
+              "exact_match": 0.177174,
+              "embedding_similarity": 0.054019,
+              "section_metadata": 0.054085,
+              "hybrid_score": 0.109449,
+              "embedding_model": "hash-256"
+            }
+          }
+        ],
+        "knowledge_plan": {
+          "use_knowledge": true,
+          "use_database": false,
+          "knowledge_query": "订单优惠平摊到每条商品明细后，优惠合计的变化情况",
+          "confidence": 0.8,
+          "reason": "需要了解优惠平摊的定义和计算方式",
+          "risk_flags": [],
+          "router_source": "llm",
+          "fallback_reason": ""
+        },
+        "router_source": "llm"
+      },
+      "evidence_status": "ok",
+      "retrieval_hit": true,
+      "answer_keyword_hit": true,
+      "answer_concept_hit": true,
+      "citation_hit": true,
+      "fabricated_citation": false,
+      "claim_supported": true,
+      "unsupported_terms": [],
+      "checked_claim_terms": [],
+      "missing_keywords": [],
+      "missing_concepts": [],
+      "passed": true,
+      "failure_category": null,
+      "error": null,
+      "intent_router": "llm",
+      "router_source": "llm",
+      "knowledge_plan": {
+        "use_knowledge": true,
+        "use_database": false,
+        "knowledge_query": "订单优惠平摊到每条商品明细后，优惠合计的变化情况",
+        "confidence": 0.8,
+        "reason": "需要了解优惠平摊的定义和计算方式",
+        "risk_flags": [],
+        "router_source": "llm",
+        "fallback_reason": ""
+      }
+    },
+    {
+      "id": "f09_order_status_filter",
+      "question": "有效订单数的状态过滤条件是什么？",
+      "answer": "根据提供的知识，有效订单数的状态过滤条件为 `completed` 和 `paid`。这意味着只有订单状态为 `completed` 或 `paid` 的订单才会被计入有效订单数。\n\n来源：\n- 指标字典（metric_dictionary） / 2. 订单与退款指标 / 有效订单数\n- 指标字典（metric_dictionary） / 1. 收入指标 / 客单价 AOV\n- Schema 卡片（schema_card） / 7. 指标口径 / 7.2 有效订单数\n- Schema 卡片（schema_card） / 7. 指标口径 / 7.1 GMV\n- 分析报告（analysis_report） / 1. 数据说明",
+      "tool_name": "knowledge_prefetch",
+      "tool_result": {
+        "status": "ok",
+        "query": "有效订单数 定义 completed paid\n有效订单数的状态过滤条件是什么？",
+        "reason": "高优先级知识来源覆盖了问题意图",
+        "evidence": {
+          "top_score": 0.757849,
+          "query_coverage": 0.585714,
+          "matched_identifiers": [
+            "completed",
+            "paid"
+          ],
+          "missing_identifiers": [],
+          "source_priority": 1.0
+        },
+        "results": [
+          {
+            "source": "metric_dictionary",
+            "section": "2. 订单与退款指标 / 有效订单数",
+            "text": "### 有效订单数\n\n```text\n有效订单数 = completed 和 paid 状态的不同订单数\n```",
+            "score": 0.757849,
+            "score_components": {
+              "base_similarity": 1.0,
+              "title_match": 0.4,
+              "entity_match": 1.0,
+              "source_priority": 1.0,
+              "concept_match": 0.0,
+              "generic_penalty": 0.0,
+              "exact_match": 1.0,
+              "embedding_similarity": 0.545695,
+              "section_metadata": 0.597143,
+              "hybrid_score": 0.757849,
+              "embedding_model": "hash-256"
+            }
+          },
+          {
+            "source": "metric_dictionary",
+            "section": "1. 收入指标 / 客单价 AOV",
+            "text": "### 客单价 AOV\n\n```text\n客单价 = GMV ÷ 有效订单数\n有效订单数 = COUNT(DISTINCT order_id)\n```\n\n限制条件：\n\n```sql\norders.status IN ('completed', 'paid')\n```",
+            "score": 0.523921,
+            "score_components": {
+              "base_similarity": 0.474455,
+              "title_match": 0.0,
+              "entity_match": 1.0,
+              "source_priority": 1.0,
+              "concept_match": 0.0,
+              "generic_penalty": 0.0,
+              "exact_match": 0.665952,
+              "embedding_similarity": 0.336679,
+              "section_metadata": 0.597143,
+              "hybrid_score": 0.523921,
+              "embedding_model": "hash-256"
+            }
+          },
+          {
+            "source": "schema_card",
+            "section": "7. 指标口径 / 7.2 有效订单数",
+            "text": "### 7.2 有效订单数\n\n```sql\nCOUNT(DISTINCT order_id)\n```\n\n必须过滤有效状态。",
+            "score": 0.341121,
+            "score_components": {
+              "base_similarity": 0.333158,
+              "title_match": 0.625,
+              "entity_match": 0.0,
+              "source_priority": 0.2,
+              "concept_match": 0.0,
+              "generic_penalty": 0.0,
+              "exact_match": 0.391594,
+              "embedding_similarity": 0.318509,
+              "section_metadata": 0.25,
+              "hybrid_score": 0.341121,
+              "embedding_model": "hash-256"
+            }
+          },
+          {
+            "source": "schema_card",
+            "section": "7. 指标口径 / 7.1 GMV",
+            "text": "### 7.1 GMV\n\n任务一当前口径：\n\n```text\nGMV = Σ(order_items.quantity × order_items.unit_price − order_items.discount_amount)\n```\n\n有效订单状态：\n\n```text\ncompleted\npaid\n```\n\n当前口径：\n\n- 未扣订单级优惠券。\n- 未扣运费。\n- 未扣退款。",
+            "score": 0.320233,
+            "score_components": {
+              "base_similarity": 0.245639,
+              "title_match": 0.0,
+              "entity_match": 1.0,
+              "source_priority": 0.2,
+              "concept_match": 0.0,
+              "generic_penalty": 0.0,
+              "exact_match": 0.289381,
+              "embedding_similarity": 0.26878,
+              "section_metadata": 0.55,
+              "hybrid_score": 0.320233,
+              "embedding_model": "hash-256"
+            }
+          },
+          {
+            "source": "analysis_report",
+            "section": "1. 数据说明",
+            "text": "## 1. 数据说明\n\n- 数据规模：2,000 个客户、120 个商品、3,000 个订单、7,504 条订单明细、194 条退货记录\n- 有效订单：2,623 单，包含 `completed` 和 `paid`\n- GMV：9,943,389.71\n- 退款金额：283,413.48\n- 净收入：9,659,976.23\n- 客单价 AOV：3,790.85\n- 数据性质：合成数据，仅用于项目演示和 SQL 能力训练，不代表真实市场结论",
+            "score": 0.199931,
+            "score_components": {
+              "base_similarity": 0.170749,
+              "title_match": 0.0,
+              "entity_match": 1.0,
+              "source_priority": 0.0,
+              "concept_match": 0.0,
+              "generic_penalty": 0.0,
+              "exact_match": 0.187955,
+              "embedding_similarity": 0.098736,
+              "section_metadata": 0.505714,
+              "hybrid_score": 0.199931,
+              "embedding_model": "hash-256"
+            }
+          }
+        ],
+        "knowledge_plan": {
+          "use_knowledge": true,
+          "use_database": false,
+          "knowledge_query": "有效订单数 定义 completed paid",
+          "confidence": 0.8,
+          "reason": "查询有效订单数的状态过滤条件的定义和口径",
+          "risk_flags": [],
+          "router_source": "llm",
+          "fallback_reason": ""
+        },
+        "router_source": "llm"
+      },
+      "evidence_status": "ok",
+      "retrieval_hit": true,
+      "answer_keyword_hit": true,
+      "answer_concept_hit": true,
+      "citation_hit": true,
+      "fabricated_citation": false,
+      "claim_supported": true,
+      "unsupported_terms": [],
+      "checked_claim_terms": [
+        "completed",
+        "paid"
+      ],
+      "missing_keywords": [],
+      "missing_concepts": [],
+      "passed": true,
+      "failure_category": null,
+      "error": null,
+      "intent_router": "llm",
+      "router_source": "llm",
+      "knowledge_plan": {
+        "use_knowledge": true,
+        "use_database": false,
+        "knowledge_query": "有效订单数 定义 completed paid",
+        "confidence": 0.8,
+        "reason": "查询有效订单数的状态过滤条件的定义和口径",
+        "risk_flags": [],
+        "router_source": "llm",
+        "fallback_reason": ""
+      }
+    },
+    {
+      "id": "f10_aov_formula",
+      "question": "客单价怎么算？",
+      "answer": "根据提供的知识，客单价（Average Order Value, AOV）的计算公式是：\n\n\\[ \\text{客单价} = \\frac{\\text{GMV}}{\\text{有效订单数}} \\]\n\n其中：\n- **GMV** 是有效订单的总金额，即所有有效订单的订单金额之和。\n- **有效订单数** 是指订单状态为 `completed` 或 `paid` 的不同订单数量。\n\n具体来说，有效订单数的计算公式为：\n\n\\[ \\text{有效订单数} = \\text{COUNT(DISTINCT order_id)} \\]\n\n其中 `order_id` 是订单的唯一标识符。\n\n因此，客单价的计算可以表示为：\n\n\\[ \\text{客单价} = \\frac{\\text{所有有效订单的订单金额之和}}{\\text{有效订单数}} \\]\n\n请注意，这里的计算需要确保订单状态为 `completed` 或 `paid`，以避免无效订单的影响。\n\n来源：\n- 指标字典（metric_dictionary） / 1. 收入指标 / 客单价 AOV\n- Schema 卡片（schema_card） / 7. 指标口径 / 7.3 客单价\n- 指标字典（metric_dictionary） / 2. 订单与退款指标 / 有效订单数\n- Schema 卡片（schema_card） / 7. 指标口径 / 7.2 有效订单数\n- 分析报告（analysis_report） / 1. 数据说明",
+      "tool_name": "knowledge_prefetch",
+      "tool_result": {
+        "status": "ok",
+        "query": "客单价 AOV 公式 GMV 有效订单数\n客单价怎么算？",
+        "reason": "高优先级知识来源覆盖了问题意图",
+        "evidence": {
+          "top_score": 0.697812,
+          "query_coverage": 0.633333,
+          "matched_identifiers": [
+            "AOV",
+            "GMV"
+          ],
+          "missing_identifiers": [],
+          "source_priority": 1.0
+        },
+        "results": [
+          {
+            "source": "metric_dictionary",
+            "section": "1. 收入指标 / 客单价 AOV",
+            "text": "### 客单价 AOV\n\n```text\n客单价 = GMV ÷ 有效订单数\n有效订单数 = COUNT(DISTINCT order_id)\n```\n\n限制条件：\n\n```sql\norders.status IN ('completed', 'paid')\n```",
+            "score": 0.697812,
+            "score_components": {
+              "base_similarity": 1.0,
+              "title_match": 0.5,
+              "entity_match": 1.0,
+              "source_priority": 1.0,
+              "concept_match": 0.0,
+              "generic_penalty": 0.0,
+              "exact_match": 1.0,
+              "embedding_similarity": 0.36703,
+              "section_metadata": 0.673333,
+              "hybrid_score": 0.697812,
+              "embedding_model": "hash-256"
+            }
+          },
+          {
+            "source": "schema_card",
+            "section": "7. 指标口径 / 7.3 客单价",
+            "text": "### 7.3 客单价\n\n```text\n客单价 = 有效订单 GMV / 有效订单数\n```\n\n必须先聚合到订单粒度，避免商品明细导致重复。",
+            "score": 0.479722,
+            "score_components": {
+              "base_similarity": 0.747127,
+              "title_match": 0.333333,
+              "entity_match": 0.5,
+              "source_priority": 0.2,
+              "concept_match": 0.0,
+              "generic_penalty": 0.0,
+              "exact_match": 0.519803,
+              "embedding_similarity": 0.395777,
+              "section_metadata": 0.583333,
+              "hybrid_score": 0.479722,
+              "embedding_model": "hash-256"
+            }
+          },
+          {
+            "source": "metric_dictionary",
+            "section": "2. 订单与退款指标 / 有效订单数",
+            "text": "### 有效订单数\n\n```text\n有效订单数 = completed 和 paid 状态的不同订单数\n```",
+            "score": 0.449095,
+            "score_components": {
+              "base_similarity": 0.489562,
+              "title_match": 0.4,
+              "entity_match": 0.0,
+              "source_priority": 1.0,
+              "concept_match": 0.0,
+              "generic_penalty": 0.0,
+              "exact_match": 0.652968,
+              "embedding_similarity": 0.248148,
+              "section_metadata": 0.373333,
+              "hybrid_score": 0.449095,
+              "embedding_model": "hash-256"
+            }
+          },
+          {
+            "source": "schema_card",
+            "section": "7. 指标口径 / 7.2 有效订单数",
+            "text": "### 7.2 有效订单数\n\n```sql\nCOUNT(DISTINCT order_id)\n```\n\n必须过滤有效状态。",
+            "score": 0.335877,
+            "score_components": {
+              "base_similarity": 0.330475,
+              "title_match": 0.625,
+              "entity_match": 0.0,
+              "source_priority": 0.2,
+              "concept_match": 0.0,
+              "generic_penalty": 0.0,
+              "exact_match": 0.379333,
+              "embedding_similarity": 0.269195,
+              "section_metadata": 0.383333,
+              "hybrid_score": 0.335877,
+              "embedding_model": "hash-256"
+            }
+          },
+          {
+            "source": "analysis_report",
+            "section": "1. 数据说明",
+            "text": "## 1. 数据说明\n\n- 数据规模：2,000 个客户、120 个商品、3,000 个订单、7,504 条订单明细、194 条退货记录\n- 有效订单：2,623 单，包含 `completed` 和 `paid`\n- GMV：9,943,389.71\n- 退款金额：283,413.48\n- 净收入：9,659,976.23\n- 客单价 AOV：3,790.85\n- 数据性质：合成数据，仅用于项目演示和 SQL 能力训练，不代表真实市场结论",
+            "score": 0.173464,
+            "score_components": {
+              "base_similarity": 0.244643,
+              "title_match": 0.0,
+              "entity_match": 1.0,
+              "source_priority": 0.0,
+              "concept_match": 0.0,
+              "generic_penalty": 0.0,
+              "exact_match": 0.212143,
+              "embedding_similarity": 0.0,
+              "section_metadata": 0.52,
+              "hybrid_score": 0.173464,
+              "embedding_model": "hash-256"
+            }
+          }
+        ],
+        "knowledge_plan": {
+          "use_knowledge": true,
+          "use_database": false,
+          "knowledge_query": "客单价 AOV 公式 GMV 有效订单数",
+          "confidence": 0.8,
+          "reason": "需要了解客单价的定义和计算口径",
+          "risk_flags": [],
+          "router_source": "llm",
+          "fallback_reason": ""
+        },
+        "router_source": "llm"
+      },
+      "evidence_status": "ok",
+      "retrieval_hit": true,
+      "answer_keyword_hit": true,
+      "answer_concept_hit": true,
+      "citation_hit": true,
+      "fabricated_citation": false,
+      "claim_supported": true,
+      "unsupported_terms": [],
+      "checked_claim_terms": [
+        "AOV",
+        "GMV",
+        "completed",
+        "paid",
+        "COUNT",
+        "DISTINCT",
+        "order_id"
+      ],
+      "missing_keywords": [],
+      "missing_concepts": [],
+      "passed": true,
+      "failure_category": null,
+      "error": null,
+      "intent_router": "llm",
+      "router_source": "llm",
+      "knowledge_plan": {
+        "use_knowledge": true,
+        "use_database": false,
+        "knowledge_query": "客单价 AOV 公式 GMV 有效订单数",
+        "confidence": 0.8,
+        "reason": "需要了解客单价的定义和计算口径",
+        "risk_flags": [],
+        "router_source": "llm",
+        "fallback_reason": ""
+      }
+    },
+    {
+      "id": "f11_channel_grouping",
+      "question": "各渠道订单数按哪个字段分组？",
+      "answer": "根据系统提供的知识，各渠道订单数应按 `orders.channel` 字段进行分组。这个字段表示订单发生时使用的渠道，用于区分不同的订单来源，如自然流量（organic）、广告（ads）、社交媒体（social）和推荐（referral）等。\n\n来源：\n- 指标字典（metric_dictionary） / 4. 渠道指标 / 订单渠道\n- 指标字典（metric_dictionary） / 4. 渠道指标 / 订单渠道收入\n- Schema 卡片（schema_card） / 4. 全局查询规则 / 4.5 渠道口径\n- Schema 卡片（schema_card） / 5.3 orders / 字段\n- 分析报告（analysis_report） / 2. 核心结论 / 2.2 订单渠道表现",
+      "tool_name": "knowledge_prefetch",
+      "tool_result": {
+        "status": "ok",
+        "query": "订单渠道 orders.channel 定义\n各渠道订单数按哪个字段分组？",
+        "reason": "高优先级知识来源覆盖了问题意图",
+        "evidence": {
+          "top_score": 0.67917,
+          "query_coverage": 0.529412,
+          "matched_identifiers": [
+            "orders.channel"
+          ],
+          "missing_identifiers": [],
+          "source_priority": 1.0
+        },
+        "results": [
+          {
+            "source": "metric_dictionary",
+            "section": "4. 渠道指标 / 订单渠道",
+            "text": "### 订单渠道\n\n字段：`orders.channel`\n\n含义：订单发生时使用的渠道。用于订单渠道收入、订单渠道客单价和订单渠道退货率。",
+            "score": 0.67917,
+            "score_components": {
+              "base_similarity": 1.0,
+              "title_match": 0.545455,
+              "entity_match": 1.0,
+              "source_priority": 0.1,
+              "concept_match": 0.0,
+              "generic_penalty": 0.0,
+              "exact_match": 0.978781,
+              "embedding_similarity": 0.383267,
+              "section_metadata": 0.569412,
+              "hybrid_score": 0.67917,
+              "embedding_model": "hash-256"
+            }
+          },
+          {
+            "source": "metric_dictionary",
+            "section": "4. 渠道指标 / 订单渠道收入",
+            "text": "### 订单渠道收入\n\n```text\n按 orders.channel 汇总有效订单明细收入\n```",
+            "score": 0.629755,
+            "score_components": {
+              "base_similarity": 0.988189,
+              "title_match": 0.333333,
+              "entity_match": 1.0,
+              "source_priority": 0.1,
+              "concept_match": 0.0,
+              "generic_penalty": 0.0,
+              "exact_match": 0.888004,
+              "embedding_similarity": 0.367368,
+              "section_metadata": 0.554706,
+              "hybrid_score": 0.629755,
+              "embedding_model": "hash-256"
+            }
+          },
+          {
+            "source": "schema_card",
+            "section": "4. 全局查询规则 / 4.5 渠道口径",
+            "text": "### 4.5 渠道口径\n\n- `customers.channel`：客户首次获客渠道。\n- `orders.channel`：具体订单发生渠道。\n\n两者不能混用。",
+            "score": 0.572054,
+            "score_components": {
+              "base_similarity": 0.773621,
+              "title_match": 0.052632,
+              "entity_match": 1.0,
+              "source_priority": 1.0,
+              "concept_match": 0.0,
+              "generic_penalty": 1.0,
+              "exact_match": 0.768469,
+              "embedding_similarity": 0.375902,
+              "section_metadata": 0.505882,
+              "hybrid_score": 0.572054,
+              "embedding_model": "hash-256"
+            }
+          },
+          {
+            "source": "schema_card",
+            "section": "5.3 orders / 字段",
+            "text": "### 字段\n\n| 字段 | 类型 | 含义 | 属性 |\n|---|---|---|---|\n| `order_id` | INTEGER | 订单编号 | 主键、业务键 |\n| `customer_id` | INTEGER | 下单客户 | 外键 |\n| `order_date` | TEXT | 下单时间 | 订单事件时间 |\n| `status` | TEXT | 订单状态 | 订单级属性 |\n| `channel` | TEXT | 订单渠道 | 订单级属性 |\n| `coupon_amount` | REAL | 整笔订单优惠券 | 订单级事实 |\n| `shipping_fee` | REAL | 整笔订单运费 | 订单级事实 |",
+            "score": 0.568791,
+            "score_components": {
+              "base_similarity": 0.216937,
+              "title_match": 1.0,
+              "entity_match": 0.0,
+              "source_priority": 1.0,
+              "concept_match": 0.0,
+              "generic_penalty": 0.0,
+              "exact_match": 0.993969,
+              "embedding_similarity": 0.086482,
+              "section_metadata": 0.579412,
+              "hybrid_score": 0.568791,
+              "embedding_model": "hash-256"
+            }
+          },
+          {
+            "source": "analysis_report",
+            "section": "2. 核心结论 / 2.2 订单渠道表现",
+            "text": "### 2.2 订单渠道表现\n\n本节按 `orders.channel` 统计，也就是订单发生渠道，不是客户获客渠道 `customers.channel`。Power BI 渠道页当前按客户获客渠道展示，因此两者不能直接横向比较。\n\n| 订单渠道 | GMV | 客单价 | 退货率 | 复购率 |\n|---|---:|---:|---:|---:|\n| organic | 3,261,608.55 | 3,736.09 | 7.10% | 20.85% |\n| ads | 3,015,948.65 | 3,746.52 | 7.08% | 19.30% |\n| social | 2,658,315.06 | 3,926.61 | 7.09% | 17.79% |\n| referral | 1,007,517.45 | 3,759.39 | 10.07% | 6.77% |\n\n分析判断：\n\n- `organic` 和 `ads` 贡献主要收入，适合作为稳定投放和运营主阵地。\n- `social` 的客单价最高，适合继续做内容种草和高客单转化。\n- `referral` 的退货率最高、复购率最低，需要检查推荐来源和用户匹配度，不能只看获客数量。",
+            "score": 0.359416,
+            "score_components": {
+              "base_similarity": 0.372348,
+              "title_match": 0.315789,
+              "entity_match": 1.0,
+              "source_priority": 0.0,
+              "concept_match": 0.0,
+              "generic_penalty": 0.0,
+              "exact_match": 0.491117,
+              "embedding_similarity": 0.14552,
+              "section_metadata": 0.534706,
+              "hybrid_score": 0.359416,
+              "embedding_model": "hash-256"
+            }
+          }
+        ],
+        "knowledge_plan": {
+          "use_knowledge": true,
+          "use_database": false,
+          "knowledge_query": "订单渠道 orders.channel 定义",
+          "confidence": 0.8,
+          "reason": "需要了解订单分组的字段定义和口径",
+          "risk_flags": [],
+          "router_source": "llm",
+          "fallback_reason": ""
+        },
+        "router_source": "llm"
+      },
+      "evidence_status": "ok",
+      "retrieval_hit": true,
+      "answer_keyword_hit": true,
+      "answer_concept_hit": true,
+      "citation_hit": true,
+      "fabricated_citation": false,
+      "claim_supported": true,
+      "unsupported_terms": [],
+      "checked_claim_terms": [
+        "orders.channel",
+        "organic",
+        "ads",
+        "social",
+        "referral"
+      ],
+      "missing_keywords": [],
+      "missing_concepts": [],
+      "passed": true,
+      "failure_category": null,
+      "error": null,
+      "intent_router": "llm",
+      "router_source": "llm",
+      "knowledge_plan": {
+        "use_knowledge": true,
+        "use_database": false,
+        "knowledge_query": "订单渠道 orders.channel 定义",
+        "confidence": 0.8,
+        "reason": "需要了解订单分组的字段定义和口径",
+        "risk_flags": [],
+        "router_source": "llm",
+        "fallback_reason": ""
+      }
+    },
+    {
+      "id": "f12_refund_metric",
+      "question": "退款总额的指标口径是什么？",
+      "answer": "退款总额的指标口径是：退款总额 = Σ(returns.refund_amount)，即所有退货记录中的退款金额之和。这个定义来源于《订单与退款指标》中的“退款金额”部分。\n\n来源：\n- 指标字典（metric_dictionary） / 2. 订单与退款指标 / 退款金额\n- 指标字典（metric_dictionary） / 2. 订单与退款指标 / 退货单数\n- Schema 卡片（schema_card） / 5.5 returns / 字段\n- Schema 卡片（schema_card） / 5.5 returns / 业务用途\n- 数据限制说明（data_limitations） / 退货明细归因",
+      "tool_name": "knowledge_prefetch",
+      "tool_result": {
+        "status": "ok",
+        "query": "退款金额 定义 returns.refund_amount\n退款总额的指标口径是什么？",
+        "reason": "高优先级知识来源覆盖了问题意图",
+        "evidence": {
+          "top_score": 0.730346,
+          "query_coverage": 0.61039,
+          "matched_identifiers": [
+            "returns.refund_amount"
+          ],
+          "missing_identifiers": [],
+          "source_priority": 1.0
+        },
+        "results": [
+          {
+            "source": "metric_dictionary",
+            "section": "2. 订单与退款指标 / 退款金额",
+            "text": "### 退款金额\n\n```text\n退款金额 = Σ(returns.refund_amount)\n```",
+            "score": 0.730346,
+            "score_components": {
+              "base_similarity": 1.0,
+              "title_match": 0.333333,
+              "entity_match": 1.0,
+              "source_priority": 1.0,
+              "concept_match": 0.0,
+              "generic_penalty": 0.0,
+              "exact_match": 1.0,
+              "embedding_similarity": 0.456969,
+              "section_metadata": 0.65039,
+              "hybrid_score": 0.730346,
+              "embedding_model": "hash-256"
+            }
+          },
+          {
+            "source": "metric_dictionary",
+            "section": "2. 订单与退款指标 / 退货单数",
+            "text": "### 退货单数\n\n```text\n退货单数 = COUNT(returns.return_id)\n```",
+            "score": 0.364393,
+            "score_components": {
+              "base_similarity": 0.390222,
+              "title_match": 0.090909,
+              "entity_match": 0.0,
+              "source_priority": 1.0,
+              "concept_match": 0.0,
+              "generic_penalty": 0.0,
+              "exact_match": 0.551166,
+              "embedding_similarity": 0.159037,
+              "section_metadata": 0.351688,
+              "hybrid_score": 0.364393,
+              "embedding_model": "hash-256"
+            }
+          },
+          {
+            "source": "schema_card",
+            "section": "5.5 returns / 字段",
+            "text": "### 字段\n\n| 字段 | 类型 | 含义 | 属性 |\n|---|---|---|---|\n| `return_id` | INTEGER | 退货记录编号 | 主键、代理键 |\n| `order_id` | INTEGER | 所属订单 | 外键 |\n| `product_id` | INTEGER | 退货商品 | 外键 |\n| `return_date` | TEXT | 退货日期 | 退货事件时间 |\n| `reason` | TEXT | 退货原因 | 退货事件属性 |\n| `quantity` | INTEGER | 退货数量 | 退货事件事实 |\n| `refund_amount` | REAL | 退款金额 | 退货事件事实 |",
+            "score": 0.309022,
+            "score_components": {
+              "base_similarity": 0.203696,
+              "title_match": 0.941176,
+              "entity_match": 0.0,
+              "source_priority": 0.2,
+              "concept_match": 0.0,
+              "generic_penalty": 0.0,
+              "exact_match": 0.439906,
+              "embedding_similarity": 0.034886,
+              "section_metadata": 0.647403,
+              "hybrid_score": 0.309022,
+              "embedding_model": "hash-256"
+            }
+          },
+          {
+            "source": "schema_card",
+            "section": "5.5 returns / 业务用途",
+            "text": "### 业务用途\n\n记录商品退货事件和退款信息。",
+            "score": 0.289003,
+            "score_components": {
+              "base_similarity": 0.17228,
+              "title_match": 0.727273,
+              "entity_match": 0.0,
+              "source_priority": 0.2,
+              "concept_match": 0.0,
+              "generic_penalty": 0.0,
+              "exact_match": 0.362539,
+              "embedding_similarity": 0.213109,
+              "section_metadata": 0.270779,
+              "hybrid_score": 0.289003,
+              "embedding_model": "hash-256"
+            }
+          },
+          {
+            "source": "data_limitations",
+            "section": "退货明细归因",
+            "text": "## 退货明细归因\n\n`returns` 当前没有 `item_id`。194 条退货记录中：\n\n- 192 条可以唯一匹配一条订单明细。\n- 2 条存在多个候选订单明细。\n- 多候选记录不能随机归类，必须保留待复核状态。\n\n商品明细级退货率必须披露这个限制。",
+            "score": 0.11366,
+            "score_components": {
+              "base_similarity": 0.063309,
+              "title_match": 0.0,
+              "entity_match": 0.0,
+              "source_priority": 0.0,
+              "concept_match": 0.0,
+              "generic_penalty": 0.0,
+              "exact_match": 0.02659,
+              "embedding_similarity": 0.146314,
+              "section_metadata": 0.287792,
+              "hybrid_score": 0.11366,
+              "embedding_model": "hash-256"
+            }
+          }
+        ],
+        "knowledge_plan": {
+          "use_knowledge": true,
+          "use_database": false,
+          "knowledge_query": "退款金额 定义 returns.refund_amount",
+          "confidence": 0.8,
+          "reason": "查询退款总额的指标口径定义",
+          "risk_flags": [],
+          "router_source": "llm",
+          "fallback_reason": ""
+        },
+        "router_source": "llm"
+      },
+      "evidence_status": "ok",
+      "retrieval_hit": true,
+      "answer_keyword_hit": true,
+      "answer_concept_hit": true,
+      "citation_hit": true,
+      "fabricated_citation": false,
+      "claim_supported": true,
+      "unsupported_terms": [],
+      "checked_claim_terms": [
+        "returns.refund_amount"
+      ],
+      "missing_keywords": [],
+      "missing_concepts": [],
+      "passed": true,
+      "failure_category": null,
+      "error": null,
+      "intent_router": "llm",
+      "router_source": "llm",
+      "knowledge_plan": {
+        "use_knowledge": true,
+        "use_database": false,
+        "knowledge_query": "退款金额 定义 returns.refund_amount",
+        "confidence": 0.8,
+        "reason": "查询退款总额的指标口径定义",
+        "risk_flags": [],
+        "router_source": "llm",
+        "fallback_reason": ""
+      }
+    }
+  ],
+  "intent_router": "llm",
+  "retrieval_passed": 12,
+  "answer_keyword_passed": 9,
+  "answer_concept_passed": 12,
+  "citation_passed": 12,
+  "fabricated_citations": 0
+}

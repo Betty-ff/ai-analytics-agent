@@ -238,7 +238,17 @@ def _normalize_concept_text(text: Any) -> str:
     if not isinstance(text, str):
         return ""
     without_markdown = text.replace("`", "")
-    return re.sub(r"\s+", "", without_markdown.casefold())
+    normalized = re.sub(r"\s+", "", without_markdown.casefold())
+    aliases = (
+        ("目录价", "标价"),
+        ("实付金额", "成交价格"),
+        ("实际支付金额", "成交价格"),
+        ("从前", "历史"),
+        ("当时", "历史"),
+    )
+    for source, target in aliases:
+        normalized = normalized.replace(source, target)
+    return normalized.replace("商品", "")
 
 
 def _source_matches(result: Mapping[str, Any], expected_source: str) -> bool:

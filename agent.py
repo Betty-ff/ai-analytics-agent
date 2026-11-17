@@ -4,6 +4,7 @@ Agent 核心 — LangChain Agent + Ollama + Qwen2.5
 """
 import json
 import re
+from dataclasses import replace
 from pathlib import Path
 
 from langchain.agents import create_agent
@@ -291,11 +292,27 @@ def prepare_agent_question(
             fallback_classifier=classify_knowledge_intent,
             min_confidence=KNOWLEDGE_PLAN_MIN_CONFIDENCE,
         )
+        metric_alias = (
+            select_metric_alias(question, _METRIC_ALIASES)
+            if is_metric_definition_question(question)
+            else None
+        )
+        if metric_alias:
+            plan = replace(
+                plan,
+                knowledge_query=str(
+                    metric_alias.get("knowledge_query") or question
+                ),
+            )
         return _prepare_with_plan(
             question,
             plan,
             knowledge_tool=knowledge_tool,
             return_trace=return_trace,
+            metric_alias=metric_alias,
+            legacy_intent=(
+                "metric_definition" if metric_alias else None
+            ),
         )
 
     manual_intent = classify_knowledge_intent(question)
@@ -391,8 +408,14 @@ def _prepare_with_plan(
         )
 
     try:
+        retrieval_query = plan.knowledge_query or question
+        if (
+            plan.router_source == "llm"
+            and retrieval_query.strip() != question.strip()
+        ):
+            retrieval_query = f"{retrieval_query}\n{question}"
         raw_result = knowledge_tool.invoke(
-            {"question": plan.knowledge_query or question}
+            {"question": retrieval_query}
         )
         prefetched_result = json.loads(raw_result)
     except Exception:
@@ -421,7 +444,11 @@ def _prepare_with_plan(
     else:
         evidence_instruction = (
             "必须优先基于这些证据回答，并遵守其中的数据限制。"
-            "若问题还需要订单、金额或分组数字，可以继续调用 "
+            "若问题只涉及定义、口径差异、历史属性或数据限制，"
+            "不得调用数据库，也不得补充证据之外的数字。"
+            "必须逐字遵守证据中关于重复、放大、历史快照和当前属性的结论，"
+            "不得反向解释。"
+            "只有确实需要订单、金额或分组数字时，才可继续调用 "
             "query_ecommerce_database。"
         )
     prepared = f"""{question}

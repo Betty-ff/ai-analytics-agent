@@ -1,0 +1,182 @@
+[
+  {
+    "id": "seventh_n01_gmv_discount",
+    "category": "metric_definition",
+    "question": "网站成交总额的口径里，商品明细折扣到底有没有扣除？",
+    "expected_source": "metric_dictionary",
+    "expected_section": "GMV",
+    "expected_keywords": ["明细折扣", "GMV"]
+  },
+  {
+    "id": "seventh_n02_net_income_definition",
+    "category": "metric_definition",
+    "question": "从成交总额里减掉退款以后，通常对应哪个收入指标？",
+    "expected_source": "metric_dictionary",
+    "expected_section": "净收入",
+    "expected_keywords": ["GMV", "退款"]
+  },
+  {
+    "id": "seventh_n03_aov_denominator",
+    "category": "metric_definition",
+    "question": "计算平均每笔有效订单贡献时，分母应该是哪类订单？",
+    "expected_source": "metric_dictionary",
+    "expected_section": "客单价 AOV",
+    "expected_keywords": ["有效订单数", "GMV"]
+  },
+  {
+    "id": "seventh_n04_valid_orders",
+    "category": "metric_definition",
+    "question": "统计有效订单笔数时，哪些订单状态需要保留？",
+    "expected_source": "metric_dictionary",
+    "expected_section": "有效订单数",
+    "expected_keywords": ["completed", "paid"]
+  },
+  {
+    "id": "seventh_n05_refund_total",
+    "category": "metric_definition",
+    "question": "退货表里的退款金额要怎样累计成业务指标？",
+    "expected_source": "metric_dictionary",
+    "expected_section": "退款金额",
+    "expected_keywords": ["refund_amount", "退款金额"]
+  },
+  {
+    "id": "seventh_n06_repurchase_definition",
+    "category": "metric_definition",
+    "question": "重复购买客户占比的分子和分母分别是谁？",
+    "expected_source": "metric_dictionary",
+    "expected_section": "复购率",
+    "expected_keywords": ["复购客户数", "购买客户数"]
+  },
+  {
+    "id": "seventh_n07_order_channel",
+    "category": "metric_definition",
+    "question": "订单来源渠道应该以订单表还是客户表里的字段为准？",
+    "expected_source": "metric_dictionary",
+    "expected_section": "订单渠道",
+    "expected_keywords": ["orders.channel", "客户获客渠道"]
+  },
+  {
+    "id": "seventh_n08_acquisition_channel",
+    "category": "metric_definition",
+    "question": "客户最初从哪里被获取，和这笔订单来自哪个渠道是同一个概念吗？",
+    "expected_source": "metric_dictionary",
+    "expected_section": "客户获客渠道",
+    "expected_keywords": ["获客渠道", "订单渠道"]
+  },
+  {
+    "id": "seventh_n09_category_revenue",
+    "category": "metric_definition",
+    "question": "按商品类目汇总销售收入时，应该使用哪套指标口径？",
+    "expected_source": "metric_dictionary",
+    "expected_section": "类目收入",
+    "expected_keywords": ["类目", "收入"]
+  },
+  {
+    "id": "seventh_n10_gross_margin_history",
+    "category": "data_limitation",
+    "question": "如果只有今天商品表里的成本，还能精确还原去年成交订单的毛利率吗？",
+    "expected_source": "data_limitations",
+    "expected_section": "历史成本",
+    "expected_keywords": ["当前成本", "成交时成本"]
+  },
+  {
+    "id": "seventh_n11_rfm_monetary",
+    "category": "metric_definition",
+    "question": "RFM 里的 M 代表什么消费金额？",
+    "expected_source": "metric_dictionary",
+    "expected_section": "M：Monetary",
+    "expected_keywords": ["消费金额", "Monetary"]
+  },
+  {
+    "id": "seventh_n12_active_customer",
+    "category": "metric_definition",
+    "question": "近期有下单行为的客户数量，对应客户指标里的哪一个？",
+    "expected_source": "metric_dictionary",
+    "expected_section": "活跃客户数",
+    "expected_keywords": ["活跃客户数", "窗口"]
+  },
+  {
+    "id": "seventh_n13_order_status",
+    "category": "schema_constraint",
+    "question": "订单状态字段里哪些值可以被视为有效成交？",
+    "expected_source": "schema_card",
+    "expected_section": "4.1 订单状态",
+    "expected_keywords": ["completed", "paid"]
+  },
+  {
+    "id": "seventh_n14_order_quantity",
+    "category": "schema_constraint",
+    "question": "统计订单数量时，为什么要按订单编号去重而不是数商品明细行？",
+    "expected_source": "schema_card",
+    "expected_section": "4.2 订单数量",
+    "expected_keywords": ["order_id", "去重"]
+  },
+  {
+    "id": "seventh_n15_join_grain",
+    "category": "schema_constraint",
+    "question": "把订单级别字段连到商品明细前，为什么需要先改变统计粒度？",
+    "expected_source": "schema_card",
+    "expected_section": "4.3 连接粒度",
+    "expected_keywords": ["order_items", "粒度"]
+  },
+  {
+    "id": "seventh_n16_returns_missing_item",
+    "category": "schema_constraint",
+    "question": "退货单没有商品明细键时，为什么有时无法唯一匹配到一条订单商品？",
+    "expected_source": "schema_card",
+    "expected_section": "5.5 returns",
+    "expected_keywords": ["item_id", "多候选"]
+  },
+  {
+    "id": "seventh_n17_current_price",
+    "category": "schema_constraint",
+    "question": "商品表当前目录价能不能拿来替代订单明细里的实际成交价格？",
+    "expected_source": "schema_card",
+    "expected_section": "5.2 products",
+    "expected_keywords": ["unit_price", "成交单价"]
+  },
+  {
+    "id": "seventh_n18_customer_city_history",
+    "category": "data_limitation",
+    "question": "客户后来搬家以后，客户表当前城市还能还原旧订单下单时所在地吗？",
+    "expected_source": "data_limitations",
+    "expected_section": "客户属性历史",
+    "expected_keywords": ["customers.city", "下单时所在城市"]
+  },
+  {
+    "id": "seventh_u01_supplier_quality",
+    "category": "insufficient_knowledge",
+    "question": "供应商质量评分 supplier_quality_score 是怎么计算的？",
+    "expected_statuses": ["insufficient_knowledge", "weak_evidence"]
+  },
+  {
+    "id": "seventh_u02_warehouse_throughput",
+    "category": "insufficient_knowledge",
+    "question": "仓库每日吞吐能力 warehouse_daily_throughput 在哪个表里？",
+    "expected_statuses": ["insufficient_knowledge", "weak_evidence"]
+  },
+  {
+    "id": "seventh_u03_ad_attribution",
+    "category": "insufficient_knowledge",
+    "question": "广告投放归因窗口 ad_attribution_window 应该如何确定？",
+    "expected_statuses": ["insufficient_knowledge", "weak_evidence"]
+  },
+  {
+    "id": "seventh_u04_loyalty_index",
+    "category": "insufficient_knowledge",
+    "question": "客户忠诚度指数 loyalty_index 的权重是怎么设计的？",
+    "expected_statuses": ["insufficient_knowledge", "weak_evidence"]
+  },
+  {
+    "id": "seventh_u05_return_fraud",
+    "category": "insufficient_knowledge",
+    "question": "退货欺诈概率 return_fraud_probability 的分数如何解释？",
+    "expected_statuses": ["insufficient_knowledge", "weak_evidence"]
+  },
+  {
+    "id": "seventh_u06_manufacturing_lead",
+    "category": "insufficient_knowledge",
+    "question": "生产补货提前期 manufacturing_lead_time 应该从哪个字段读取？",
+    "expected_statuses": ["insufficient_knowledge", "weak_evidence"]
+  }
+]

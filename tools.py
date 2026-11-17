@@ -12,6 +12,7 @@ from pathlib import Path
 from langchain.tools import tool
 import config
 from sql_rag.agent_tool import create_sql_query_tool
+from sql_rag.embedding import create_embedding_provider
 from sql_rag.knowledge_base import build_knowledge_base
 from sql_rag.ollama_model import create_ollama_model_callable
 from sql_rag.rag_tool import create_knowledge_search_tool
@@ -341,9 +342,17 @@ _knowledge_base = build_knowledge_base(
         "data_limitations": Path(
             config.SQL_DATA_LIMITATIONS_PATH
         ).read_text(encoding="utf-8"),
-    }
+    },
+    embedding_provider=create_embedding_provider(),
+    retrieval_strategy=config.RETRIEVAL_STRATEGY,
+    legacy_section_rules_enabled=(
+        config.LEGACY_SECTION_RULES_ENABLED
+    ),
 )
-search_metric_knowledge = create_knowledge_search_tool(_knowledge_base)
+search_metric_knowledge = create_knowledge_search_tool(
+    _knowledge_base,
+    top_k=5,
+)
 
 ALL_TOOLS = [
     predict_sales,

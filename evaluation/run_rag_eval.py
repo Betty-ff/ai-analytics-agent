@@ -14,11 +14,16 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from sql_rag.evaluation import evaluate_rag_agent_messages
+from sql_rag.embedding import create_embedding_provider
 from sql_rag.knowledge_base import build_knowledge_base
 from sql_rag.rag_tool import create_knowledge_search_tool
 from sql_rag.rag_tool import (
     format_insufficient_evidence_answer,
     is_insufficient_evidence,
+)
+from config import (
+    LEGACY_SECTION_RULES_ENABLED,
+    RETRIEVAL_STRATEGY,
 )
 
 
@@ -39,10 +44,14 @@ def run_retrieval_evaluation(
         source: path.read_text(encoding="utf-8")
         for source, path in DOCUMENTS.items()
     }
-    knowledge_base = build_knowledge_base(documents)
+    knowledge_base = _build_hybrid_knowledge_base(documents)
     results = []
     for case in questions:
-        retrieved = knowledge_base.search(case["question"], top_k=top_k)
+        retrieved = knowledge_base.search(
+            case["question"],
+            top_k=top_k,
+            candidate_k=32,
+        )
         passed = any(
             result.source == case["expected_source"]
             and case["expected_section"].lower()
@@ -166,8 +175,8 @@ def run_evidence_evaluation(
         for source, path in DOCUMENTS.items()
     }
     knowledge_tool = create_knowledge_search_tool(
-        build_knowledge_base(documents),
-        top_k=top_k,
+        _build_hybrid_knowledge_base(documents),
+        top_k=max(top_k, 5),
     )
     results = []
     for case in questions:
@@ -246,6 +255,8 @@ def main() -> int:
         "run_at": datetime.now().astimezone().isoformat(timespec="seconds"),
         "mode": args.mode,
         "top_k": args.top_k,
+        "retrieval_strategy": RETRIEVAL_STRATEGY,
+        "embedding_model": create_embedding_provider().model,
         "total": len(results),
         "passed": passed_count,
         "failed": len(results) - passed_count,
@@ -297,6 +308,15 @@ def main() -> int:
     )
     print(json.dumps(output, ensure_ascii=False))
     return 0
+
+
+def _build_hybrid_knowledge_base(documents: dict[str, str]):
+    return build_knowledge_base(
+        documents,
+        embedding_provider=create_embedding_provider(),
+        retrieval_strategy=RETRIEVAL_STRATEGY,
+        legacy_section_rules_enabled=LEGACY_SECTION_RULES_ENABLED,
+    )
 
 
 if __name__ == "__main__":

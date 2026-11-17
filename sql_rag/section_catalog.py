@@ -48,6 +48,13 @@ _LIMITATION_MARKERS = (
     "风险",
     "不可",
 )
+_BUSINESS_TERM_ALIASES = (
+    ("目录价", "当前标价"),
+    ("实付金额", "成交价格"),
+    ("实际支付金额", "成交价格"),
+    ("从前", "历史"),
+    ("当时", "历史"),
+)
 
 
 @dataclass(frozen=True)
@@ -62,6 +69,7 @@ class SectionCatalogEntry:
     grain: str
     limitation_types: tuple[str, ...]
     keywords: tuple[str, ...]
+    content_summary: str
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -105,7 +113,8 @@ def build_section_catalog(
                     for marker in _LIMITATION_MARKERS
                     if marker in text
                 ),
-                keywords=tuple(sorted(_text_features(chunk.section))),
+                keywords=_content_keywords(chunk.text),
+                content_summary=chunk.text[:280],
             )
         )
     return entries
@@ -116,7 +125,7 @@ def score_section_metadata(
     entry: SectionCatalogEntry,
 ) -> float:
     """Score catalog metadata independently from a concrete sentence rule."""
-    query_features = _text_features(query)
+    query_features = _text_features(_normalize_business_terms(query))
     if not query_features:
         return 0.0
     concept_features = _text_features(
@@ -127,6 +136,8 @@ def score_section_metadata(
                 *entry.tables,
                 *entry.fields,
                 *entry.time_attributes,
+                *entry.keywords,
+                entry.content_summary,
             ]
         )
     )
@@ -211,3 +222,27 @@ def _text_features(text: str) -> set[str]:
                 for index in range(len(token) - width + 1)
             )
     return features
+
+
+def _content_keywords(text: str, *, limit: int = 120) -> tuple[str, ...]:
+    counts: dict[str, int] = {}
+    for token in _TOKEN_PATTERN.findall((text or "").casefold()):
+        if len(token) >= 2:
+            counts[token] = counts.get(token, 0) + 1
+        for width in (2, 3, 4):
+            for index in range(len(token) - width + 1):
+                gram = token[index : index + width]
+                counts[gram] = counts.get(gram, 0) + 1
+    ranked = sorted(
+        counts,
+        key=lambda value: (counts[value], len(value), value),
+        reverse=True,
+    )
+    return tuple(ranked[:limit])
+
+
+def _normalize_business_terms(text: str) -> str:
+    normalized = text or ""
+    for source, target in _BUSINESS_TERM_ALIASES:
+        normalized = normalized.replace(source, target)
+    return normalized

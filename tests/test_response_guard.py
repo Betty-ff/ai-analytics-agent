@@ -15,6 +15,26 @@ from sql_rag.response_guard import (
 
 
 class ResponseGuardTests(unittest.TestCase):
+    def test_ignores_incomplete_sql_function_fragment(self):
+        support = validate_rag_claim_support(
+            "退款金额可以用 sum_ 汇总。",
+            [
+                {
+                    "status": "ok",
+                    "results": [
+                        {
+                            "source": "metric_dictionary",
+                            "section": "退款金额",
+                            "text": "退款金额使用 SUM(refund_amount) 汇总。",
+                        }
+                    ],
+                }
+            ],
+        )
+
+        self.assertTrue(support["supported"])
+        self.assertNotIn("sum_", support["unsupported_terms"])
+
     def setUp(self):
         self.tool_result = {
             "status": "ok",

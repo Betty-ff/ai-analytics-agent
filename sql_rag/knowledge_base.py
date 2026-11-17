@@ -182,21 +182,50 @@ def split_markdown_document(
 
 def build_knowledge_base(
     documents: Mapping[str, str],
+    *,
+    embedding_provider=None,
+    retrieval_strategy: str = "tfidf",
+    legacy_section_rules_enabled: bool = True,
 ) -> "KnowledgeBase":
     """Build a knowledge base from source-name to document text."""
     chunks: list[KnowledgeChunk] = []
     for source, text in documents.items():
         chunks.extend(split_markdown_document(text, source))
-    return KnowledgeBase(chunks)
+    from .section_catalog import build_section_catalog
+
+    catalog = build_section_catalog(documents, chunks=chunks)
+    return KnowledgeBase(
+        chunks,
+        catalog=catalog,
+        embedding_provider=embedding_provider,
+        retrieval_strategy=retrieval_strategy,
+        legacy_section_rules_enabled=legacy_section_rules_enabled,
+    )
 
 
 class KnowledgeBase:
     """In-memory TF-IDF vector index with source citations."""
 
-    def __init__(self, chunks: Sequence[KnowledgeChunk]):
+    def __init__(
+        self,
+        chunks: Sequence[KnowledgeChunk],
+        *,
+        catalog: Sequence[Any] | None = None,
+        embedding_provider=None,
+        retrieval_strategy: str = "tfidf",
+        legacy_section_rules_enabled: bool = True,
+    ):
         self.chunks = [
             chunk for chunk in chunks if chunk.text.strip()
         ]
+        if catalog is None:
+            from .section_catalog import build_section_catalog
+
+            catalog = build_section_catalog({}, chunks=self.chunks)
+        self.catalog = list(catalog)
+        self.embedding_provider = embedding_provider
+        self.retrieval_strategy = retrieval_strategy
+        self.legacy_section_rules_enabled = legacy_section_rules_enabled
         self._vectorizer: TfidfVectorizer | None = None
         self._matrix = None
         if self.chunks:
@@ -217,7 +246,8 @@ class KnowledgeBase:
         top_k: int = 3,
         *,
         candidate_k: int | None = None,
-        use_section_rules: bool = True,
+        use_section_rules: bool | None = None,
+        strategy: str | None = None,
     ) -> list[SearchResult]:
         """Return reranked chunks with source citations."""
         if (
@@ -229,17 +259,82 @@ class KnowledgeBase:
         ):
             return []
 
-        query_vector = self._vectorizer.transform([query])
-        scores = cosine_similarity(query_vector, self._matrix).ravel()
-        indices = scores.argsort()[::-1]
-        candidate_limit = max(
-            top_k,
+        active_strategy = strategy or self.retrieval_strategy
+        active_legacy_rules = (
+            self.legacy_section_rules_enabled
+            if use_section_rules is None
+            else use_section_rules
+        )
+        if (
+            active_strategy == "hybrid"
+            and self.embedding_provider is not None
+        ):
+            from .hybrid_retrieval import HybridRetriever
+
+            retriever = HybridRetriever(
+                self.chunks,
+                self.catalog,
+                self.embedding_provider,
+                lambda text, limit: self._base_search(text, limit),
+            )
+            results = retriever.search(
+                query,
+                top_k=(
+                    max(top_k, 32)
+                    if active_legacy_rules
+                    else top_k
+                ),
+                candidate_k=(
+                    candidate_k
+                    if candidate_k and candidate_k > 0
+                    else _DEFAULT_CANDIDATE_DEPTH
+                ),
+            )
+            if active_legacy_rules:
+                from .section_retrieval import rerank_with_section_rules
+
+                return rerank_with_section_rules(
+                    query,
+                    results,
+                    top_k=top_k,
+                )
+            return results
+
+        results = self._base_search(
+            query,
             (
                 candidate_k
                 if candidate_k and candidate_k > 0
                 else max(_DEFAULT_CANDIDATE_DEPTH, top_k * 4)
             ),
         )
+        if active_legacy_rules:
+            from .section_retrieval import rerank_with_section_rules
+
+            return rerank_with_section_rules(
+                query,
+                results,
+                top_k=top_k,
+            )
+        return results[:top_k]
+
+    def _base_search(
+        self,
+        query: str,
+        candidate_k: int,
+    ) -> list[SearchResult]:
+        """Search the TF-IDF index without applying legacy section rules."""
+        if (
+            self._vectorizer is None
+            or self._matrix is None
+            or not isinstance(query, str)
+            or not query.strip()
+        ):
+            return []
+        query_vector = self._vectorizer.transform([query])
+        scores = cosine_similarity(query_vector, self._matrix).ravel()
+        indices = scores.argsort()[::-1]
+        candidate_limit = max(1, candidate_k)
         candidate_indices = [
             int(index)
             for index in indices[:candidate_limit]
@@ -313,15 +408,7 @@ class KnowledgeBase:
                 continue
             seen_sections.add(section_key)
             results.append(result)
-        if use_section_rules:
-            from .section_retrieval import rerank_with_section_rules
-
-            return rerank_with_section_rules(
-                query,
-                results,
-                top_k=top_k,
-            )
-        return results[:top_k]
+        return results
 
 
 def _title_match_score(query: str, section: str) -> float:
