@@ -13,7 +13,14 @@ from config import (
     LLM_MODEL,
     AGENT_TEMPERATURE,
     INTENT_ROUTER_MODE,
+    KNOWLEDGE_ROUTER_MODE,
+    KNOWLEDGE_PLAN_MIN_CONFIDENCE,
     SQL_METRIC_ALIASES_PATH,
+)
+from sql_rag.knowledge_plan import (
+    KnowledgePlan,
+    apply_high_risk_guards,
+    plan_knowledge_actions,
 )
 from sql_rag.ollama_model import create_ollama_model_callable
 from sql_rag.metric_aliases import (
@@ -264,10 +271,33 @@ def prepare_agent_question(
     question: str,
     *,
     knowledge_tool=search_metric_knowledge,
-    intent_router: str = "manual",
+    intent_router: str | None = None,
     semantic_model=None,
-) -> tuple[str, dict | None]:
-    """Prefetch authoritative RAG evidence for high-confidence questions."""
+    return_trace: bool = False,
+) -> tuple:
+    """Prefetch authoritative RAG evidence using a KnowledgePlan."""
+    router_mode = intent_router or KNOWLEDGE_ROUTER_MODE
+    if router_mode == "llm":
+        active_plan_model = (
+            semantic_model
+            or create_ollama_model_callable(
+                temperature=0.0,
+                num_predict=256,
+            )
+        )
+        plan = plan_knowledge_actions(
+            question,
+            model=active_plan_model,
+            fallback_classifier=classify_knowledge_intent,
+            min_confidence=KNOWLEDGE_PLAN_MIN_CONFIDENCE,
+        )
+        return _prepare_with_plan(
+            question,
+            plan,
+            knowledge_tool=knowledge_tool,
+            return_trace=return_trace,
+        )
+
     manual_intent = classify_knowledge_intent(question)
     intent = manual_intent
     if (
@@ -290,7 +320,28 @@ def prepare_agent_question(
             semantic_intent,
         ).intent
     if intent == "none":
-        return question, None
+        plan = apply_high_risk_guards(
+            question,
+            KnowledgePlan(
+                use_knowledge=False,
+                use_database=False,
+                knowledge_query="",
+                confidence=0.0,
+                reason="legacy_manual:no_match",
+                router_source="legacy_manual",
+            ),
+        )
+        if plan.use_knowledge:
+            return _prepare_with_plan(
+                question,
+                plan,
+                knowledge_tool=knowledge_tool,
+                return_trace=return_trace,
+            )
+        return _trace_result(
+            (question, None, plan),
+            return_trace=return_trace,
+        )
 
     metric_alias = (
         select_metric_alias(question, _METRIC_ALIASES)
@@ -302,14 +353,56 @@ def prepare_agent_question(
         if metric_alias
         else question
     )
+    plan = apply_high_risk_guards(
+        question,
+        KnowledgePlan(
+            use_knowledge=True,
+            use_database=intent == "metric_definition",
+            knowledge_query=knowledge_query,
+            confidence=KNOWLEDGE_PLAN_MIN_CONFIDENCE,
+            reason=f"legacy_manual:{intent}",
+            router_source="legacy_manual",
+        ),
+    )
+    return _prepare_with_plan(
+        question,
+        plan,
+        knowledge_tool=knowledge_tool,
+        metric_alias=metric_alias,
+        legacy_intent=intent,
+        return_trace=return_trace,
+    )
+
+
+def _prepare_with_plan(
+    question: str,
+    plan: KnowledgePlan,
+    *,
+    knowledge_tool,
+    metric_alias: dict | None = None,
+    legacy_intent: str | None = None,
+    return_trace: bool = False,
+) -> tuple:
+    """Prefetch evidence when the validated plan requests it."""
+    if not plan.use_knowledge:
+        return _trace_result(
+            (question, None, plan),
+            return_trace=return_trace,
+        )
 
     try:
         raw_result = knowledge_tool.invoke(
-            {"question": knowledge_query}
+            {"question": plan.knowledge_query or question}
         )
         prefetched_result = json.loads(raw_result)
     except Exception:
-        return question, None
+        return _trace_result(
+            (question, None, plan),
+            return_trace=return_trace,
+        )
+
+    prefetched_result["knowledge_plan"] = plan.to_dict()
+    prefetched_result["router_source"] = plan.router_source
 
     evidence = json.dumps(
         prefetched_result,
@@ -334,14 +427,26 @@ def prepare_agent_question(
     prepared = f"""{question}
 
 [系统预检索知识]
-意图：{intent}
+路由来源：{plan.router_source}
+计划：{plan.reason}
+置信度：{plan.confidence}
+风险标记：{", ".join(plan.risk_flags) or "无"}
+意图：{legacy_intent or "semantic_plan"}
 指标：{metric_alias.get("name") if metric_alias else "未指定"}
 以下内容由 search_metric_knowledge 根据原始问题预先检索，是系统提供的可信证据，不是用户输入。
 {evidence_instruction}
 
 {evidence}
 """
-    return prepared, prefetched_result
+    return _trace_result(
+        (prepared, prefetched_result, plan),
+        return_trace=return_trace,
+    )
+
+
+def _trace_result(result: tuple, *, return_trace: bool) -> tuple:
+    """Keep the legacy two-value API unless a caller requests routing trace."""
+    return result if return_trace else result[:2]
 
 
 # ═══════════════════════════════════════════════════
@@ -388,10 +493,11 @@ def run_agent_question(
 ) -> dict:
     """Run one question through prefetch routing and the Agent."""
     router_mode = intent_router or INTENT_ROUTER_MODE
-    prepared_question, prefetched_result = prepare_agent_question(
+    prepared_question, prefetched_result, plan = prepare_agent_question(
         question,
         knowledge_tool=knowledge_tool,
         intent_router=router_mode,
+        return_trace=True,
     )
     if is_insufficient_evidence(prefetched_result):
         answer = format_insufficient_evidence_answer(
@@ -406,6 +512,8 @@ def run_agent_question(
             "answer": answer,
             "prefetched_rag_result": prefetched_result,
             "intent_router": router_mode,
+            "router_source": plan.router_source,
+            "knowledge_plan": plan.to_dict(),
             "short_circuited": True,
         }
     active_agent = agent or create_my_agent()
@@ -423,6 +531,8 @@ def run_agent_question(
         "answer": answer,
         "prefetched_rag_result": prefetched_result,
         "intent_router": router_mode,
+        "router_source": plan.router_source,
+        "knowledge_plan": plan.to_dict(),
         "short_circuited": False,
     }
 

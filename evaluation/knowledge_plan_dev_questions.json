@@ -1,0 +1,42 @@
+[
+  {
+    "id": "router_dev_01",
+    "question": "目录价和实付金额可以互换使用吗？",
+    "expected_use_knowledge": true
+  },
+  {
+    "id": "router_dev_02",
+    "question": "系统里的成交记录如果是程序生成的，可以拿去给管理层做真实经营汇报吗？",
+    "expected_use_knowledge": true
+  },
+  {
+    "id": "router_dev_03",
+    "question": "现在这份库里的业务结果，能否直接证明真实市场表现？",
+    "expected_use_knowledge": true
+  },
+  {
+    "id": "router_dev_04",
+    "question": "如果想看某个商品今天还剩多少可卖，现有数据库能回答吗？",
+    "expected_use_knowledge": true
+  },
+  {
+    "id": "router_dev_05",
+    "question": "成交规模指标是否已经把明细折扣扣掉？",
+    "expected_use_knowledge": true
+  },
+  {
+    "id": "router_dev_06",
+    "question": "哪些订单状态会被计入有效订单笔数？",
+    "expected_use_knowledge": true
+  },
+  {
+    "id": "router_dev_07",
+    "question": "所有退货记录里的退款金额应该怎样汇总？",
+    "expected_use_knowledge": true
+  },
+  {
+    "id": "router_dev_08",
+    "question": "统计订单来自哪个渠道时，应该使用哪个字段？",
+    "expected_use_knowledge": true
+  }
+]

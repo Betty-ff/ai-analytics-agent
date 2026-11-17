@@ -124,6 +124,38 @@ INTENT_ROUTER_MODE = os.environ.get(
 if INTENT_ROUTER_MODE not in {"manual", "hybrid"}:
     INTENT_ROUTER_MODE = "manual"
 
+# ── RAG 路由与检索 ────────────────────────────────
+KNOWLEDGE_ROUTER_MODE = os.environ.get(
+    "KNOWLEDGE_ROUTER_MODE",
+    "llm",
+).strip().lower()
+if KNOWLEDGE_ROUTER_MODE not in {"llm", "manual", "hybrid"}:
+    KNOWLEDGE_ROUTER_MODE = "llm"
+
+KNOWLEDGE_PLAN_MIN_CONFIDENCE = float(
+    os.environ.get("KNOWLEDGE_PLAN_MIN_CONFIDENCE", "0.65")
+)
+
+RETRIEVAL_STRATEGY = os.environ.get(
+    "RETRIEVAL_STRATEGY",
+    "hybrid",
+).strip().lower()
+if RETRIEVAL_STRATEGY not in {"tfidf", "hybrid"}:
+    RETRIEVAL_STRATEGY = "hybrid"
+
+EMBEDDING_PROVIDER = os.environ.get(
+    "EMBEDDING_PROVIDER",
+    "ollama",
+).strip().lower()
+EMBEDDING_MODEL = os.environ.get(
+    "EMBEDDING_MODEL",
+    "bge-m3",
+).strip()
+LEGACY_SECTION_RULES_ENABLED = os.environ.get(
+    "LEGACY_SECTION_RULES_ENABLED",
+    "false",
+).strip().lower() in {"1", "true", "yes", "on"}
+
 # ── AutoML ────────────────────────────────────────
 AUTOML_TIME_BUDGET = 60           # 自动训练时间预算（秒）
 AUTOML_TASK = "classification"    # 分类 or regression

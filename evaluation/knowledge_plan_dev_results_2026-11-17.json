@@ -1,0 +1,146 @@
+{
+  "run_at": "2026-11-17T13:27:54+08:00",
+  "router": "qwen2.5:7b",
+  "total": 8,
+  "passed": 8,
+  "results": [
+    {
+      "id": "router_dev_01",
+      "question": "目录价和实付金额可以互换使用吗？",
+      "expected_use_knowledge": true,
+      "passed": true,
+      "failure_category": null,
+      "plan": {
+        "use_knowledge": true,
+        "use_database": false,
+        "knowledge_query": "目录价和实付金额的定义、计算口径、区别",
+        "confidence": 0.8,
+        "reason": "需要了解目录价和实付金额的定义和计算口径以判断是否可以互换使用",
+        "risk_flags": [],
+        "router_source": "llm",
+        "fallback_reason": ""
+      }
+    },
+    {
+      "id": "router_dev_02",
+      "question": "系统里的成交记录如果是程序生成的，可以拿去给管理层做真实经营汇报吗？",
+      "expected_use_knowledge": true,
+      "passed": true,
+      "failure_category": null,
+      "plan": {
+        "use_knowledge": true,
+        "use_database": false,
+        "knowledge_query": "程序生成的成交记录是否适合用于管理层的真实经营汇报",
+        "confidence": 0.8,
+        "reason": "需要了解程序生成的成交记录的定义、来源和适用性",
+        "risk_flags": [],
+        "router_source": "llm",
+        "fallback_reason": ""
+      }
+    },
+    {
+      "id": "router_dev_03",
+      "question": "现在这份库里的业务结果，能否直接证明真实市场表现？",
+      "expected_use_knowledge": true,
+      "passed": true,
+      "failure_category": null,
+      "plan": {
+        "use_knowledge": true,
+        "use_database": false,
+        "knowledge_query": "电商数据分析中的业务结果与真实市场表现之间的关系",
+        "confidence": 0.8,
+        "reason": "解释业务结果与真实市场表现之间的关系需要参考知识库中的定义和口径",
+        "risk_flags": [],
+        "router_source": "llm",
+        "fallback_reason": ""
+      }
+    },
+    {
+      "id": "router_dev_04",
+      "question": "如果想看某个商品今天还剩多少可卖，现有数据库能回答吗？",
+      "expected_use_knowledge": true,
+      "passed": true,
+      "failure_category": null,
+      "plan": {
+        "use_knowledge": true,
+        "use_database": false,
+        "knowledge_query": "如果想看某个商品今天还剩多少可卖，现有数据库能回答吗？",
+        "confidence": 0.95,
+        "reason": "库存能力兜底：当前数据库没有实时库存数据",
+        "risk_flags": [
+          "missing_inventory_capability"
+        ],
+        "router_source": "legacy_manual",
+        "fallback_reason": ""
+      }
+    },
+    {
+      "id": "router_dev_05",
+      "question": "成交规模指标是否已经把明细折扣扣掉？",
+      "expected_use_knowledge": true,
+      "passed": true,
+      "failure_category": null,
+      "plan": {
+        "use_knowledge": true,
+        "use_database": false,
+        "knowledge_query": "成交规模指标是否已经扣除了明细折扣？",
+        "confidence": 0.8,
+        "reason": "需要了解成交规模指标的定义和计算口径，以确认是否已经扣除了明细折扣。",
+        "risk_flags": [],
+        "router_source": "llm",
+        "fallback_reason": ""
+      }
+    },
+    {
+      "id": "router_dev_06",
+      "question": "哪些订单状态会被计入有效订单笔数？",
+      "expected_use_knowledge": true,
+      "passed": true,
+      "failure_category": null,
+      "plan": {
+        "use_knowledge": true,
+        "use_database": false,
+        "knowledge_query": "哪些订单状态会被计入有效订单笔数？",
+        "confidence": 0.8,
+        "reason": "需要了解有效订单状态的定义和口径",
+        "risk_flags": [],
+        "router_source": "llm",
+        "fallback_reason": ""
+      }
+    },
+    {
+      "id": "router_dev_07",
+      "question": "所有退货记录里的退款金额应该怎样汇总？",
+      "expected_use_knowledge": true,
+      "passed": true,
+      "failure_category": null,
+      "plan": {
+        "use_knowledge": true,
+        "use_database": false,
+        "knowledge_query": "退货记录的退款金额如何进行汇总？",
+        "confidence": 0.8,
+        "reason": "需要了解退款金额汇总的具体方法和口径",
+        "risk_flags": [],
+        "router_source": "llm",
+        "fallback_reason": ""
+      }
+    },
+    {
+      "id": "router_dev_08",
+      "question": "统计订单来自哪个渠道时，应该使用哪个字段？",
+      "expected_use_knowledge": true,
+      "passed": true,
+      "failure_category": null,
+      "plan": {
+        "use_knowledge": true,
+        "use_database": false,
+        "knowledge_query": "订单渠道字段定义",
+        "confidence": 0.8,
+        "reason": "需要了解订单渠道字段的定义和口径",
+        "risk_flags": [],
+        "router_source": "llm",
+        "fallback_reason": ""
+      }
+    }
+  ]
+}

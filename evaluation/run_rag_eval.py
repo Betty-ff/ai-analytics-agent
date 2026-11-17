@@ -85,9 +85,10 @@ def run_agent_evaluation(
     results = []
     for case in questions:
         try:
-            prepared_question, prefetched_result = prepare_agent_question(
+            prepared_question, prefetched_result, plan = prepare_agent_question(
                 case["question"],
                 intent_router=intent_router,
+                return_trace=True,
             )
             if is_insufficient_evidence(prefetched_result):
                 answer = format_insufficient_evidence_answer(
@@ -128,6 +129,8 @@ def run_agent_evaluation(
             )
             result["error"] = None
             result["intent_router"] = intent_router
+            result["router_source"] = plan.router_source
+            result["knowledge_plan"] = plan.to_dict()
         except Exception as exc:
             result = {
                 "id": case["id"],
@@ -146,6 +149,8 @@ def run_agent_evaluation(
                 "failure_category": "agent_disobedience",
                 "error": str(exc),
                 "intent_router": intent_router,
+                "router_source": "error",
+                "knowledge_plan": None,
             }
         results.append(result)
     return results
@@ -217,8 +222,8 @@ def main() -> int:
     parser.add_argument("--top-k", type=int, default=3)
     parser.add_argument(
         "--intent-router",
-        choices=("manual", "hybrid"),
-        default="manual",
+        choices=("llm", "manual", "hybrid"),
+        default="llm",
     )
     args = parser.parse_args()
 

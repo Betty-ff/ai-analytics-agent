@@ -174,7 +174,7 @@ class KnowledgePrefetchRoutingTests(unittest.TestCase):
             "订单渠道 orders.channel 定义",
         )
         self.assertIn("意图：metric_definition", prepared)
-        self.assertEqual(prefetched, tool_result)
+        self.assertEqual(prefetched["results"], tool_result["results"])
 
     def test_prepare_agent_question_prefetches_rag_evidence(self):
         from agent import prepare_agent_question
@@ -201,6 +201,7 @@ class KnowledgePrefetchRoutingTests(unittest.TestCase):
         prepared, prefetched = prepare_agent_question(
             "这些数据能代表真实企业经营结论吗？",
             knowledge_tool=FakeTool(),
+            intent_router="manual",
         )
 
         self.assertEqual(
@@ -209,7 +210,60 @@ class KnowledgePrefetchRoutingTests(unittest.TestCase):
         )
         self.assertIn("[系统预检索知识]", prepared)
         self.assertIn("data_limitations", prepared)
-        self.assertEqual(prefetched, tool_result)
+        self.assertEqual(prefetched["results"], tool_result["results"])
+
+    def test_prepare_agent_question_uses_llm_knowledge_plan(self):
+        from agent import prepare_agent_question
+
+        calls = []
+        tool_result = {
+            "status": "ok",
+            "results": [
+                {
+                    "source": "data_limitations",
+                    "section": "历史成本",
+                    "text": "products.cost 是当前成本。",
+                }
+            ],
+        }
+
+        class FakeTool:
+            def invoke(self, payload):
+                calls.append(payload)
+                return json.dumps(tool_result, ensure_ascii=False)
+
+        def fake_plan_model(prompt):
+            return json.dumps(
+                {
+                    "use_knowledge": True,
+                    "use_database": False,
+                    "knowledge_query": "历史成本快照与当前成本差异",
+                    "confidence": 0.88,
+                    "reason": "历史属性与当前属性混用",
+                    "risk_flags": ["historical_snapshot"],
+                },
+                ensure_ascii=False,
+            )
+
+        prepared, prefetched, plan = prepare_agent_question(
+            "成交时的成本和当前成本有什么区别？",
+            knowledge_tool=FakeTool(),
+            intent_router="llm",
+            semantic_model=fake_plan_model,
+            return_trace=True,
+        )
+
+        self.assertEqual(
+            calls,
+            [{"question": "历史成本快照与当前成本差异"}],
+        )
+        self.assertEqual(plan.router_source, "llm")
+        self.assertEqual(plan.confidence, 0.88)
+        self.assertIn("路由来源：llm", prepared)
+        self.assertEqual(
+            prefetched["knowledge_plan"]["knowledge_query"],
+            "历史成本快照与当前成本差异",
+        )
 
     def test_manual_mode_does_not_call_semantic_fallback(self):
         from agent import prepare_agent_question
@@ -258,7 +312,7 @@ class KnowledgePrefetchRoutingTests(unittest.TestCase):
 
         self.assertEqual(len(calls), 1)
         self.assertIn("意图：schema_constraint", prepared)
-        self.assertEqual(prefetched, tool_result)
+        self.assertEqual(prefetched["results"], tool_result["results"])
 
     def test_hybrid_mode_skips_semantic_when_manual_already_matches(self):
         from agent import prepare_agent_question
@@ -288,7 +342,7 @@ class KnowledgePrefetchRoutingTests(unittest.TestCase):
         )
 
         self.assertIn("意图：data_limitation", prepared)
-        self.assertEqual(prefetched, tool_result)
+        self.assertEqual(prefetched["results"], tool_result["results"])
 
     def test_run_agent_question_short_circuits_insufficient_evidence(self):
         from agent import run_agent_question
@@ -323,7 +377,10 @@ class KnowledgePrefetchRoutingTests(unittest.TestCase):
 
         self.assertTrue(result["short_circuited"])
         self.assertIn("当前知识不足", result["answer"])
-        self.assertEqual(result["prefetched_rag_result"], tool_result)
+        self.assertEqual(
+            result["prefetched_rag_result"]["results"],
+            tool_result["results"],
+        )
 
 
 class ToolRegistrationTests(unittest.TestCase):

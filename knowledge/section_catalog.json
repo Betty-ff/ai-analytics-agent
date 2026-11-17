@@ -1,0 +1,3860 @@
+{
+  "version": 1,
+  "description": "Structured descriptions of knowledge sections. Entries describe source knowledge, not user sentences.",
+  "sections": [
+    {
+      "source": "metric_dictionary",
+      "section": "正文",
+      "section_type": "metric",
+      "tables": [],
+      "fields": [],
+      "business_concepts": [
+        "正文"
+      ],
+      "time_attributes": [],
+      "grain": "",
+      "limitation_types": [],
+      "keywords": [
+        "正文"
+      ]
+    },
+    {
+      "source": "metric_dictionary",
+      "section": "1. 收入指标 / GMV",
+      "section_type": "metric",
+      "tables": [
+        "orders"
+      ],
+      "fields": [
+        "orders.status"
+      ],
+      "business_concepts": [
+        "1. 收入指标",
+        "GMV"
+      ],
+      "time_attributes": [],
+      "grain": "business_key_or_detail",
+      "limitation_types": [
+        "限制"
+      ],
+      "keywords": [
+        "gm",
+        "gmv",
+        "mv",
+        "入指",
+        "入指标",
+        "指标",
+        "收入",
+        "收入指",
+        "收入指标"
+      ]
+    },
+    {
+      "source": "metric_dictionary",
+      "section": "1. 收入指标 / 净收入",
+      "section_type": "metric",
+      "tables": [],
+      "fields": [],
+      "business_concepts": [
+        "1. 收入指标",
+        "净收入"
+      ],
+      "time_attributes": [],
+      "grain": "",
+      "limitation_types": [],
+      "keywords": [
+        "入指",
+        "入指标",
+        "净收",
+        "净收入",
+        "指标",
+        "收入",
+        "收入指",
+        "收入指标"
+      ]
+    },
+    {
+      "source": "metric_dictionary",
+      "section": "1. 收入指标 / 客单价 AOV",
+      "section_type": "metric",
+      "tables": [
+        "orders"
+      ],
+      "fields": [
+        "orders.status"
+      ],
+      "business_concepts": [
+        "1. 收入指标",
+        "客单价 AOV"
+      ],
+      "time_attributes": [],
+      "grain": "",
+      "limitation_types": [
+        "限制"
+      ],
+      "keywords": [
+        "ao",
+        "aov",
+        "ov",
+        "入指",
+        "入指标",
+        "单价",
+        "客单",
+        "客单价",
+        "指标",
+        "收入",
+        "收入指",
+        "收入指标"
+      ]
+    },
+    {
+      "source": "metric_dictionary",
+      "section": "2. 订单与退款指标 / 有效订单数",
+      "section_type": "metric",
+      "tables": [],
+      "fields": [],
+      "business_concepts": [
+        "2. 订单与退款指标",
+        "有效订单数"
+      ],
+      "time_attributes": [],
+      "grain": "",
+      "limitation_types": [],
+      "keywords": [
+        "与退",
+        "与退款",
+        "与退款指",
+        "单与",
+        "单与退",
+        "单与退款",
+        "单数",
+        "指标",
+        "效订",
+        "效订单",
+        "效订单数",
+        "有效",
+        "有效订",
+        "有效订单",
+        "有效订单数",
+        "款指",
+        "款指标",
+        "订单",
+        "订单与",
+        "订单与退",
+        "订单与退款指标",
+        "订单数",
+        "退款",
+        "退款指",
+        "退款指标"
+      ]
+    },
+    {
+      "source": "metric_dictionary",
+      "section": "2. 订单与退款指标 / 退款金额",
+      "section_type": "metric",
+      "tables": [
+        "returns"
+      ],
+      "fields": [
+        "returns.refund_amount"
+      ],
+      "business_concepts": [
+        "2. 订单与退款指标",
+        "退款金额"
+      ],
+      "time_attributes": [],
+      "grain": "",
+      "limitation_types": [],
+      "keywords": [
+        "与退",
+        "与退款",
+        "与退款指",
+        "单与",
+        "单与退",
+        "单与退款",
+        "指标",
+        "款指",
+        "款指标",
+        "款金",
+        "款金额",
+        "订单",
+        "订单与",
+        "订单与退",
+        "订单与退款指标",
+        "退款",
+        "退款指",
+        "退款指标",
+        "退款金",
+        "退款金额",
+        "金额"
+      ]
+    },
+    {
+      "source": "metric_dictionary",
+      "section": "2. 订单与退款指标 / 退货单数",
+      "section_type": "metric",
+      "tables": [
+        "returns"
+      ],
+      "fields": [
+        "returns.return_id"
+      ],
+      "business_concepts": [
+        "2. 订单与退款指标",
+        "退货单数"
+      ],
+      "time_attributes": [],
+      "grain": "",
+      "limitation_types": [],
+      "keywords": [
+        "与退",
+        "与退款",
+        "与退款指",
+        "单与",
+        "单与退",
+        "单与退款",
+        "单数",
+        "指标",
+        "款指",
+        "款指标",
+        "订单",
+        "订单与",
+        "订单与退",
+        "订单与退款指标",
+        "货单",
+        "货单数",
+        "退款",
+        "退款指",
+        "退款指标",
+        "退货",
+        "退货单",
+        "退货单数"
+      ]
+    },
+    {
+      "source": "metric_dictionary",
+      "section": "2. 订单与退款指标 / 退货订单数",
+      "section_type": "metric",
+      "tables": [
+        "returns"
+      ],
+      "fields": [
+        "returns.order_id"
+      ],
+      "business_concepts": [
+        "2. 订单与退款指标",
+        "退货订单数"
+      ],
+      "time_attributes": [],
+      "grain": "",
+      "limitation_types": [],
+      "keywords": [
+        "与退",
+        "与退款",
+        "与退款指",
+        "单与",
+        "单与退",
+        "单与退款",
+        "单数",
+        "指标",
+        "款指",
+        "款指标",
+        "订单",
+        "订单与",
+        "订单与退",
+        "订单与退款指标",
+        "订单数",
+        "货订",
+        "货订单",
+        "货订单数",
+        "退款",
+        "退款指",
+        "退款指标",
+        "退货",
+        "退货订",
+        "退货订单",
+        "退货订单数"
+      ]
+    },
+    {
+      "source": "metric_dictionary",
+      "section": "2. 订单与退款指标 / 退货率",
+      "section_type": "metric",
+      "tables": [],
+      "fields": [],
+      "business_concepts": [
+        "2. 订单与退款指标",
+        "退货率"
+      ],
+      "time_attributes": [],
+      "grain": "",
+      "limitation_types": [],
+      "keywords": [
+        "与退",
+        "与退款",
+        "与退款指",
+        "单与",
+        "单与退",
+        "单与退款",
+        "指标",
+        "款指",
+        "款指标",
+        "订单",
+        "订单与",
+        "订单与退",
+        "订单与退款指标",
+        "货率",
+        "退款",
+        "退款指",
+        "退款指标",
+        "退货",
+        "退货率"
+      ]
+    },
+    {
+      "source": "metric_dictionary",
+      "section": "2. 订单与退款指标 / 平均退款金额",
+      "section_type": "metric",
+      "tables": [],
+      "fields": [],
+      "business_concepts": [
+        "2. 订单与退款指标",
+        "平均退款金额"
+      ],
+      "time_attributes": [],
+      "grain": "",
+      "limitation_types": [],
+      "keywords": [
+        "与退",
+        "与退款",
+        "与退款指",
+        "单与",
+        "单与退",
+        "单与退款",
+        "均退",
+        "均退款",
+        "均退款金",
+        "平均",
+        "平均退",
+        "平均退款",
+        "平均退款金额",
+        "指标",
+        "款指",
+        "款指标",
+        "款金",
+        "款金额",
+        "订单",
+        "订单与",
+        "订单与退",
+        "订单与退款指标",
+        "退款",
+        "退款指",
+        "退款指标",
+        "退款金",
+        "退款金额",
+        "金额"
+      ]
+    },
+    {
+      "source": "metric_dictionary",
+      "section": "3. 客户指标 / 购买客户数",
+      "section_type": "metric",
+      "tables": [],
+      "fields": [],
+      "business_concepts": [
+        "3. 客户指标",
+        "购买客户数"
+      ],
+      "time_attributes": [],
+      "grain": "",
+      "limitation_types": [],
+      "keywords": [
+        "买客",
+        "买客户",
+        "买客户数",
+        "客户",
+        "客户指",
+        "客户指标",
+        "客户数",
+        "户指",
+        "户指标",
+        "户数",
+        "指标",
+        "购买",
+        "购买客",
+        "购买客户",
+        "购买客户数"
+      ]
+    },
+    {
+      "source": "metric_dictionary",
+      "section": "3. 客户指标 / 复购客户数",
+      "section_type": "metric",
+      "tables": [],
+      "fields": [],
+      "business_concepts": [
+        "3. 客户指标",
+        "复购客户数"
+      ],
+      "time_attributes": [],
+      "grain": "",
+      "limitation_types": [],
+      "keywords": [
+        "复购",
+        "复购客",
+        "复购客户",
+        "复购客户数",
+        "客户",
+        "客户指",
+        "客户指标",
+        "客户数",
+        "户指",
+        "户指标",
+        "户数",
+        "指标",
+        "购客",
+        "购客户",
+        "购客户数"
+      ]
+    },
+    {
+      "source": "metric_dictionary",
+      "section": "3. 客户指标 / 复购率",
+      "section_type": "metric",
+      "tables": [],
+      "fields": [],
+      "business_concepts": [
+        "3. 客户指标",
+        "复购率"
+      ],
+      "time_attributes": [],
+      "grain": "",
+      "limitation_types": [],
+      "keywords": [
+        "复购",
+        "复购率",
+        "客户",
+        "客户指",
+        "客户指标",
+        "户指",
+        "户指标",
+        "指标",
+        "购率"
+      ]
+    },
+    {
+      "source": "metric_dictionary",
+      "section": "3. 客户指标 / 活跃客户数",
+      "section_type": "metric",
+      "tables": [],
+      "fields": [],
+      "business_concepts": [
+        "3. 客户指标",
+        "活跃客户数"
+      ],
+      "time_attributes": [],
+      "grain": "",
+      "limitation_types": [],
+      "keywords": [
+        "客户",
+        "客户指",
+        "客户指标",
+        "客户数",
+        "户指",
+        "户指标",
+        "户数",
+        "指标",
+        "活跃",
+        "活跃客",
+        "活跃客户",
+        "活跃客户数",
+        "跃客",
+        "跃客户",
+        "跃客户数"
+      ]
+    },
+    {
+      "source": "metric_dictionary",
+      "section": "3. 客户指标 / 月度留存率",
+      "section_type": "metric",
+      "tables": [],
+      "fields": [],
+      "business_concepts": [
+        "3. 客户指标",
+        "月度留存率"
+      ],
+      "time_attributes": [],
+      "grain": "",
+      "limitation_types": [],
+      "keywords": [
+        "存率",
+        "客户",
+        "客户指",
+        "客户指标",
+        "度留",
+        "度留存",
+        "度留存率",
+        "户指",
+        "户指标",
+        "指标",
+        "月度",
+        "月度留",
+        "月度留存",
+        "月度留存率",
+        "留存",
+        "留存率"
+      ]
+    },
+    {
+      "source": "metric_dictionary",
+      "section": "4. 渠道指标",
+      "section_type": "metric",
+      "tables": [],
+      "fields": [],
+      "business_concepts": [
+        "4. 渠道指标"
+      ],
+      "time_attributes": [],
+      "grain": "",
+      "limitation_types": [
+        "不能"
+      ],
+      "keywords": [
+        "指标",
+        "渠道",
+        "渠道指",
+        "渠道指标",
+        "道指",
+        "道指标"
+      ]
+    },
+    {
+      "source": "metric_dictionary",
+      "section": "4. 渠道指标 / 订单渠道",
+      "section_type": "metric",
+      "tables": [
+        "orders"
+      ],
+      "fields": [
+        "orders.channel"
+      ],
+      "business_concepts": [
+        "4. 渠道指标",
+        "订单渠道"
+      ],
+      "time_attributes": [],
+      "grain": "",
+      "limitation_types": [],
+      "keywords": [
+        "单渠",
+        "单渠道",
+        "指标",
+        "渠道",
+        "渠道指",
+        "渠道指标",
+        "订单",
+        "订单渠",
+        "订单渠道",
+        "道指",
+        "道指标"
+      ]
+    },
+    {
+      "source": "metric_dictionary",
+      "section": "4. 渠道指标 / 客户获客渠道",
+      "section_type": "metric",
+      "tables": [
+        "customers"
+      ],
+      "fields": [
+        "customers.channel"
+      ],
+      "business_concepts": [
+        "4. 渠道指标",
+        "客户获客渠道"
+      ],
+      "time_attributes": [],
+      "grain": "",
+      "limitation_types": [],
+      "keywords": [
+        "客户",
+        "客户获",
+        "客户获客",
+        "客户获客渠道",
+        "客渠",
+        "客渠道",
+        "户获",
+        "户获客",
+        "户获客渠",
+        "指标",
+        "渠道",
+        "渠道指",
+        "渠道指标",
+        "获客",
+        "获客渠",
+        "获客渠道",
+        "道指",
+        "道指标"
+      ]
+    },
+    {
+      "source": "metric_dictionary",
+      "section": "4. 渠道指标 / 订单渠道收入",
+      "section_type": "metric",
+      "tables": [
+        "orders"
+      ],
+      "fields": [
+        "orders.channel"
+      ],
+      "business_concepts": [
+        "4. 渠道指标",
+        "订单渠道收入"
+      ],
+      "time_attributes": [],
+      "grain": "business_key_or_detail",
+      "limitation_types": [],
+      "keywords": [
+        "单渠",
+        "单渠道",
+        "单渠道收",
+        "指标",
+        "收入",
+        "渠道",
+        "渠道指",
+        "渠道指标",
+        "渠道收",
+        "渠道收入",
+        "订单",
+        "订单渠",
+        "订单渠道",
+        "订单渠道收入",
+        "道指",
+        "道指标",
+        "道收",
+        "道收入"
+      ]
+    },
+    {
+      "source": "metric_dictionary",
+      "section": "4. 渠道指标 / 获客渠道收入",
+      "section_type": "metric",
+      "tables": [
+        "customers"
+      ],
+      "fields": [
+        "customers.channel"
+      ],
+      "business_concepts": [
+        "4. 渠道指标",
+        "获客渠道收入"
+      ],
+      "time_attributes": [],
+      "grain": "business_key_or_detail",
+      "limitation_types": [],
+      "keywords": [
+        "客渠",
+        "客渠道",
+        "客渠道收",
+        "指标",
+        "收入",
+        "渠道",
+        "渠道指",
+        "渠道指标",
+        "渠道收",
+        "渠道收入",
+        "获客",
+        "获客渠",
+        "获客渠道",
+        "获客渠道收入",
+        "道指",
+        "道指标",
+        "道收",
+        "道收入"
+      ]
+    },
+    {
+      "source": "metric_dictionary",
+      "section": "5. 商品指标 / 类目收入",
+      "section_type": "metric",
+      "tables": [],
+      "fields": [],
+      "business_concepts": [
+        "5. 商品指标",
+        "类目收入"
+      ],
+      "time_attributes": [],
+      "grain": "business_key_or_detail",
+      "limitation_types": [],
+      "keywords": [
+        "品指",
+        "品指标",
+        "商品",
+        "商品指",
+        "商品指标",
+        "指标",
+        "收入",
+        "目收",
+        "目收入",
+        "类目",
+        "类目收",
+        "类目收入"
+      ]
+    },
+    {
+      "source": "metric_dictionary",
+      "section": "5. 商品指标 / 类目销量",
+      "section_type": "metric",
+      "tables": [],
+      "fields": [],
+      "business_concepts": [
+        "5. 商品指标",
+        "类目销量"
+      ],
+      "time_attributes": [],
+      "grain": "",
+      "limitation_types": [],
+      "keywords": [
+        "品指",
+        "品指标",
+        "商品",
+        "商品指",
+        "商品指标",
+        "指标",
+        "目销",
+        "目销量",
+        "类目",
+        "类目销",
+        "类目销量",
+        "销量"
+      ]
+    },
+    {
+      "source": "metric_dictionary",
+      "section": "5. 商品指标 / 商品收入",
+      "section_type": "metric",
+      "tables": [],
+      "fields": [],
+      "business_concepts": [
+        "5. 商品指标",
+        "商品收入"
+      ],
+      "time_attributes": [],
+      "grain": "business_key_or_detail",
+      "limitation_types": [],
+      "keywords": [
+        "品指",
+        "品指标",
+        "品收",
+        "品收入",
+        "商品",
+        "商品指",
+        "商品指标",
+        "商品收",
+        "商品收入",
+        "指标",
+        "收入"
+      ]
+    },
+    {
+      "source": "metric_dictionary",
+      "section": "5. 商品指标 / 毛利率",
+      "section_type": "metric",
+      "tables": [],
+      "fields": [],
+      "business_concepts": [
+        "5. 商品指标",
+        "毛利率"
+      ],
+      "time_attributes": [],
+      "grain": "",
+      "limitation_types": [],
+      "keywords": [
+        "利率",
+        "品指",
+        "品指标",
+        "商品",
+        "商品指",
+        "商品指标",
+        "指标",
+        "毛利",
+        "毛利率"
+      ]
+    },
+    {
+      "source": "metric_dictionary",
+      "section": "5. 商品指标 / 类目退货率",
+      "section_type": "metric",
+      "tables": [],
+      "fields": [],
+      "business_concepts": [
+        "5. 商品指标",
+        "类目退货率"
+      ],
+      "time_attributes": [],
+      "grain": "",
+      "limitation_types": [],
+      "keywords": [
+        "品指",
+        "品指标",
+        "商品",
+        "商品指",
+        "商品指标",
+        "指标",
+        "目退",
+        "目退货",
+        "目退货率",
+        "类目",
+        "类目退",
+        "类目退货",
+        "类目退货率",
+        "货率",
+        "退货",
+        "退货率"
+      ]
+    },
+    {
+      "source": "metric_dictionary",
+      "section": "6. RFM 指标 / R：Recency",
+      "section_type": "metric",
+      "tables": [],
+      "fields": [],
+      "business_concepts": [
+        "6. RFM 指标",
+        "Recency"
+      ],
+      "time_attributes": [],
+      "grain": "",
+      "limitation_types": [],
+      "keywords": [
+        "ce",
+        "cen",
+        "cenc",
+        "cy",
+        "ec",
+        "ece",
+        "ecen",
+        "en",
+        "enc",
+        "ency",
+        "fm",
+        "nc",
+        "ncy",
+        "re",
+        "rec",
+        "rece",
+        "recency",
+        "rf",
+        "rfm",
+        "指标"
+      ]
+    },
+    {
+      "source": "metric_dictionary",
+      "section": "6. RFM 指标 / F：Frequency",
+      "section_type": "metric",
+      "tables": [],
+      "fields": [],
+      "business_concepts": [
+        "6. RFM 指标",
+        "Frequency"
+      ],
+      "time_attributes": [],
+      "grain": "",
+      "limitation_types": [],
+      "keywords": [
+        "cy",
+        "en",
+        "enc",
+        "ency",
+        "eq",
+        "equ",
+        "eque",
+        "fm",
+        "fr",
+        "fre",
+        "freq",
+        "frequency",
+        "nc",
+        "ncy",
+        "qu",
+        "que",
+        "quen",
+        "re",
+        "req",
+        "requ",
+        "rf",
+        "rfm",
+        "ue",
+        "uen",
+        "uenc",
+        "指标"
+      ]
+    },
+    {
+      "source": "metric_dictionary",
+      "section": "6. RFM 指标 / M：Monetary",
+      "section_type": "metric",
+      "tables": [],
+      "fields": [],
+      "business_concepts": [
+        "6. RFM 指标",
+        "Monetary"
+      ],
+      "time_attributes": [],
+      "grain": "business_key_or_detail",
+      "limitation_types": [],
+      "keywords": [
+        "ar",
+        "ary",
+        "et",
+        "eta",
+        "etar",
+        "fm",
+        "mo",
+        "mon",
+        "mone",
+        "monetary",
+        "ne",
+        "net",
+        "neta",
+        "on",
+        "one",
+        "onet",
+        "rf",
+        "rfm",
+        "ry",
+        "ta",
+        "tar",
+        "tary",
+        "指标"
+      ]
+    },
+    {
+      "source": "metric_dictionary",
+      "section": "6. RFM 指标 / RFM 打分",
+      "section_type": "metric",
+      "tables": [],
+      "fields": [],
+      "business_concepts": [
+        "6. RFM 指标",
+        "RFM 打分"
+      ],
+      "time_attributes": [],
+      "grain": "",
+      "limitation_types": [],
+      "keywords": [
+        "fm",
+        "rf",
+        "rfm",
+        "打分",
+        "指标"
+      ]
+    },
+    {
+      "source": "metric_dictionary",
+      "section": "6. RFM 指标 / RFM 分层",
+      "section_type": "metric",
+      "tables": [],
+      "fields": [],
+      "business_concepts": [
+        "6. RFM 指标",
+        "RFM 分层"
+      ],
+      "time_attributes": [],
+      "grain": "",
+      "limitation_types": [],
+      "keywords": [
+        "fm",
+        "rf",
+        "rfm",
+        "分层",
+        "指标"
+      ]
+    },
+    {
+      "source": "metric_dictionary",
+      "section": "7. 指标使用规则",
+      "section_type": "metric",
+      "tables": [],
+      "fields": [],
+      "business_concepts": [
+        "7. 指标使用规则"
+      ],
+      "time_attributes": [],
+      "grain": "",
+      "limitation_types": [
+        "不能"
+      ],
+      "keywords": [
+        "使用",
+        "使用规",
+        "使用规则",
+        "指标",
+        "指标使",
+        "指标使用",
+        "指标使用规则",
+        "标使",
+        "标使用",
+        "标使用规",
+        "用规",
+        "用规则",
+        "规则"
+      ]
+    },
+    {
+      "source": "analysis_report",
+      "section": "正文",
+      "section_type": "analysis",
+      "tables": [],
+      "fields": [],
+      "business_concepts": [
+        "正文"
+      ],
+      "time_attributes": [],
+      "grain": "",
+      "limitation_types": [],
+      "keywords": [
+        "正文"
+      ]
+    },
+    {
+      "source": "analysis_report",
+      "section": "1. 数据说明",
+      "section_type": "analysis",
+      "tables": [],
+      "fields": [],
+      "business_concepts": [
+        "1. 数据说明"
+      ],
+      "time_attributes": [],
+      "grain": "business_key_or_detail",
+      "limitation_types": [],
+      "keywords": [
+        "据说",
+        "据说明",
+        "数据",
+        "数据说",
+        "数据说明",
+        "说明"
+      ]
+    },
+    {
+      "source": "analysis_report",
+      "section": "2. 核心结论 / 2.1 类目集中度较高",
+      "section_type": "analysis",
+      "tables": [],
+      "fields": [],
+      "business_concepts": [
+        "2. 核心结论",
+        "2.1 类目集中度较高"
+      ],
+      "time_attributes": [],
+      "grain": "",
+      "limitation_types": [],
+      "keywords": [
+        "中度",
+        "中度较",
+        "中度较高",
+        "度较",
+        "度较高",
+        "心结",
+        "心结论",
+        "核心",
+        "核心结",
+        "核心结论",
+        "目集",
+        "目集中",
+        "目集中度",
+        "类目",
+        "类目集",
+        "类目集中",
+        "类目集中度较高",
+        "结论",
+        "较高",
+        "集中",
+        "集中度",
+        "集中度较"
+      ]
+    },
+    {
+      "source": "analysis_report",
+      "section": "2. 核心结论 / 2.2 订单渠道表现",
+      "section_type": "analysis",
+      "tables": [
+        "orders",
+        "customers"
+      ],
+      "fields": [
+        "orders.channel",
+        "customers.channel"
+      ],
+      "business_concepts": [
+        "2. 核心结论",
+        "2.2 订单渠道表现"
+      ],
+      "time_attributes": [
+        "当前"
+      ],
+      "grain": "",
+      "limitation_types": [
+        "不能"
+      ],
+      "keywords": [
+        "单渠",
+        "单渠道",
+        "单渠道表",
+        "心结",
+        "心结论",
+        "核心",
+        "核心结",
+        "核心结论",
+        "渠道",
+        "渠道表",
+        "渠道表现",
+        "结论",
+        "表现",
+        "订单",
+        "订单渠",
+        "订单渠道",
+        "订单渠道表现",
+        "道表",
+        "道表现"
+      ]
+    },
+    {
+      "source": "analysis_report",
+      "section": "2. 核心结论 / 2.3 客户分层价值差异明显",
+      "section_type": "analysis",
+      "tables": [],
+      "fields": [],
+      "business_concepts": [
+        "2. 核心结论",
+        "2.3 客户分层价值差异明显"
+      ],
+      "time_attributes": [],
+      "grain": "",
+      "limitation_types": [],
+      "keywords": [
+        "价值",
+        "价值差",
+        "价值差异",
+        "值差",
+        "值差异",
+        "值差异明",
+        "分层",
+        "分层价",
+        "分层价值",
+        "客户",
+        "客户分",
+        "客户分层",
+        "客户分层价值差异明显",
+        "层价",
+        "层价值",
+        "层价值差",
+        "差异",
+        "差异明",
+        "差异明显",
+        "异明",
+        "异明显",
+        "心结",
+        "心结论",
+        "户分",
+        "户分层",
+        "户分层价",
+        "明显",
+        "核心",
+        "核心结",
+        "核心结论",
+        "结论"
+      ]
+    },
+    {
+      "source": "analysis_report",
+      "section": "2. 核心结论 / 2.4 复购和留存表现",
+      "section_type": "analysis",
+      "tables": [],
+      "fields": [],
+      "business_concepts": [
+        "2. 核心结论",
+        "2.4 复购和留存表现"
+      ],
+      "time_attributes": [],
+      "grain": "",
+      "limitation_types": [],
+      "keywords": [
+        "和留",
+        "和留存",
+        "和留存表",
+        "复购",
+        "复购和",
+        "复购和留",
+        "复购和留存表现",
+        "存表",
+        "存表现",
+        "心结",
+        "心结论",
+        "核心",
+        "核心结",
+        "核心结论",
+        "留存",
+        "留存表",
+        "留存表现",
+        "结论",
+        "表现",
+        "购和",
+        "购和留",
+        "购和留存"
+      ]
+    },
+    {
+      "source": "analysis_report",
+      "section": "2. 核心结论 / 2.5 退货主要集中在少数原因和商品",
+      "section_type": "analysis",
+      "tables": [],
+      "fields": [],
+      "business_concepts": [
+        "2. 核心结论",
+        "2.5 退货主要集中在少数原因和商品"
+      ],
+      "time_attributes": [],
+      "grain": "",
+      "limitation_types": [],
+      "keywords": [
+        "中在",
+        "中在少",
+        "中在少数",
+        "主要",
+        "主要集",
+        "主要集中",
+        "原因",
+        "原因和",
+        "原因和商",
+        "和商",
+        "和商品",
+        "商品",
+        "因和",
+        "因和商",
+        "因和商品",
+        "在少",
+        "在少数",
+        "在少数原",
+        "少数",
+        "少数原",
+        "少数原因",
+        "心结",
+        "心结论",
+        "数原",
+        "数原因",
+        "数原因和",
+        "核心",
+        "核心结",
+        "核心结论",
+        "结论",
+        "要集",
+        "要集中",
+        "要集中在",
+        "货主",
+        "货主要",
+        "货主要集",
+        "退货",
+        "退货主",
+        "退货主要",
+        "退货主要集中在少数原因和商品",
+        "集中",
+        "集中在",
+        "集中在少"
+      ]
+    },
+    {
+      "source": "analysis_report",
+      "section": "3. 业务建议",
+      "section_type": "analysis",
+      "tables": [],
+      "fields": [],
+      "business_concepts": [
+        "3. 业务建议"
+      ],
+      "time_attributes": [],
+      "grain": "",
+      "limitation_types": [],
+      "keywords": [
+        "业务",
+        "业务建",
+        "业务建议",
+        "务建",
+        "务建议",
+        "建议"
+      ]
+    },
+    {
+      "source": "analysis_report",
+      "section": "4. 面试表达",
+      "section_type": "analysis",
+      "tables": [],
+      "fields": [],
+      "business_concepts": [
+        "4. 面试表达"
+      ],
+      "time_attributes": [],
+      "grain": "business_key_or_detail",
+      "limitation_types": [],
+      "keywords": [
+        "表达",
+        "试表",
+        "试表达",
+        "面试",
+        "面试表",
+        "面试表达"
+      ]
+    },
+    {
+      "source": "analysis_report",
+      "section": "5. 局限性",
+      "section_type": "analysis",
+      "tables": [],
+      "fields": [],
+      "business_concepts": [
+        "5. 局限性"
+      ],
+      "time_attributes": [
+        "当前"
+      ],
+      "grain": "",
+      "limitation_types": [
+        "不能",
+        "缺少",
+        "无法"
+      ],
+      "keywords": [
+        "局限",
+        "局限性",
+        "限性"
+      ]
+    },
+    {
+      "source": "schema_card",
+      "section": "正文",
+      "section_type": "schema",
+      "tables": [],
+      "fields": [],
+      "business_concepts": [
+        "正文"
+      ],
+      "time_attributes": [],
+      "grain": "",
+      "limitation_types": [],
+      "keywords": [
+        "正文"
+      ]
+    },
+    {
+      "source": "schema_card",
+      "section": "1. 使用边界",
+      "section_type": "schema",
+      "tables": [],
+      "fields": [],
+      "business_concepts": [
+        "1. 使用边界"
+      ],
+      "time_attributes": [
+        "当前"
+      ],
+      "grain": "business_key_or_detail",
+      "limitation_types": [
+        "无法",
+        "风险"
+      ],
+      "keywords": [
+        "使用",
+        "使用边",
+        "使用边界",
+        "用边",
+        "用边界",
+        "边界"
+      ]
+    },
+    {
+      "source": "schema_card",
+      "section": "2. 数据库位置",
+      "section_type": "analysis",
+      "tables": [],
+      "fields": [],
+      "business_concepts": [
+        "2. 数据库位置"
+      ],
+      "time_attributes": [
+        "当前"
+      ],
+      "grain": "",
+      "limitation_types": [],
+      "keywords": [
+        "位置",
+        "库位",
+        "库位置",
+        "据库",
+        "据库位",
+        "据库位置",
+        "数据",
+        "数据库",
+        "数据库位",
+        "数据库位置"
+      ]
+    },
+    {
+      "source": "schema_card",
+      "section": "3. 表关系",
+      "section_type": "analysis",
+      "tables": [
+        "customers",
+        "orders",
+        "order_items",
+        "products",
+        "returns"
+      ],
+      "fields": [
+        "returns.item_id"
+      ],
+      "business_concepts": [
+        "3. 表关系"
+      ],
+      "time_attributes": [
+        "当前"
+      ],
+      "grain": "business_key_or_detail",
+      "limitation_types": [
+        "不能"
+      ],
+      "keywords": [
+        "关系",
+        "表关",
+        "表关系"
+      ]
+    },
+    {
+      "source": "schema_card",
+      "section": "4. 全局查询规则 / 4.1 订单状态",
+      "section_type": "metric",
+      "tables": [],
+      "fields": [],
+      "business_concepts": [
+        "4. 全局查询规则",
+        "4.1 订单状态"
+      ],
+      "time_attributes": [],
+      "grain": "",
+      "limitation_types": [],
+      "keywords": [
+        "全局",
+        "全局查",
+        "全局查询",
+        "全局查询规则",
+        "单状",
+        "单状态",
+        "局查",
+        "局查询",
+        "局查询规",
+        "查询",
+        "查询规",
+        "查询规则",
+        "状态",
+        "规则",
+        "订单",
+        "订单状",
+        "订单状态",
+        "询规",
+        "询规则"
+      ]
+    },
+    {
+      "source": "schema_card",
+      "section": "4. 全局查询规则 / 4.2 订单数量",
+      "section_type": "analysis",
+      "tables": [
+        "order_items"
+      ],
+      "fields": [],
+      "business_concepts": [
+        "4. 全局查询规则",
+        "4.2 订单数量"
+      ],
+      "time_attributes": [],
+      "grain": "",
+      "limitation_types": [
+        "不能"
+      ],
+      "keywords": [
+        "全局",
+        "全局查",
+        "全局查询",
+        "全局查询规则",
+        "单数",
+        "单数量",
+        "局查",
+        "局查询",
+        "局查询规",
+        "数量",
+        "查询",
+        "查询规",
+        "查询规则",
+        "规则",
+        "订单",
+        "订单数",
+        "订单数量",
+        "询规",
+        "询规则"
+      ]
+    },
+    {
+      "source": "schema_card",
+      "section": "4. 全局查询规则 / 4.3 连接粒度",
+      "section_type": "analysis",
+      "tables": [
+        "order_items",
+        "orders"
+      ],
+      "fields": [
+        "orders.coupon_amount",
+        "orders.shipping_fee",
+        "orders.status",
+        "orders.channel"
+      ],
+      "business_concepts": [
+        "4. 全局查询规则",
+        "4.3 连接粒度"
+      ],
+      "time_attributes": [],
+      "grain": "business_key_or_detail",
+      "limitation_types": [],
+      "keywords": [
+        "全局",
+        "全局查",
+        "全局查询",
+        "全局查询规则",
+        "局查",
+        "局查询",
+        "局查询规",
+        "接粒",
+        "接粒度",
+        "查询",
+        "查询规",
+        "查询规则",
+        "粒度",
+        "规则",
+        "询规",
+        "询规则",
+        "连接",
+        "连接粒",
+        "连接粒度"
+      ]
+    },
+    {
+      "source": "schema_card",
+      "section": "4. 全局查询规则 / 4.4 当前属性与历史事实",
+      "section_type": "analysis",
+      "tables": [
+        "order_items",
+        "products"
+      ],
+      "fields": [
+        "order_items.unit_price",
+        "products.unit_price",
+        "products.cost"
+      ],
+      "business_concepts": [
+        "4. 全局查询规则",
+        "4.4 当前属性与历史事实"
+      ],
+      "time_attributes": [
+        "历史",
+        "当前"
+      ],
+      "grain": "",
+      "limitation_types": [
+        "不能"
+      ],
+      "keywords": [
+        "与历",
+        "与历史",
+        "与历史事",
+        "事实",
+        "全局",
+        "全局查",
+        "全局查询",
+        "全局查询规则",
+        "前属",
+        "前属性",
+        "前属性与",
+        "历史",
+        "历史事",
+        "历史事实",
+        "史事",
+        "史事实",
+        "局查",
+        "局查询",
+        "局查询规",
+        "属性",
+        "属性与",
+        "属性与历",
+        "当前",
+        "当前属",
+        "当前属性",
+        "当前属性与历史事实",
+        "性与",
+        "性与历",
+        "性与历史",
+        "查询",
+        "查询规",
+        "查询规则",
+        "规则",
+        "询规",
+        "询规则"
+      ]
+    },
+    {
+      "source": "schema_card",
+      "section": "4. 全局查询规则 / 4.5 渠道口径",
+      "section_type": "analysis",
+      "tables": [
+        "customers",
+        "orders"
+      ],
+      "fields": [
+        "customers.channel",
+        "orders.channel"
+      ],
+      "business_concepts": [
+        "4. 全局查询规则",
+        "4.5 渠道口径"
+      ],
+      "time_attributes": [],
+      "grain": "",
+      "limitation_types": [
+        "不能"
+      ],
+      "keywords": [
+        "全局",
+        "全局查",
+        "全局查询",
+        "全局查询规则",
+        "口径",
+        "局查",
+        "局查询",
+        "局查询规",
+        "查询",
+        "查询规",
+        "查询规则",
+        "渠道",
+        "渠道口",
+        "渠道口径",
+        "规则",
+        "询规",
+        "询规则",
+        "道口",
+        "道口径"
+      ]
+    },
+    {
+      "source": "schema_card",
+      "section": "4. 全局查询规则 / 4.6 客户计数",
+      "section_type": "analysis",
+      "tables": [],
+      "fields": [],
+      "business_concepts": [
+        "4. 全局查询规则",
+        "4.6 客户计数"
+      ],
+      "time_attributes": [],
+      "grain": "",
+      "limitation_types": [],
+      "keywords": [
+        "全局",
+        "全局查",
+        "全局查询",
+        "全局查询规则",
+        "客户",
+        "客户计",
+        "客户计数",
+        "局查",
+        "局查询",
+        "局查询规",
+        "户计",
+        "户计数",
+        "查询",
+        "查询规",
+        "查询规则",
+        "规则",
+        "计数",
+        "询规",
+        "询规则"
+      ]
+    },
+    {
+      "source": "schema_card",
+      "section": "4. 全局查询规则 / 4.7 退货归因",
+      "section_type": "analysis",
+      "tables": [
+        "returns",
+        "order_items"
+      ],
+      "fields": [
+        "returns.item_id"
+      ],
+      "business_concepts": [
+        "4. 全局查询规则",
+        "4.7 退货归因"
+      ],
+      "time_attributes": [
+        "当前"
+      ],
+      "grain": "",
+      "limitation_types": [
+        "不能"
+      ],
+      "keywords": [
+        "全局",
+        "全局查",
+        "全局查询",
+        "全局查询规则",
+        "局查",
+        "局查询",
+        "局查询规",
+        "归因",
+        "查询",
+        "查询规",
+        "查询规则",
+        "规则",
+        "询规",
+        "询规则",
+        "货归",
+        "货归因",
+        "退货",
+        "退货归",
+        "退货归因"
+      ]
+    },
+    {
+      "source": "schema_card",
+      "section": "5.1 customers / 业务用途",
+      "section_type": "analysis",
+      "tables": [
+        "customers"
+      ],
+      "fields": [],
+      "business_concepts": [
+        "5.1 customers",
+        "业务用途"
+      ],
+      "time_attributes": [
+        "当前"
+      ],
+      "grain": "",
+      "limitation_types": [],
+      "keywords": [
+        "cu",
+        "cus",
+        "cust",
+        "customers",
+        "er",
+        "ers",
+        "me",
+        "mer",
+        "mers",
+        "om",
+        "ome",
+        "omer",
+        "rs",
+        "st",
+        "sto",
+        "stom",
+        "to",
+        "tom",
+        "tome",
+        "us",
+        "ust",
+        "usto",
+        "业务",
+        "业务用",
+        "业务用途",
+        "务用",
+        "务用途",
+        "用途"
+      ]
+    },
+    {
+      "source": "schema_card",
+      "section": "5.1 customers / 数据粒度",
+      "section_type": "analysis",
+      "tables": [
+        "customers"
+      ],
+      "fields": [],
+      "business_concepts": [
+        "5.1 customers",
+        "数据粒度"
+      ],
+      "time_attributes": [],
+      "grain": "business_key_or_detail",
+      "limitation_types": [],
+      "keywords": [
+        "cu",
+        "cus",
+        "cust",
+        "customers",
+        "er",
+        "ers",
+        "me",
+        "mer",
+        "mers",
+        "om",
+        "ome",
+        "omer",
+        "rs",
+        "st",
+        "sto",
+        "stom",
+        "to",
+        "tom",
+        "tome",
+        "us",
+        "ust",
+        "usto",
+        "据粒",
+        "据粒度",
+        "数据",
+        "数据粒",
+        "数据粒度",
+        "粒度"
+      ]
+    },
+    {
+      "source": "schema_card",
+      "section": "5.1 customers / 键",
+      "section_type": "analysis",
+      "tables": [
+        "customers"
+      ],
+      "fields": [],
+      "business_concepts": [
+        "5.1 customers"
+      ],
+      "time_attributes": [
+        "当前"
+      ],
+      "grain": "business_key_or_detail",
+      "limitation_types": [],
+      "keywords": [
+        "cu",
+        "cus",
+        "cust",
+        "customers",
+        "er",
+        "ers",
+        "me",
+        "mer",
+        "mers",
+        "om",
+        "ome",
+        "omer",
+        "rs",
+        "st",
+        "sto",
+        "stom",
+        "to",
+        "tom",
+        "tome",
+        "us",
+        "ust",
+        "usto"
+      ]
+    },
+    {
+      "source": "schema_card",
+      "section": "5.1 customers / 字段",
+      "section_type": "schema",
+      "tables": [
+        "customers"
+      ],
+      "fields": [],
+      "business_concepts": [
+        "5.1 customers",
+        "字段"
+      ],
+      "time_attributes": [
+        "当前"
+      ],
+      "grain": "business_key_or_detail",
+      "limitation_types": [],
+      "keywords": [
+        "cu",
+        "cus",
+        "cust",
+        "customers",
+        "er",
+        "ers",
+        "me",
+        "mer",
+        "mers",
+        "om",
+        "ome",
+        "omer",
+        "rs",
+        "st",
+        "sto",
+        "stom",
+        "to",
+        "tom",
+        "tome",
+        "us",
+        "ust",
+        "usto",
+        "字段"
+      ]
+    },
+    {
+      "source": "schema_card",
+      "section": "5.1 customers / 风险和限制",
+      "section_type": "risk",
+      "tables": [
+        "customers"
+      ],
+      "fields": [],
+      "business_concepts": [
+        "5.1 customers",
+        "风险和限制"
+      ],
+      "time_attributes": [
+        "历史",
+        "当前"
+      ],
+      "grain": "",
+      "limitation_types": [
+        "不能",
+        "没有",
+        "限制",
+        "风险"
+      ],
+      "keywords": [
+        "cu",
+        "cus",
+        "cust",
+        "customers",
+        "er",
+        "ers",
+        "me",
+        "mer",
+        "mers",
+        "om",
+        "ome",
+        "omer",
+        "rs",
+        "st",
+        "sto",
+        "stom",
+        "to",
+        "tom",
+        "tome",
+        "us",
+        "ust",
+        "usto",
+        "和限",
+        "和限制",
+        "限制",
+        "险和",
+        "险和限",
+        "险和限制",
+        "风险",
+        "风险和",
+        "风险和限",
+        "风险和限制"
+      ]
+    },
+    {
+      "source": "schema_card",
+      "section": "5.1 customers / 可支持指标",
+      "section_type": "metric",
+      "tables": [
+        "customers"
+      ],
+      "fields": [],
+      "business_concepts": [
+        "5.1 customers",
+        "可支持指标"
+      ],
+      "time_attributes": [],
+      "grain": "",
+      "limitation_types": [],
+      "keywords": [
+        "cu",
+        "cus",
+        "cust",
+        "customers",
+        "er",
+        "ers",
+        "me",
+        "mer",
+        "mers",
+        "om",
+        "ome",
+        "omer",
+        "rs",
+        "st",
+        "sto",
+        "stom",
+        "to",
+        "tom",
+        "tome",
+        "us",
+        "ust",
+        "usto",
+        "可支",
+        "可支持",
+        "可支持指",
+        "可支持指标",
+        "持指",
+        "持指标",
+        "指标",
+        "支持",
+        "支持指",
+        "支持指标"
+      ]
+    },
+    {
+      "source": "schema_card",
+      "section": "5.2 products / 业务用途",
+      "section_type": "analysis",
+      "tables": [
+        "products"
+      ],
+      "fields": [],
+      "business_concepts": [
+        "5.2 products",
+        "业务用途"
+      ],
+      "time_attributes": [
+        "当前"
+      ],
+      "grain": "",
+      "limitation_types": [],
+      "keywords": [
+        "ct",
+        "cts",
+        "du",
+        "duc",
+        "duct",
+        "od",
+        "odu",
+        "oduc",
+        "pr",
+        "pro",
+        "prod",
+        "products",
+        "ro",
+        "rod",
+        "rodu",
+        "ts",
+        "uc",
+        "uct",
+        "ucts",
+        "业务",
+        "业务用",
+        "业务用途",
+        "务用",
+        "务用途",
+        "用途"
+      ]
+    },
+    {
+      "source": "schema_card",
+      "section": "5.2 products / 数据粒度",
+      "section_type": "analysis",
+      "tables": [
+        "products"
+      ],
+      "fields": [],
+      "business_concepts": [
+        "5.2 products",
+        "数据粒度"
+      ],
+      "time_attributes": [],
+      "grain": "business_key_or_detail",
+      "limitation_types": [],
+      "keywords": [
+        "ct",
+        "cts",
+        "du",
+        "duc",
+        "duct",
+        "od",
+        "odu",
+        "oduc",
+        "pr",
+        "pro",
+        "prod",
+        "products",
+        "ro",
+        "rod",
+        "rodu",
+        "ts",
+        "uc",
+        "uct",
+        "ucts",
+        "据粒",
+        "据粒度",
+        "数据",
+        "数据粒",
+        "数据粒度",
+        "粒度"
+      ]
+    },
+    {
+      "source": "schema_card",
+      "section": "5.2 products / 键",
+      "section_type": "analysis",
+      "tables": [
+        "products"
+      ],
+      "fields": [],
+      "business_concepts": [
+        "5.2 products"
+      ],
+      "time_attributes": [
+        "当前"
+      ],
+      "grain": "business_key_or_detail",
+      "limitation_types": [],
+      "keywords": [
+        "ct",
+        "cts",
+        "du",
+        "duc",
+        "duct",
+        "od",
+        "odu",
+        "oduc",
+        "pr",
+        "pro",
+        "prod",
+        "products",
+        "ro",
+        "rod",
+        "rodu",
+        "ts",
+        "uc",
+        "uct",
+        "ucts"
+      ]
+    },
+    {
+      "source": "schema_card",
+      "section": "5.2 products / 字段",
+      "section_type": "schema",
+      "tables": [
+        "products"
+      ],
+      "fields": [],
+      "business_concepts": [
+        "5.2 products",
+        "字段"
+      ],
+      "time_attributes": [
+        "当前"
+      ],
+      "grain": "business_key_or_detail",
+      "limitation_types": [],
+      "keywords": [
+        "ct",
+        "cts",
+        "du",
+        "duc",
+        "duct",
+        "od",
+        "odu",
+        "oduc",
+        "pr",
+        "pro",
+        "prod",
+        "products",
+        "ro",
+        "rod",
+        "rodu",
+        "ts",
+        "uc",
+        "uct",
+        "ucts",
+        "字段"
+      ]
+    },
+    {
+      "source": "schema_card",
+      "section": "5.2 products / 风险和限制",
+      "section_type": "risk",
+      "tables": [
+        "products"
+      ],
+      "fields": [],
+      "business_concepts": [
+        "5.2 products",
+        "风险和限制"
+      ],
+      "time_attributes": [
+        "历史",
+        "当前"
+      ],
+      "grain": "",
+      "limitation_types": [
+        "不能",
+        "限制",
+        "风险"
+      ],
+      "keywords": [
+        "ct",
+        "cts",
+        "du",
+        "duc",
+        "duct",
+        "od",
+        "odu",
+        "oduc",
+        "pr",
+        "pro",
+        "prod",
+        "products",
+        "ro",
+        "rod",
+        "rodu",
+        "ts",
+        "uc",
+        "uct",
+        "ucts",
+        "和限",
+        "和限制",
+        "限制",
+        "险和",
+        "险和限",
+        "险和限制",
+        "风险",
+        "风险和",
+        "风险和限",
+        "风险和限制"
+      ]
+    },
+    {
+      "source": "schema_card",
+      "section": "5.2 products / 可支持指标",
+      "section_type": "metric",
+      "tables": [
+        "products"
+      ],
+      "fields": [],
+      "business_concepts": [
+        "5.2 products",
+        "可支持指标"
+      ],
+      "time_attributes": [
+        "当前"
+      ],
+      "grain": "",
+      "limitation_types": [],
+      "keywords": [
+        "ct",
+        "cts",
+        "du",
+        "duc",
+        "duct",
+        "od",
+        "odu",
+        "oduc",
+        "pr",
+        "pro",
+        "prod",
+        "products",
+        "ro",
+        "rod",
+        "rodu",
+        "ts",
+        "uc",
+        "uct",
+        "ucts",
+        "可支",
+        "可支持",
+        "可支持指",
+        "可支持指标",
+        "持指",
+        "持指标",
+        "指标",
+        "支持",
+        "支持指",
+        "支持指标"
+      ]
+    },
+    {
+      "source": "schema_card",
+      "section": "5.3 orders / 业务用途",
+      "section_type": "analysis",
+      "tables": [
+        "orders"
+      ],
+      "fields": [],
+      "business_concepts": [
+        "5.3 orders",
+        "业务用途"
+      ],
+      "time_attributes": [],
+      "grain": "",
+      "limitation_types": [],
+      "keywords": [
+        "de",
+        "der",
+        "ders",
+        "er",
+        "ers",
+        "or",
+        "ord",
+        "orde",
+        "orders",
+        "rd",
+        "rde",
+        "rder",
+        "rs",
+        "业务",
+        "业务用",
+        "业务用途",
+        "务用",
+        "务用途",
+        "用途"
+      ]
+    },
+    {
+      "source": "schema_card",
+      "section": "5.3 orders / 数据粒度",
+      "section_type": "analysis",
+      "tables": [
+        "orders"
+      ],
+      "fields": [],
+      "business_concepts": [
+        "5.3 orders",
+        "数据粒度"
+      ],
+      "time_attributes": [],
+      "grain": "business_key_or_detail",
+      "limitation_types": [],
+      "keywords": [
+        "de",
+        "der",
+        "ders",
+        "er",
+        "ers",
+        "or",
+        "ord",
+        "orde",
+        "orders",
+        "rd",
+        "rde",
+        "rder",
+        "rs",
+        "据粒",
+        "据粒度",
+        "数据",
+        "数据粒",
+        "数据粒度",
+        "粒度"
+      ]
+    },
+    {
+      "source": "schema_card",
+      "section": "5.3 orders / 键",
+      "section_type": "analysis",
+      "tables": [
+        "orders",
+        "customers"
+      ],
+      "fields": [
+        "customers.customer_id"
+      ],
+      "business_concepts": [
+        "5.3 orders"
+      ],
+      "time_attributes": [
+        "当前"
+      ],
+      "grain": "business_key_or_detail",
+      "limitation_types": [],
+      "keywords": [
+        "de",
+        "der",
+        "ders",
+        "er",
+        "ers",
+        "or",
+        "ord",
+        "orde",
+        "orders",
+        "rd",
+        "rde",
+        "rder",
+        "rs"
+      ]
+    },
+    {
+      "source": "schema_card",
+      "section": "5.3 orders / 字段",
+      "section_type": "schema",
+      "tables": [
+        "orders"
+      ],
+      "fields": [],
+      "business_concepts": [
+        "5.3 orders",
+        "字段"
+      ],
+      "time_attributes": [
+        "下单时"
+      ],
+      "grain": "business_key_or_detail",
+      "limitation_types": [],
+      "keywords": [
+        "de",
+        "der",
+        "ders",
+        "er",
+        "ers",
+        "or",
+        "ord",
+        "orde",
+        "orders",
+        "rd",
+        "rde",
+        "rder",
+        "rs",
+        "字段"
+      ]
+    },
+    {
+      "source": "schema_card",
+      "section": "5.3 orders / 风险和限制",
+      "section_type": "risk",
+      "tables": [
+        "orders",
+        "order_items"
+      ],
+      "fields": [],
+      "business_concepts": [
+        "5.3 orders",
+        "风险和限制"
+      ],
+      "time_attributes": [],
+      "grain": "business_key_or_detail",
+      "limitation_types": [
+        "不能",
+        "限制",
+        "风险"
+      ],
+      "keywords": [
+        "de",
+        "der",
+        "ders",
+        "er",
+        "ers",
+        "or",
+        "ord",
+        "orde",
+        "orders",
+        "rd",
+        "rde",
+        "rder",
+        "rs",
+        "和限",
+        "和限制",
+        "限制",
+        "险和",
+        "险和限",
+        "险和限制",
+        "风险",
+        "风险和",
+        "风险和限",
+        "风险和限制"
+      ]
+    },
+    {
+      "source": "schema_card",
+      "section": "5.3 orders / 可支持指标",
+      "section_type": "metric",
+      "tables": [
+        "orders"
+      ],
+      "fields": [],
+      "business_concepts": [
+        "5.3 orders",
+        "可支持指标"
+      ],
+      "time_attributes": [],
+      "grain": "",
+      "limitation_types": [],
+      "keywords": [
+        "de",
+        "der",
+        "ders",
+        "er",
+        "ers",
+        "or",
+        "ord",
+        "orde",
+        "orders",
+        "rd",
+        "rde",
+        "rder",
+        "rs",
+        "可支",
+        "可支持",
+        "可支持指",
+        "可支持指标",
+        "持指",
+        "持指标",
+        "指标",
+        "支持",
+        "支持指",
+        "支持指标"
+      ]
+    },
+    {
+      "source": "schema_card",
+      "section": "5.4 order_items / 业务用途",
+      "section_type": "analysis",
+      "tables": [
+        "order_items"
+      ],
+      "fields": [],
+      "business_concepts": [
+        "5.4 order_items",
+        "业务用途"
+      ],
+      "time_attributes": [],
+      "grain": "",
+      "limitation_types": [],
+      "keywords": [
+        "de",
+        "der",
+        "em",
+        "ems",
+        "er",
+        "it",
+        "ite",
+        "item",
+        "items",
+        "ms",
+        "or",
+        "ord",
+        "orde",
+        "order",
+        "rd",
+        "rde",
+        "rder",
+        "te",
+        "tem",
+        "tems",
+        "业务",
+        "业务用",
+        "业务用途",
+        "务用",
+        "务用途",
+        "用途"
+      ]
+    },
+    {
+      "source": "schema_card",
+      "section": "5.4 order_items / 数据粒度",
+      "section_type": "analysis",
+      "tables": [
+        "order_items"
+      ],
+      "fields": [],
+      "business_concepts": [
+        "5.4 order_items",
+        "数据粒度"
+      ],
+      "time_attributes": [],
+      "grain": "business_key_or_detail",
+      "limitation_types": [],
+      "keywords": [
+        "de",
+        "der",
+        "em",
+        "ems",
+        "er",
+        "it",
+        "ite",
+        "item",
+        "items",
+        "ms",
+        "or",
+        "ord",
+        "orde",
+        "order",
+        "rd",
+        "rde",
+        "rder",
+        "te",
+        "tem",
+        "tems",
+        "据粒",
+        "据粒度",
+        "数据",
+        "数据粒",
+        "数据粒度",
+        "粒度"
+      ]
+    },
+    {
+      "source": "schema_card",
+      "section": "5.4 order_items / 键",
+      "section_type": "analysis",
+      "tables": [
+        "order_items",
+        "orders",
+        "products"
+      ],
+      "fields": [
+        "orders.order_id",
+        "products.product_id"
+      ],
+      "business_concepts": [
+        "5.4 order_items"
+      ],
+      "time_attributes": [
+        "当前"
+      ],
+      "grain": "business_key_or_detail",
+      "limitation_types": [],
+      "keywords": [
+        "de",
+        "der",
+        "em",
+        "ems",
+        "er",
+        "it",
+        "ite",
+        "item",
+        "items",
+        "ms",
+        "or",
+        "ord",
+        "orde",
+        "order",
+        "rd",
+        "rde",
+        "rder",
+        "te",
+        "tem",
+        "tems"
+      ]
+    },
+    {
+      "source": "schema_card",
+      "section": "5.4 order_items / 字段",
+      "section_type": "schema",
+      "tables": [
+        "order_items"
+      ],
+      "fields": [],
+      "business_concepts": [
+        "5.4 order_items",
+        "字段"
+      ],
+      "time_attributes": [
+        "历史",
+        "快照"
+      ],
+      "grain": "business_key_or_detail",
+      "limitation_types": [],
+      "keywords": [
+        "de",
+        "der",
+        "em",
+        "ems",
+        "er",
+        "it",
+        "ite",
+        "item",
+        "items",
+        "ms",
+        "or",
+        "ord",
+        "orde",
+        "order",
+        "rd",
+        "rde",
+        "rder",
+        "te",
+        "tem",
+        "tems",
+        "字段"
+      ]
+    },
+    {
+      "source": "schema_card",
+      "section": "5.4 order_items / 风险和限制",
+      "section_type": "risk",
+      "tables": [
+        "order_items"
+      ],
+      "fields": [],
+      "business_concepts": [
+        "5.4 order_items",
+        "风险和限制"
+      ],
+      "time_attributes": [
+        "历史"
+      ],
+      "grain": "business_key_or_detail",
+      "limitation_types": [
+        "不能",
+        "限制",
+        "风险"
+      ],
+      "keywords": [
+        "de",
+        "der",
+        "em",
+        "ems",
+        "er",
+        "it",
+        "ite",
+        "item",
+        "items",
+        "ms",
+        "or",
+        "ord",
+        "orde",
+        "order",
+        "rd",
+        "rde",
+        "rder",
+        "te",
+        "tem",
+        "tems",
+        "和限",
+        "和限制",
+        "限制",
+        "险和",
+        "险和限",
+        "险和限制",
+        "风险",
+        "风险和",
+        "风险和限",
+        "风险和限制"
+      ]
+    },
+    {
+      "source": "schema_card",
+      "section": "5.4 order_items / 可支持指标",
+      "section_type": "metric",
+      "tables": [
+        "order_items"
+      ],
+      "fields": [],
+      "business_concepts": [
+        "5.4 order_items",
+        "可支持指标"
+      ],
+      "time_attributes": [],
+      "grain": "",
+      "limitation_types": [],
+      "keywords": [
+        "de",
+        "der",
+        "em",
+        "ems",
+        "er",
+        "it",
+        "ite",
+        "item",
+        "items",
+        "ms",
+        "or",
+        "ord",
+        "orde",
+        "order",
+        "rd",
+        "rde",
+        "rder",
+        "te",
+        "tem",
+        "tems",
+        "可支",
+        "可支持",
+        "可支持指",
+        "可支持指标",
+        "持指",
+        "持指标",
+        "指标",
+        "支持",
+        "支持指",
+        "支持指标"
+      ]
+    },
+    {
+      "source": "schema_card",
+      "section": "5.5 returns / 业务用途",
+      "section_type": "analysis",
+      "tables": [
+        "returns"
+      ],
+      "fields": [],
+      "business_concepts": [
+        "5.5 returns",
+        "业务用途"
+      ],
+      "time_attributes": [],
+      "grain": "",
+      "limitation_types": [],
+      "keywords": [
+        "et",
+        "etu",
+        "etur",
+        "ns",
+        "re",
+        "ret",
+        "retu",
+        "returns",
+        "rn",
+        "rns",
+        "tu",
+        "tur",
+        "turn",
+        "ur",
+        "urn",
+        "urns",
+        "业务",
+        "业务用",
+        "业务用途",
+        "务用",
+        "务用途",
+        "用途"
+      ]
+    },
+    {
+      "source": "schema_card",
+      "section": "5.5 returns / 当前数据粒度",
+      "section_type": "analysis",
+      "tables": [
+        "returns"
+      ],
+      "fields": [],
+      "business_concepts": [
+        "5.5 returns",
+        "当前数据粒度"
+      ],
+      "time_attributes": [
+        "当前"
+      ],
+      "grain": "business_key_or_detail",
+      "limitation_types": [],
+      "keywords": [
+        "et",
+        "etu",
+        "etur",
+        "ns",
+        "re",
+        "ret",
+        "retu",
+        "returns",
+        "rn",
+        "rns",
+        "tu",
+        "tur",
+        "turn",
+        "ur",
+        "urn",
+        "urns",
+        "前数",
+        "前数据",
+        "前数据粒",
+        "当前",
+        "当前数",
+        "当前数据",
+        "当前数据粒度",
+        "据粒",
+        "据粒度",
+        "数据",
+        "数据粒",
+        "数据粒度",
+        "粒度"
+      ]
+    },
+    {
+      "source": "schema_card",
+      "section": "5.5 returns / 目标数据粒度",
+      "section_type": "analysis",
+      "tables": [
+        "returns",
+        "order_items"
+      ],
+      "fields": [
+        "order_items.item_id"
+      ],
+      "business_concepts": [
+        "5.5 returns",
+        "目标数据粒度"
+      ],
+      "time_attributes": [],
+      "grain": "business_key_or_detail",
+      "limitation_types": [],
+      "keywords": [
+        "et",
+        "etu",
+        "etur",
+        "ns",
+        "re",
+        "ret",
+        "retu",
+        "returns",
+        "rn",
+        "rns",
+        "tu",
+        "tur",
+        "turn",
+        "ur",
+        "urn",
+        "urns",
+        "据粒",
+        "据粒度",
+        "数据",
+        "数据粒",
+        "数据粒度",
+        "标数",
+        "标数据",
+        "标数据粒",
+        "目标",
+        "目标数",
+        "目标数据",
+        "目标数据粒度",
+        "粒度"
+      ]
+    },
+    {
+      "source": "schema_card",
+      "section": "5.5 returns / 键",
+      "section_type": "analysis",
+      "tables": [
+        "returns",
+        "orders",
+        "products"
+      ],
+      "fields": [
+        "orders.order_id",
+        "products.product_id"
+      ],
+      "business_concepts": [
+        "5.5 returns"
+      ],
+      "time_attributes": [
+        "当前"
+      ],
+      "grain": "business_key_or_detail",
+      "limitation_types": [],
+      "keywords": [
+        "et",
+        "etu",
+        "etur",
+        "ns",
+        "re",
+        "ret",
+        "retu",
+        "returns",
+        "rn",
+        "rns",
+        "tu",
+        "tur",
+        "turn",
+        "ur",
+        "urn",
+        "urns"
+      ]
+    },
+    {
+      "source": "schema_card",
+      "section": "5.5 returns / 字段",
+      "section_type": "schema",
+      "tables": [
+        "returns"
+      ],
+      "fields": [],
+      "business_concepts": [
+        "5.5 returns",
+        "字段"
+      ],
+      "time_attributes": [],
+      "grain": "business_key_or_detail",
+      "limitation_types": [],
+      "keywords": [
+        "et",
+        "etu",
+        "etur",
+        "ns",
+        "re",
+        "ret",
+        "retu",
+        "returns",
+        "rn",
+        "rns",
+        "tu",
+        "tur",
+        "turn",
+        "ur",
+        "urn",
+        "urns",
+        "字段"
+      ]
+    },
+    {
+      "source": "schema_card",
+      "section": "5.5 returns / 风险和限制",
+      "section_type": "risk",
+      "tables": [
+        "returns"
+      ],
+      "fields": [],
+      "business_concepts": [
+        "5.5 returns",
+        "风险和限制"
+      ],
+      "time_attributes": [
+        "当前"
+      ],
+      "grain": "",
+      "limitation_types": [
+        "不能",
+        "缺少",
+        "没有",
+        "限制",
+        "风险"
+      ],
+      "keywords": [
+        "et",
+        "etu",
+        "etur",
+        "ns",
+        "re",
+        "ret",
+        "retu",
+        "returns",
+        "rn",
+        "rns",
+        "tu",
+        "tur",
+        "turn",
+        "ur",
+        "urn",
+        "urns",
+        "和限",
+        "和限制",
+        "限制",
+        "险和",
+        "险和限",
+        "险和限制",
+        "风险",
+        "风险和",
+        "风险和限",
+        "风险和限制"
+      ]
+    },
+    {
+      "source": "schema_card",
+      "section": "5.5 returns / 可支持指标",
+      "section_type": "metric",
+      "tables": [
+        "returns"
+      ],
+      "fields": [],
+      "business_concepts": [
+        "5.5 returns",
+        "可支持指标"
+      ],
+      "time_attributes": [],
+      "grain": "",
+      "limitation_types": [],
+      "keywords": [
+        "et",
+        "etu",
+        "etur",
+        "ns",
+        "re",
+        "ret",
+        "retu",
+        "returns",
+        "rn",
+        "rns",
+        "tu",
+        "tur",
+        "turn",
+        "ur",
+        "urn",
+        "urns",
+        "可支",
+        "可支持",
+        "可支持指",
+        "可支持指标",
+        "持指",
+        "持指标",
+        "指标",
+        "支持",
+        "支持指",
+        "支持指标"
+      ]
+    },
+    {
+      "source": "schema_card",
+      "section": "6. 建议变更",
+      "section_type": "analysis",
+      "tables": [],
+      "fields": [],
+      "business_concepts": [
+        "6. 建议变更"
+      ],
+      "time_attributes": [
+        "当前"
+      ],
+      "grain": "",
+      "limitation_types": [],
+      "keywords": [
+        "变更",
+        "建议",
+        "建议变",
+        "建议变更",
+        "议变",
+        "议变更"
+      ]
+    },
+    {
+      "source": "schema_card",
+      "section": "6. 建议变更 / 6.1 returns.item_id",
+      "section_type": "analysis",
+      "tables": [
+        "returns",
+        "order_items"
+      ],
+      "fields": [
+        "returns.item_id"
+      ],
+      "business_concepts": [
+        "6. 建议变更",
+        "6.1 returns.item_id"
+      ],
+      "time_attributes": [],
+      "grain": "",
+      "limitation_types": [],
+      "keywords": [
+        "em",
+        "et",
+        "etu",
+        "etur",
+        "id",
+        "it",
+        "ite",
+        "item",
+        "ns",
+        "re",
+        "ret",
+        "retu",
+        "returns",
+        "rn",
+        "rns",
+        "te",
+        "tem",
+        "tu",
+        "tur",
+        "turn",
+        "ur",
+        "urn",
+        "urns",
+        "变更",
+        "建议",
+        "建议变",
+        "建议变更",
+        "议变",
+        "议变更"
+      ]
+    },
+    {
+      "source": "schema_card",
+      "section": "6. 建议变更 / 6.2 order_items.order_line_no",
+      "section_type": "analysis",
+      "tables": [
+        "order_items"
+      ],
+      "fields": [
+        "order_items.order_line_no"
+      ],
+      "business_concepts": [
+        "6. 建议变更",
+        "6.2 order_items.order_line_no"
+      ],
+      "time_attributes": [],
+      "grain": "",
+      "limitation_types": [],
+      "keywords": [
+        "de",
+        "der",
+        "em",
+        "ems",
+        "er",
+        "in",
+        "ine",
+        "it",
+        "ite",
+        "item",
+        "items",
+        "li",
+        "lin",
+        "line",
+        "ms",
+        "ne",
+        "no",
+        "or",
+        "ord",
+        "orde",
+        "order",
+        "rd",
+        "rde",
+        "rder",
+        "te",
+        "tem",
+        "tems",
+        "变更",
+        "建议",
+        "建议变",
+        "建议变更",
+        "议变",
+        "议变更"
+      ]
+    },
+    {
+      "source": "schema_card",
+      "section": "6. 建议变更 / 6.3 商品品类历史",
+      "section_type": "analysis",
+      "tables": [],
+      "fields": [],
+      "business_concepts": [
+        "6. 建议变更",
+        "6.3 商品品类历史"
+      ],
+      "time_attributes": [
+        "历史"
+      ],
+      "grain": "",
+      "limitation_types": [],
+      "keywords": [
+        "历史",
+        "变更",
+        "品品",
+        "品品类",
+        "品品类历",
+        "品类",
+        "品类历",
+        "品类历史",
+        "商品",
+        "商品品",
+        "商品品类",
+        "商品品类历史",
+        "建议",
+        "建议变",
+        "建议变更",
+        "类历",
+        "类历史",
+        "议变",
+        "议变更"
+      ]
+    },
+    {
+      "source": "schema_card",
+      "section": "6. 建议变更 / 6.4 成本历史",
+      "section_type": "analysis",
+      "tables": [
+        "order_items"
+      ],
+      "fields": [
+        "order_items.cost_at_sale"
+      ],
+      "business_concepts": [
+        "6. 建议变更",
+        "6.4 成本历史"
+      ],
+      "time_attributes": [
+        "历史",
+        "快照",
+        "当前"
+      ],
+      "grain": "",
+      "limitation_types": [],
+      "keywords": [
+        "历史",
+        "变更",
+        "建议",
+        "建议变",
+        "建议变更",
+        "成本",
+        "成本历",
+        "成本历史",
+        "本历",
+        "本历史",
+        "议变",
+        "议变更"
+      ]
+    },
+    {
+      "source": "schema_card",
+      "section": "6. 建议变更 / 6.5 客户城市历史",
+      "section_type": "analysis",
+      "tables": [
+        "customers"
+      ],
+      "fields": [
+        "customers.city"
+      ],
+      "business_concepts": [
+        "6. 建议变更",
+        "6.5 客户城市历史"
+      ],
+      "time_attributes": [
+        "历史",
+        "当前",
+        "下单时"
+      ],
+      "grain": "",
+      "limitation_types": [
+        "不能"
+      ],
+      "keywords": [
+        "历史",
+        "变更",
+        "城市",
+        "城市历",
+        "城市历史",
+        "客户",
+        "客户城",
+        "客户城市",
+        "客户城市历史",
+        "市历",
+        "市历史",
+        "建议",
+        "建议变",
+        "建议变更",
+        "户城",
+        "户城市",
+        "户城市历",
+        "议变",
+        "议变更"
+      ]
+    },
+    {
+      "source": "schema_card",
+      "section": "6. 建议变更 / 6.6 库存表",
+      "section_type": "analysis",
+      "tables": [],
+      "fields": [],
+      "business_concepts": [
+        "6. 建议变更",
+        "6.6 库存表"
+      ],
+      "time_attributes": [
+        "当前"
+      ],
+      "grain": "",
+      "limitation_types": [
+        "没有"
+      ],
+      "keywords": [
+        "变更",
+        "存表",
+        "库存",
+        "库存表",
+        "建议",
+        "建议变",
+        "建议变更",
+        "议变",
+        "议变更"
+      ]
+    },
+    {
+      "source": "schema_card",
+      "section": "7. 指标口径 / 7.1 GMV",
+      "section_type": "metric",
+      "tables": [
+        "order_items"
+      ],
+      "fields": [
+        "order_items.quantity",
+        "order_items.unit_price",
+        "order_items.discount_amount"
+      ],
+      "business_concepts": [
+        "7. 指标口径",
+        "7.1 GMV"
+      ],
+      "time_attributes": [
+        "当前"
+      ],
+      "grain": "",
+      "limitation_types": [],
+      "keywords": [
+        "gm",
+        "gmv",
+        "mv",
+        "口径",
+        "指标",
+        "指标口",
+        "指标口径",
+        "标口",
+        "标口径"
+      ]
+    },
+    {
+      "source": "schema_card",
+      "section": "7. 指标口径 / 7.2 有效订单数",
+      "section_type": "metric",
+      "tables": [],
+      "fields": [],
+      "business_concepts": [
+        "7. 指标口径",
+        "7.2 有效订单数"
+      ],
+      "time_attributes": [],
+      "grain": "",
+      "limitation_types": [],
+      "keywords": [
+        "单数",
+        "口径",
+        "指标",
+        "指标口",
+        "指标口径",
+        "效订",
+        "效订单",
+        "效订单数",
+        "有效",
+        "有效订",
+        "有效订单",
+        "有效订单数",
+        "标口",
+        "标口径",
+        "订单",
+        "订单数"
+      ]
+    },
+    {
+      "source": "schema_card",
+      "section": "7. 指标口径 / 7.3 客单价",
+      "section_type": "metric",
+      "tables": [],
+      "fields": [],
+      "business_concepts": [
+        "7. 指标口径",
+        "7.3 客单价"
+      ],
+      "time_attributes": [],
+      "grain": "business_key_or_detail",
+      "limitation_types": [],
+      "keywords": [
+        "单价",
+        "口径",
+        "客单",
+        "客单价",
+        "指标",
+        "指标口",
+        "指标口径",
+        "标口",
+        "标口径"
+      ]
+    },
+    {
+      "source": "schema_card",
+      "section": "7. 指标口径 / 7.4 净收入",
+      "section_type": "metric",
+      "tables": [],
+      "fields": [],
+      "business_concepts": [
+        "7. 指标口径",
+        "7.4 净收入"
+      ],
+      "time_attributes": [
+        "当前"
+      ],
+      "grain": "",
+      "limitation_types": [],
+      "keywords": [
+        "净收",
+        "净收入",
+        "口径",
+        "指标",
+        "指标口",
+        "指标口径",
+        "收入",
+        "标口",
+        "标口径"
+      ]
+    },
+    {
+      "source": "schema_card",
+      "section": "7. 指标口径 / 7.5 复购率",
+      "section_type": "metric",
+      "tables": [],
+      "fields": [],
+      "business_concepts": [
+        "7. 指标口径",
+        "7.5 复购率"
+      ],
+      "time_attributes": [],
+      "grain": "",
+      "limitation_types": [],
+      "keywords": [
+        "口径",
+        "复购",
+        "复购率",
+        "指标",
+        "指标口",
+        "指标口径",
+        "标口",
+        "标口径",
+        "购率"
+      ]
+    },
+    {
+      "source": "schema_card",
+      "section": "7. 指标口径 / 7.6 购买转化率",
+      "section_type": "metric",
+      "tables": [],
+      "fields": [],
+      "business_concepts": [
+        "7. 指标口径",
+        "7.6 购买转化率"
+      ],
+      "time_attributes": [],
+      "grain": "",
+      "limitation_types": [],
+      "keywords": [
+        "买转",
+        "买转化",
+        "买转化率",
+        "化率",
+        "口径",
+        "指标",
+        "指标口",
+        "指标口径",
+        "标口",
+        "标口径",
+        "购买",
+        "购买转",
+        "购买转化",
+        "购买转化率",
+        "转化",
+        "转化率"
+      ]
+    },
+    {
+      "source": "schema_card",
+      "section": "7. 指标口径 / 7.7 退货率",
+      "section_type": "metric",
+      "tables": [],
+      "fields": [],
+      "business_concepts": [
+        "7. 指标口径",
+        "7.7 退货率"
+      ],
+      "time_attributes": [
+        "当前"
+      ],
+      "grain": "business_key_or_detail",
+      "limitation_types": [
+        "没有"
+      ],
+      "keywords": [
+        "口径",
+        "指标",
+        "指标口",
+        "指标口径",
+        "标口",
+        "标口径",
+        "货率",
+        "退货",
+        "退货率"
+      ]
+    },
+    {
+      "source": "schema_card",
+      "section": "8. 已知数据质量风险",
+      "section_type": "risk",
+      "tables": [
+        "returns"
+      ],
+      "fields": [],
+      "business_concepts": [
+        "8. 已知数据质量风险"
+      ],
+      "time_attributes": [
+        "历史",
+        "当前"
+      ],
+      "grain": "business_key_or_detail",
+      "limitation_types": [
+        "不能",
+        "没有",
+        "风险"
+      ],
+      "keywords": [
+        "已知",
+        "已知数",
+        "已知数据",
+        "已知数据质量风险",
+        "据质",
+        "据质量",
+        "据质量风",
+        "数据",
+        "数据质",
+        "数据质量",
+        "知数",
+        "知数据",
+        "知数据质",
+        "质量",
+        "质量风",
+        "质量风险",
+        "量风",
+        "量风险",
+        "风险"
+      ]
+    },
+    {
+      "source": "schema_card",
+      "section": "9. Text-to-SQL 回答要求",
+      "section_type": "schema",
+      "tables": [],
+      "fields": [],
+      "business_concepts": [
+        "9. Text-to-SQL 回答要求"
+      ],
+      "time_attributes": [
+        "历史",
+        "当前"
+      ],
+      "grain": "business_key_or_detail",
+      "limitation_types": [
+        "缺少",
+        "限制"
+      ],
+      "keywords": [
+        "ex",
+        "ext",
+        "ql",
+        "sq",
+        "sql",
+        "te",
+        "tex",
+        "text",
+        "to",
+        "xt",
+        "回答",
+        "回答要",
+        "回答要求",
+        "答要",
+        "答要求",
+        "要求"
+      ]
+    },
+    {
+      "source": "data_limitations",
+      "section": "合成数据",
+      "section_type": "limitation",
+      "tables": [],
+      "fields": [],
+      "business_concepts": [
+        "合成数据"
+      ],
+      "time_attributes": [
+        "当前"
+      ],
+      "grain": "",
+      "limitation_types": [
+        "不能"
+      ],
+      "keywords": [
+        "合成",
+        "合成数",
+        "合成数据",
+        "成数",
+        "成数据",
+        "数据"
+      ]
+    },
+    {
+      "source": "data_limitations",
+      "section": "退货明细归因",
+      "section_type": "limitation",
+      "tables": [
+        "returns"
+      ],
+      "fields": [],
+      "business_concepts": [
+        "退货明细归因"
+      ],
+      "time_attributes": [
+        "当前"
+      ],
+      "grain": "business_key_or_detail",
+      "limitation_types": [
+        "不能",
+        "没有",
+        "限制"
+      ],
+      "keywords": [
+        "归因",
+        "明细",
+        "明细归",
+        "明细归因",
+        "细归",
+        "细归因",
+        "货明",
+        "货明细",
+        "货明细归",
+        "退货",
+        "退货明",
+        "退货明细",
+        "退货明细归因"
+      ]
+    },
+    {
+      "source": "data_limitations",
+      "section": "库存数据",
+      "section_type": "limitation",
+      "tables": [],
+      "fields": [],
+      "business_concepts": [
+        "库存数据"
+      ],
+      "time_attributes": [
+        "当前"
+      ],
+      "grain": "",
+      "limitation_types": [
+        "不能",
+        "没有"
+      ],
+      "keywords": [
+        "存数",
+        "存数据",
+        "库存",
+        "库存数",
+        "库存数据",
+        "数据"
+      ]
+    },
+    {
+      "source": "data_limitations",
+      "section": "历史成本",
+      "section_type": "limitation",
+      "tables": [
+        "products"
+      ],
+      "fields": [
+        "products.cost"
+      ],
+      "business_concepts": [
+        "历史成本"
+      ],
+      "time_attributes": [
+        "历史",
+        "快照",
+        "当前",
+        "成交时"
+      ],
+      "grain": "",
+      "limitation_types": [
+        "不能"
+      ],
+      "keywords": [
+        "历史",
+        "历史成",
+        "历史成本",
+        "史成",
+        "史成本",
+        "成本"
+      ]
+    },
+    {
+      "source": "data_limitations",
+      "section": "历史商品属性",
+      "section_type": "limitation",
+      "tables": [
+        "products"
+      ],
+      "fields": [
+        "products.category",
+        "products.unit_price",
+        "products.cost"
+      ],
+      "business_concepts": [
+        "历史商品属性"
+      ],
+      "time_attributes": [
+        "历史",
+        "当前"
+      ],
+      "grain": "",
+      "limitation_types": [
+        "没有"
+      ],
+      "keywords": [
+        "历史",
+        "历史商",
+        "历史商品",
+        "历史商品属性",
+        "史商",
+        "史商品",
+        "史商品属",
+        "品属",
+        "品属性",
+        "商品",
+        "商品属",
+        "商品属性",
+        "属性"
+      ]
+    },
+    {
+      "source": "data_limitations",
+      "section": "客户属性历史",
+      "section_type": "limitation",
+      "tables": [
+        "customers"
+      ],
+      "fields": [
+        "customers.city"
+      ],
+      "business_concepts": [
+        "客户属性历史"
+      ],
+      "time_attributes": [
+        "历史",
+        "当前",
+        "下单时"
+      ],
+      "grain": "",
+      "limitation_types": [
+        "不能"
+      ],
+      "keywords": [
+        "历史",
+        "客户",
+        "客户属",
+        "客户属性",
+        "客户属性历史",
+        "属性",
+        "属性历",
+        "属性历史",
+        "性历",
+        "性历史",
+        "户属",
+        "户属性",
+        "户属性历"
+      ]
+    }
+  ]
+}
