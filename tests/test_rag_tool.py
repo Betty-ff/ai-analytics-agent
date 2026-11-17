@@ -1,5 +1,6 @@
 import json
 import unittest
+from pathlib import Path
 
 from sql_rag.knowledge_base import SearchResult, build_knowledge_base
 from sql_rag.rag_tool import (
@@ -176,6 +177,58 @@ GMV 等于商品数量乘成交单价，再减明细折扣。
         self.assertEqual(payload["status"], "ok")
         self.assertIn("reason", payload)
         self.assertIn("evidence", payload)
+
+    def test_product_price_question_keeps_cross_table_evidence(self):
+        root = Path(__file__).resolve().parents[1]
+        documents = {
+            "metric_dictionary": (
+                root / "knowledge" / "task01_metric_dictionary.md"
+            ).read_text(encoding="utf-8"),
+            "analysis_report": (
+                root / "knowledge" / "task01_analysis_report.md"
+            ).read_text(encoding="utf-8"),
+            "schema_card": (
+                root / "knowledge" / "schema_card.md"
+            ).read_text(encoding="utf-8"),
+            "data_limitations": (
+                root / "knowledge" / "data_limitations.md"
+            ).read_text(encoding="utf-8"),
+        }
+        tool = create_knowledge_search_tool(
+            build_knowledge_base(documents)
+        )
+
+        payload = json.loads(
+            tool.invoke(
+                {
+                    "question": (
+                        "products.unit_price 是当前标价，"
+                        "能当作 order_items 的历史成交单价吗？"
+                    )
+                }
+            )
+        )
+
+        self.assertIn(
+            payload["status"],
+            {"ok", "weak_evidence"},
+        )
+        self.assertEqual(
+            payload["evidence"]["missing_identifiers"],
+            [],
+        )
+        self.assertTrue(
+            any(
+                "5.2 products" in result["section"]
+                for result in payload["results"]
+            )
+        )
+        self.assertTrue(
+            any(
+                "order_items" in result["section"]
+                for result in payload["results"]
+            )
+        )
 
 
 if __name__ == "__main__":

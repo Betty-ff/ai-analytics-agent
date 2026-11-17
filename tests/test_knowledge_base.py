@@ -95,9 +95,25 @@ GMV 等于商品成交金额。
                 "source_priority",
                 "concept_match",
                 "generic_penalty",
+                "section_metadata_boost",
             },
         )
         self.assertGreater(results[0].score_components["title_match"], 0)
+
+    def test_search_can_disable_section_metadata_for_experiments(self):
+        kb = build_knowledge_base({"metric_dictionary": self.document})
+
+        results = kb.search(
+            "GMV 的计算口径是什么",
+            top_k=1,
+            use_section_rules=False,
+        )
+
+        self.assertEqual(len(results), 1)
+        self.assertNotIn(
+            "section_metadata_boost",
+            results[0].score_components,
+        )
 
     def test_section_title_match_outranks_body_only_match(self):
         kb = KnowledgeBase(
@@ -284,6 +300,40 @@ GMV 等于商品成交金额。
         self.assertGreater(
             orders_risk.score_components["concept_match"],
             0,
+        )
+
+    def test_production_search_recovers_products_after_candidate_depth_fix(self):
+        root = Path(__file__).resolve().parents[1]
+        documents = {
+            "metric_dictionary": (
+                root / "knowledge" / "task01_metric_dictionary.md"
+            ).read_text(encoding="utf-8"),
+            "analysis_report": (
+                root / "knowledge" / "task01_analysis_report.md"
+            ).read_text(encoding="utf-8"),
+            "schema_card": (
+                root / "knowledge" / "schema_card.md"
+            ).read_text(encoding="utf-8"),
+            "data_limitations": (
+                root / "knowledge" / "data_limitations.md"
+            ).read_text(encoding="utf-8"),
+        }
+        kb = build_knowledge_base(documents)
+
+        results = kb.search(
+            (
+                "products.unit_price 是当前标价，"
+                "能当作 order_items 的历史成交单价吗？"
+            ),
+            top_k=3,
+        )
+
+        self.assertTrue(
+            any(
+                result.source == "schema_card"
+                and "5.2 products" in result.section
+                for result in results
+            )
         )
 
 

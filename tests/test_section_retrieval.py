@@ -110,6 +110,83 @@ class SectionRetrievalTests(unittest.TestCase):
 
         self.assertEqual(reranked[0].section, "1. 收入指标 / 净收入")
 
+    def test_historical_cost_rule_accepts_year_and_cost_field_phrasing(self):
+        results = [
+            SearchResult(
+                source="schema_card",
+                section="5.2 products / 字段",
+                text="products.cost 表示当前平均成本。",
+                score=0.90,
+                score_components={"base_similarity": 1.0},
+            ),
+            SearchResult(
+                source="data_limitations",
+                section="历史成本",
+                text="products.cost 是当前成本，不是成交时成本。",
+                score=0.50,
+                score_components={"base_similarity": 0.5},
+            ),
+        ]
+
+        reranked = rerank_with_section_rules(
+            "用今年的 products.cost 回算去年成交毛利，数值可靠吗？",
+            results,
+        )
+
+        self.assertEqual(reranked[0].source, "data_limitations")
+        self.assertEqual(reranked[0].section, "历史成本")
+
+    def test_product_price_rule_accepts_plain_unit_price_phrasing(self):
+        results = [
+            SearchResult(
+                source="schema_card",
+                section="5.4 order_items / 字段",
+                text="order_items.unit_price 表示成交单价。",
+                score=0.90,
+                score_components={"base_similarity": 1.0},
+            ),
+            SearchResult(
+                source="schema_card",
+                section="5.2 products / 风险和限制",
+                text="unit_price 是当前标价，不能代替成交价格。",
+                score=0.50,
+                score_components={"base_similarity": 0.5},
+            ),
+        ]
+
+        reranked = rerank_with_section_rules(
+            "商品表里的 unit_price 能否当作成交单价使用？",
+            results,
+        )
+
+        self.assertEqual(reranked[0].source, "schema_card")
+        self.assertEqual(reranked[0].section, "5.2 products / 风险和限制")
+
+    def test_unique_identifier_alias_promotes_order_items_key_section(self):
+        results = [
+            SearchResult(
+                source="schema_card",
+                section="5.5 returns / 键",
+                text="returns.return_id 是退货单主键。",
+                score=0.90,
+                score_components={"base_similarity": 1.0},
+            ),
+            SearchResult(
+                source="schema_card",
+                section="5.4 order_items / 风险和限制",
+                text="order_id 和 product_id 不是唯一业务键。",
+                score=0.60,
+                score_components={"base_similarity": 0.6},
+            ),
+        ]
+
+        reranked = rerank_with_section_rules(
+            "订单业务键能否唯一标识 order_items 的一行？",
+            results,
+        )
+
+        self.assertEqual(reranked[0].section, "5.4 order_items / 风险和限制")
+
 
 if __name__ == "__main__":
     unittest.main()

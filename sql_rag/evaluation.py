@@ -17,6 +17,17 @@ _CITATION_LINE = re.compile(
     r"^\s*[-*]\s*(?:[^()\n]*?（)?"
     r"([A-Za-z][A-Za-z0-9_]*)(?:）)?\s*/\s*(.+?)\s*$"
 )
+FAILURE_CATEGORIES = (
+    "tool_not_called",
+    "wrong_tool",
+    "candidate_miss",
+    "rerank_miss",
+    "evidence_false_positive",
+    "evidence_false_negative",
+    "answer_expression_gap",
+    "claim_guard_false_positive",
+    "agent_disobedience",
+)
 
 
 def score_rag_answer(
@@ -98,7 +109,7 @@ def score_rag_answer(
     )
     evidence_status = str(tool_result.get("status", "ok")).strip()
 
-    return {
+    score = {
         "evidence_status": evidence_status,
         "retrieval_hit": retrieval_hit,
         "answer_keyword_hit": answer_keyword_hit,
@@ -118,6 +129,8 @@ def score_rag_answer(
             and claim_support["supported"]
         ),
     }
+    score["failure_category"] = classify_failure_category(score)
+    return score
 
 
 def evaluate_rag_agent_messages(
@@ -163,13 +176,23 @@ def evaluate_rag_agent_messages(
             answer = content
 
     effective_tool_result = (
-        tool_result
-        or prefetched_rag_result
+        prefetched_rag_result
+        or tool_result
         or {"status": "no_results", "results": []}
     )
-    if tool_name is None and tool_result is None and prefetched_rag_result:
+    if prefetched_rag_result:
         tool_name = "knowledge_prefetch"
+    elif tool_name is None and tool_result is None:
+        tool_name = None
     score = score_rag_answer(case, effective_tool_result, answer)
+    if tool_name is None and not prefetched_rag_result:
+        score["failure_category"] = "tool_not_called"
+    elif tool_name not in {
+        None,
+        "knowledge_prefetch",
+        "search_metric_knowledge",
+    }:
+        score["failure_category"] = "wrong_tool"
     return {
         "id": str(case.get("id", "")),
         "question": question,
@@ -178,6 +201,28 @@ def evaluate_rag_agent_messages(
         "tool_result": effective_tool_result,
         **score,
     }
+
+
+def classify_failure_category(score: Mapping[str, Any]) -> str | None:
+    """Map one RAG evaluation result to the shared failure taxonomy."""
+    if score.get("passed"):
+        return None
+    status = str(score.get("evidence_status", "")).strip()
+    if status in {"no_results", "insufficient_knowledge"}:
+        return "evidence_false_negative"
+    if score.get("fabricated_citation"):
+        return "evidence_false_positive"
+    if not score.get("retrieval_hit"):
+        return "candidate_miss"
+    if not score.get("citation_hit"):
+        return "evidence_false_negative"
+    if not score.get("answer_concept_hit"):
+        return "answer_expression_gap"
+    if not score.get("answer_keyword_hit"):
+        return "answer_expression_gap"
+    if not score.get("claim_supported"):
+        return "claim_guard_false_positive"
+    return "agent_disobedience"
 
 
 def _extract_citations(answer: str) -> list[tuple[str, str]]:

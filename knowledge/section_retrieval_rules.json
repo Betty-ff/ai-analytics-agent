@@ -1,5 +1,14 @@
 {
   "version": 1,
+  "status": "legacy",
+  "policy": {
+    "mode": "compatibility_only",
+    "enabled_by_default": false,
+    "allow_new_query_to_section_rules": false,
+    "allowed_changes": [
+      "bug_fix"
+    ]
+  },
   "rules": [
     {
       "id": "metric_gmv_scope",
@@ -78,15 +87,29 @@
       "source": "data_limitations",
       "section_contains": "历史成本",
       "boost": 0.55,
-      "terms_any": [
-        "历史成本",
-        "当前成本",
-        "当前商品成本",
-        "成交时成本",
-        "成交成本快照"
-      ],
-      "terms_all": ["成本"],
-      "any_groups": []
+      "terms_any": [],
+      "terms_all": [],
+      "any_groups": [
+        [
+          "历史成本",
+          "当前成本",
+          "成交时成本",
+          "成交成本快照",
+          "products.cost",
+          "成本"
+        ],
+        [
+          "历史",
+          "过去",
+          "当年",
+          "今年",
+          "去年",
+          "成交时",
+          "回算",
+          "毛利",
+          "快照"
+        ]
+      ]
     },
     {
       "id": "data_product_history",
@@ -160,8 +183,31 @@
       "id": "schema_products_current_price",
       "source": "schema_card",
       "section_contains": "5.2 products",
-      "boost": 0.50,
-      "terms_any": ["products.unit_price", "当前标价"],
+      "boost": 0.45,
+      "terms_any": [
+        "products.unit_price",
+        "unit_price",
+        "当前标价",
+        "商品表"
+      ],
+      "terms_all": ["成交单价"],
+      "any_groups": []
+    },
+    {
+      "id": "schema_products_current_price_cross_table",
+      "source": "schema_card",
+      "section_contains": "5.2 products / 风险和限制",
+      "boost": 0.60,
+      "terms_any": ["order_items"],
+      "terms_all": ["unit_price", "成交单价"],
+      "any_groups": []
+    },
+    {
+      "id": "schema_order_items_historical_price",
+      "source": "schema_card",
+      "section_contains": "5.4 order_items / 字段",
+      "boost": 0.45,
+      "terms_any": ["order_items"],
       "terms_all": ["成交单价"],
       "any_groups": []
     },

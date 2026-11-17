@@ -49,6 +49,14 @@ _KNOWN_ENUM_IDENTIFIERS = {
     "refunded",
     "social",
 }
+_DOMAIN_SUFFIXES = {
+    "cn",
+    "co",
+    "com",
+    "io",
+    "net",
+    "org",
+}
 _UNUSABLE_RAG_STATUSES = {
     "error",
     "insufficient_knowledge",
@@ -302,7 +310,7 @@ def _extract_critical_terms(answer: str) -> list[str]:
         return terms
     for match in _CRITICAL_NUMBER.finditer(answer):
         value = match.group(0)
-        if len(value) < 2 and "." not in value:
+        if len(value) < 3 and "." not in value:
             continue
         if value not in terms:
             terms.append(value)
@@ -317,9 +325,17 @@ def _is_critical_identifier(value: str) -> bool:
         return False
     if folded in _KNOWN_ENUM_IDENTIFIERS:
         return True
+    if "." in value and value.rsplit(".", 1)[-1].casefold() in (
+        _DOMAIN_SUFFIXES
+    ):
+        return False
     if "_" in value or "." in value:
         return True
-    return bool(value.isupper() and value.isalpha() and len(value) <= 8)
+    return bool(
+        value.isupper()
+        and value.isalpha()
+        and 3 <= len(value) <= 8
+    )
 
 
 def _contains_term(text: str, term: str) -> bool:

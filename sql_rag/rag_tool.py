@@ -50,7 +50,7 @@ def assess_evidence(
     matched_identifiers = [
         identifier
         for identifier in identifiers
-        if identifier.casefold() in evidence_text
+        if _identifier_is_supported(identifier, evidence_text)
     ]
     missing_identifiers = [
         identifier
@@ -203,6 +203,26 @@ def _extract_identifiers(text: str) -> list[str]:
             continue
         identifiers.append(value)
     return identifiers
+
+
+def _identifier_is_supported(
+    identifier: str,
+    evidence_text: str,
+) -> bool:
+    folded_identifier = identifier.casefold()
+    if folded_identifier in evidence_text:
+        return True
+    if "." not in folded_identifier:
+        return False
+    qualifier, field = folded_identifier.rsplit(".", 1)
+    return bool(
+        qualifier in evidence_text
+        and re.search(
+            rf"(?<![A-Za-z0-9_]){re.escape(field)}"
+            rf"(?![A-Za-z0-9_])",
+            evidence_text,
+        )
+    )
 
 
 def _query_coverage(

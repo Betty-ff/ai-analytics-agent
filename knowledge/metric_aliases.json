@@ -10,18 +10,31 @@
   {
     "id": "average_order_value",
     "name": "客单价",
-    "aliases": ["客单价", "平均订单金额", "AOV"],
+    "aliases": [
+      "客单价",
+      "平均订单金额",
+      "AOV",
+      "平均每笔有效订单贡献",
+      "平均每笔订单贡献",
+      "成交金额除以去重后的有效订单数"
+    ],
     "knowledge_query": "客单价 AOV 公式 GMV 有效订单数",
     "expected_section": "客单价",
-    "priority": 110
+    "priority": 125
   },
   {
     "id": "refund_total",
     "name": "退款金额合计",
-    "aliases": ["退款金额合计", "退款总额", "退款金额总计"],
+    "aliases": [
+      "退款金额合计",
+      "退款总额",
+      "退款金额总计",
+      "refund_amount",
+      "returns.refund_amount"
+    ],
     "knowledge_query": "退款金额 定义 returns.refund_amount",
     "expected_section": "退款金额",
-    "priority": 110
+    "priority": 130
   },
   {
     "id": "order_channel_counts",
@@ -42,7 +55,13 @@
   {
     "id": "gmv",
     "name": "GMV",
-    "aliases": ["GMV", "成交金额", "商品交易总额"],
+    "aliases": [
+      "GMV",
+      "成交金额",
+      "商品交易总额",
+      "成交规模",
+      "平台成交规模"
+    ],
     "knowledge_query": "GMV 定义 明细折扣 订单级优惠券",
     "expected_section": "GMV",
     "priority": 120
@@ -50,18 +69,27 @@
   {
     "id": "net_income",
     "name": "净收入",
-    "aliases": ["净收入"],
+    "aliases": [
+      "净收入",
+      "GMV 减去退款金额",
+      "扣掉退款之后"
+    ],
     "knowledge_query": "净收入 定义 GMV 退款金额",
     "expected_section": "净收入",
-    "priority": 110
+    "priority": 130
   },
   {
     "id": "repurchase_rate",
     "name": "复购率",
-    "aliases": ["复购率"],
+    "aliases": [
+      "复购率",
+      "重复购买客户占比",
+      "下过至少两笔有效订单的客户数",
+      "购买客户数"
+    ],
     "knowledge_query": "复购率 分子 分母 复购客户数 购买客户数",
     "expected_section": "复购率",
-    "priority": 110
+    "priority": 120
   },
   {
     "id": "return_rate",

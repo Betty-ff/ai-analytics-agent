@@ -53,6 +53,7 @@ def run_retrieval_evaluation(
             {
                 **case,
                 "passed": passed,
+                "failure_category": None if passed else "candidate_miss",
                 "retrieved": [
                     {
                         "source": result.source,
@@ -142,6 +143,7 @@ def run_agent_evaluation(
                 "missing_keywords": case.get("expected_keywords", []),
                 "missing_concepts": case.get("expected_keywords", []),
                 "passed": False,
+                "failure_category": "agent_disobedience",
                 "error": str(exc),
                 "intent_router": intent_router,
             }
@@ -173,10 +175,19 @@ def run_evidence_evaluation(
             expected_statuses
             or ["ok", "weak_evidence"]
         )
+        passed = actual_status in accepted_statuses
+        failure_category = None
+        if not passed:
+            failure_category = (
+                "evidence_false_positive"
+                if actual_status == "ok"
+                else "evidence_false_negative"
+            )
         results.append(
             {
                 **case,
-                "passed": actual_status in accepted_statuses,
+                "passed": passed,
+                "failure_category": failure_category,
                 "actual_status": actual_status,
                 "reason": payload.get("reason"),
                 "evidence": payload.get("evidence"),

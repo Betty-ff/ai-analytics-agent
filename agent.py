@@ -108,13 +108,16 @@ def classify_knowledge_intent(question: str) -> str:
     ):
         return "data_limitation"
 
-    if _contains_any(text, "库存", "stock") and _contains_any(
+    if _contains_any(text, "库存", "stock", "库房") and _contains_any(
         text,
         "缺货",
         "没有",
         "找不到",
         "不能",
         "实时",
+        "可售",
+        "可卖",
+        "多少",
         "安全库存",
         "判断",
     ):
@@ -124,10 +127,21 @@ def classify_knowledge_intent(question: str) -> str:
         text,
         "历史",
         "往年",
+        "今年",
+        "去年",
         "毛利",
+        "回算",
         "成交时",
         "今天",
         "过去",
+    ):
+        return "data_limitation"
+
+    if _contains_any(text, "退货", "returns") and _contains_any(
+        text,
+        "商品级退货率",
+        "待复核",
+        "明细归因",
     ):
         return "data_limitation"
 
@@ -144,7 +158,14 @@ def classify_knowledge_intent(question: str) -> str:
     ):
         return "data_limitation"
 
-    if _contains_any(text, "品类", "category") and _contains_any(
+    if _contains_any(
+        text,
+        "品类",
+        "类目",
+        "category",
+        "商品属性",
+        "当前 products",
+    ) and _contains_any(
         text,
         "当前属性",
         "历史",
@@ -159,6 +180,32 @@ def classify_knowledge_intent(question: str) -> str:
         "历史状态",
     ):
         return "data_limitation"
+
+    if (
+        _contains_any(text, "unit_price", "标价", "售价")
+        and _contains_any(
+            text,
+            "成交价",
+            "成交单价",
+            "实际成交",
+            "成交金额",
+        )
+    ):
+        return "schema_constraint"
+
+    if _contains_any(
+        text,
+        "订单级字段",
+        "连接粒度",
+        "聚合到订单粒度",
+    ) and _contains_any(
+        text,
+        "连接",
+        "聚合",
+        "粒度",
+        "商品明细",
+    ):
+        return "schema_constraint"
 
     if _contains_any(text, "退货", "returns") and _contains_any(
         text,
@@ -202,14 +249,6 @@ def classify_knowledge_intent(question: str) -> str:
             "汇总",
             "翻倍",
         )
-    ):
-        return "schema_constraint"
-
-    if _contains_any(text, "标价", "售价") and _contains_any(
-        text,
-        "成交价",
-        "实际成交",
-        "成交金额",
     ):
         return "schema_constraint"
 

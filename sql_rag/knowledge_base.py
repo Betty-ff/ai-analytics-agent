@@ -80,6 +80,7 @@ _GENERIC_SECTION_MARKERS = (
     "Text-to-SQL 回答要求",
     "建议变更",
 )
+_DEFAULT_CANDIDATE_DEPTH = 24
 _SCORE_WEIGHTS = {
     "base_similarity": 0.35,
     "title_match": 0.25,
@@ -216,6 +217,7 @@ class KnowledgeBase:
         top_k: int = 3,
         *,
         candidate_k: int | None = None,
+        use_section_rules: bool = True,
     ) -> list[SearchResult]:
         """Return reranked chunks with source citations."""
         if (
@@ -232,7 +234,11 @@ class KnowledgeBase:
         indices = scores.argsort()[::-1]
         candidate_limit = max(
             top_k,
-            candidate_k if candidate_k and candidate_k > 0 else top_k * 4,
+            (
+                candidate_k
+                if candidate_k and candidate_k > 0
+                else max(_DEFAULT_CANDIDATE_DEPTH, top_k * 4)
+            ),
         )
         candidate_indices = [
             int(index)
@@ -307,9 +313,15 @@ class KnowledgeBase:
                 continue
             seen_sections.add(section_key)
             results.append(result)
-            if len(results) >= top_k:
-                break
-        return results
+        if use_section_rules:
+            from .section_retrieval import rerank_with_section_rules
+
+            return rerank_with_section_rules(
+                query,
+                results,
+                top_k=top_k,
+            )
+        return results[:top_k]
 
 
 def _title_match_score(query: str, section: str) -> float:

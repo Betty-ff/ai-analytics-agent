@@ -15,6 +15,11 @@ _DEFAULT_RULES_PATH = (
     / "knowledge"
     / "section_retrieval_rules.json"
 )
+_QUERY_ALIASES = (
+    ("当前商品成本", "当前成本"),
+    ("成交时的成本", "成交时成本"),
+    ("唯一标识", "唯一业务键"),
+)
 
 
 @dataclass(frozen=True)
@@ -95,7 +100,7 @@ def rerank_with_section_rules(
 
 
 def _rule_matches(question: str, rule: SectionRule) -> bool:
-    folded = (question or "").casefold()
+    folded = _normalize_rule_query(question)
     if rule.terms_all and not all(term in folded for term in rule.terms_all):
         return False
     if rule.terms_any and not any(term in folded for term in rule.terms_any):
@@ -107,6 +112,13 @@ def _rule_matches(question: str, rule: SectionRule) -> bool:
     ):
         return False
     return True
+
+
+def _normalize_rule_query(question: str) -> str:
+    folded = (question or "").casefold()
+    for source, target in _QUERY_ALIASES:
+        folded = folded.replace(source.casefold(), target.casefold())
+    return folded
 
 
 def _section_boost(

@@ -6,6 +6,8 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from sql_rag.evaluation import (
+    FAILURE_CATEGORIES,
+    classify_failure_category,
     evaluate_rag_agent_messages,
     run_evaluation,
     score_rag_answer,
@@ -13,6 +15,43 @@ from sql_rag.evaluation import (
 
 
 class EvaluationTests(unittest.TestCase):
+    def test_failure_categories_cover_the_frozen_taxonomy(self):
+        self.assertEqual(
+            FAILURE_CATEGORIES,
+            (
+                "tool_not_called",
+                "wrong_tool",
+                "candidate_miss",
+                "rerank_miss",
+                "evidence_false_positive",
+                "evidence_false_negative",
+                "answer_expression_gap",
+                "claim_guard_false_positive",
+                "agent_disobedience",
+            ),
+        )
+
+    def test_classifies_candidate_miss_and_passed_results(self):
+        self.assertEqual(
+            classify_failure_category(
+                {
+                    "passed": False,
+                    "retrieval_hit": False,
+                    "evidence_status": "ok",
+                }
+            ),
+            "candidate_miss",
+        )
+        self.assertIsNone(
+            classify_failure_category(
+                {
+                    "passed": True,
+                    "retrieval_hit": True,
+                    "evidence_status": "ok",
+                }
+            )
+        )
+
     def setUp(self):
         self.temp_dir = tempfile.TemporaryDirectory()
         self.db_path = Path(self.temp_dir.name) / "evaluation_test.db"
@@ -497,6 +536,68 @@ class EvaluationTests(unittest.TestCase):
         self.assertTrue(result["answer_keyword_hit"])
         self.assertFalse(result["citation_hit"])
         self.assertFalse(result["passed"])
+
+    def test_prefers_prefetched_rag_result_over_later_agent_search(self):
+        case = {
+            "id": "gmv-definition",
+            "question": "本项目的 GMV 口径是什么？",
+            "expected_source": "metric_dictionary",
+            "expected_section": "GMV",
+            "expected_keywords": ["明细折扣"],
+        }
+        prefetched_result = {
+            "status": "ok",
+            "results": [
+                {
+                    "source": "metric_dictionary",
+                    "section": "1. 收入指标 / GMV",
+                    "text": "GMV 扣除明细折扣。",
+                }
+            ],
+        }
+        messages = [
+            SimpleNamespace(
+                type="human",
+                content="本项目的 GMV 口径是什么？",
+            ),
+            SimpleNamespace(
+                type="tool",
+                name="search_metric_knowledge",
+                content=json.dumps(
+                    {
+                        "status": "ok",
+                        "results": [
+                            {
+                                "source": "schema_card",
+                                "section": "5.3 orders / 字段",
+                                "text": "orders.channel 表示订单渠道。",
+                            }
+                        ],
+                    },
+                    ensure_ascii=False,
+                ),
+            ),
+            SimpleNamespace(
+                type="ai",
+                content=(
+                    "GMV 扣除明细折扣。\n\n"
+                    "来源：\n"
+                    "- metric_dictionary / 1. 收入指标 / GMV"
+                ),
+            ),
+        ]
+
+        result = evaluate_rag_agent_messages(
+            case,
+            messages,
+            prefetched_rag_result=prefetched_result,
+        )
+
+        self.assertEqual(result["tool_name"], "knowledge_prefetch")
+        self.assertTrue(result["retrieval_hit"])
+        self.assertTrue(result["citation_hit"])
+        self.assertFalse(result["fabricated_citation"])
+        self.assertTrue(result["passed"])
 
     def test_preserves_original_case_question_over_augmented_prompt(self):
         case = {

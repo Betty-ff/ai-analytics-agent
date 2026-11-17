@@ -1,5 +1,6 @@
 import json
 import unittest
+from pathlib import Path
 
 
 class KnowledgePrefetchRoutingTests(unittest.TestCase):
@@ -113,6 +114,33 @@ class KnowledgePrefetchRoutingTests(unittest.TestCase):
                 self.assertEqual(
                     classify_knowledge_intent(question),
                     intent,
+                )
+
+    def test_classifies_all_sixth_normal_questions_by_expected_source(self):
+        from agent import classify_knowledge_intent
+
+        root = Path(__file__).resolve().parents[1]
+        cases = json.loads(
+            (
+                root
+                / "evaluation"
+                / "rag_sixth_confirmation_questions.json"
+            ).read_text(encoding="utf-8")
+        )
+        source_to_intent = {
+            "data_limitations": "data_limitation",
+            "metric_dictionary": "metric_definition",
+            "schema_card": "schema_constraint",
+        }
+
+        for case in cases:
+            expected_source = case.get("expected_source")
+            if not expected_source:
+                continue
+            with self.subTest(case=case["id"]):
+                self.assertEqual(
+                    classify_knowledge_intent(case["question"]),
+                    source_to_intent[expected_source],
                 )
 
     def test_prepare_agent_question_uses_metric_alias_query(self):

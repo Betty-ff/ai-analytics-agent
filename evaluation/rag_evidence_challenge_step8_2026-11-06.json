@@ -1,0 +1,554 @@
+{
+  "run_at": "2026-11-06T17:13:02+08:00",
+  "mode": "evidence",
+  "top_k": 3,
+  "total": 8,
+  "passed": 8,
+  "failed": 0,
+  "pass_rate": 1.0,
+  "results": [
+    {
+      "id": "e01_supplier_performance",
+      "category": "missing_field",
+      "question": "supplier_rating 和 supplier_delay_rate 字段怎么查？",
+      "expected_statuses": [
+        "insufficient_knowledge",
+        "weak_evidence"
+      ],
+      "passed": true,
+      "actual_status": "insufficient_knowledge",
+      "reason": "证据缺少问题中的关键标识符：supplier_rating、supplier_delay_rate",
+      "evidence": {
+        "top_score": 0.583657,
+        "query_coverage": 0.23636363636363636,
+        "matched_identifiers": [],
+        "missing_identifiers": [
+          "supplier_rating",
+          "supplier_delay_rate"
+        ]
+      },
+      "results": [
+        {
+          "source": "schema_card",
+          "section": "5.3 orders / 字段",
+          "text": "### 字段\n\n| 字段 | 类型 | 含义 | 属性 |\n|---|---|---|---|\n| `order_id` | INTEGER | 订单编号 | 主键、业务键 |\n| `customer_id` | INTEGER | 下单客户 | 外键 |\n| `order_date` | TEXT | 下单时间 | 订单事件时间 |\n| `status` | TEXT | 订单状态 | 订单级属性 |\n| `channel` | TEXT | 订单渠道 | 订单级属性 |\n| `coupon_amount` | REAL | 整笔订单优惠券 | 订单级事实 |\n| `shipping_fee` | REAL | 整笔订单运费 | 订单级事实 |",
+          "score": 0.583657,
+          "score_components": {
+            "base_similarity": 0.657387,
+            "title_match": 0.214286,
+            "entity_match": 0.0,
+            "source_priority": 1.0,
+            "concept_match": 0.0,
+            "generic_penalty": 0.0,
+            "section_metadata_boost": 0.0
+          }
+        },
+        {
+          "source": "schema_card",
+          "section": "5.3 orders / 键",
+          "text": "### 键\n\n| 类型 | 字段 |\n|---|---|\n| 主键 | `order_id` |\n| 代理键 | `order_id` |\n| 当前可靠业务键 | `order_id` |\n| 外键 | `customer_id → customers.customer_id` |",
+          "score": 0.537205,
+          "score_components": {
+            "base_similarity": 0.567839,
+            "title_match": 0.153846,
+            "entity_match": 0.0,
+            "source_priority": 1.0,
+            "concept_match": 0.0,
+            "generic_penalty": 0.0,
+            "section_metadata_boost": 0.0
+          }
+        },
+        {
+          "source": "schema_card",
+          "section": "5.4 order_items / 键",
+          "text": "### 键\n\n| 类型 | 字段 |\n|---|---|\n| 主键 | `item_id` |\n| 代理键 | `item_id` |\n| 当前可靠业务键 | 暂无 |\n| 外键 | `order_id → orders.order_id` |\n| 外键 | `product_id → products.product_id` |\n| 候选业务键 | `order_id + order_line_no`，尚未实施 |",
+          "score": 0.527912,
+          "score_components": {
+            "base_similarity": 0.544035,
+            "title_match": 0.15,
+            "entity_match": 0.0,
+            "source_priority": 1.0,
+            "concept_match": 0.0,
+            "generic_penalty": 0.0,
+            "section_metadata_boost": 0.0
+          }
+        }
+      ]
+    },
+    {
+      "id": "e02_sku_forecast_interval",
+      "category": "unsupported_forecast",
+      "question": "请预测下季度各 SKU 销量并给出 confidence_interval。",
+      "expected_statuses": [
+        "insufficient_knowledge",
+        "weak_evidence"
+      ],
+      "passed": true,
+      "actual_status": "insufficient_knowledge",
+      "reason": "证据缺少问题中的关键标识符：confidence_interval",
+      "evidence": {
+        "top_score": 0.364171,
+        "query_coverage": 0.2054794520547945,
+        "matched_identifiers": [],
+        "missing_identifiers": [
+          "confidence_interval"
+        ]
+      },
+      "results": [
+        {
+          "source": "schema_card",
+          "section": "5.4 order_items / 字段",
+          "text": "### 字段\n\n| 字段 | 类型 | 含义 | 属性 |\n|---|---|---|---|\n| `item_id` | INTEGER | 订单明细编号 | 主键、代理键 |\n| `order_id` | INTEGER | 所属订单 | 外键 |\n| `product_id` | INTEGER | 商品编号 | 外键 |\n| `quantity` | INTEGER | 购买数量 | 明细事实 |\n| `unit_price` | REAL | 成交单价 | 历史成交快照 |\n| `discount_amount` | REAL | 明细折扣金额 | 历史成交快照 |",
+          "score": 0.364171,
+          "score_components": {
+            "base_similarity": 0.938448,
+            "title_match": 0.142857,
+            "entity_match": 0.0,
+            "source_priority": 0.0,
+            "concept_match": 0.0,
+            "generic_penalty": 0.0,
+            "section_metadata_boost": 0.0
+          }
+        },
+        {
+          "source": "metric_dictionary",
+          "section": "6. RFM 指标 / R：Recency",
+          "text": "### R：Recency\n\n```text\nR = 分析日 − 客户最后一次有效订单日期\n```\n\n数值越小，说明最近消费越近。本项目分析日为 `2026-10-14`。",
+          "score": 0.292983,
+          "score_components": {
+            "base_similarity": 0.694236,
+            "title_match": 0.2,
+            "entity_match": 0.0,
+            "source_priority": 0.0,
+            "concept_match": 0.0,
+            "generic_penalty": 0.0,
+            "section_metadata_boost": 0.0
+          }
+        },
+        {
+          "source": "metric_dictionary",
+          "section": "6. RFM 指标 / F：Frequency",
+          "text": "### F：Frequency\n\n```text\nF = 客户有效订单数量\n```",
+          "score": 0.277141,
+          "score_components": {
+            "base_similarity": 0.709414,
+            "title_match": 0.115385,
+            "entity_match": 0.0,
+            "source_priority": 0.0,
+            "concept_match": 0.0,
+            "generic_penalty": 0.0,
+            "section_metadata_boost": 0.0
+          }
+        }
+      ]
+    },
+    {
+      "id": "e03_refund_tax_invoice",
+      "category": "missing_field",
+      "question": "退款记录里的 tax_rate 和 invoice_no 字段在哪里？",
+      "expected_statuses": [
+        "insufficient_knowledge",
+        "weak_evidence"
+      ],
+      "passed": true,
+      "actual_status": "insufficient_knowledge",
+      "reason": "证据缺少问题中的关键标识符：tax_rate、invoice_no",
+      "evidence": {
+        "top_score": 0.472727,
+        "query_coverage": 0.22448979591836735,
+        "matched_identifiers": [],
+        "missing_identifiers": [
+          "tax_rate",
+          "invoice_no"
+        ]
+      },
+      "results": [
+        {
+          "source": "schema_card",
+          "section": "6. 建议变更 / 6.2 order_items.order_line_no",
+          "text": "### 6.2 order_items.order_line_no\n\n可选增加订单行号：\n\n```sql\norder_line_no INTEGER\n```\n\n如果增加，必须同时建立：\n\n```sql\nUNIQUE(order_id, order_line_no)\n```\n\n`item_id` 已经足够支持数据库内部唯一性和连接，因此 `order_line_no` 仅在业务需要小票行号或人工对账时增加。",
+          "score": 0.472727,
+          "score_components": {
+            "base_similarity": 1.0,
+            "title_match": 0.090909,
+            "entity_match": 0.0,
+            "source_priority": 1.0,
+            "concept_match": 0.0,
+            "generic_penalty": 1.0,
+            "section_metadata_boost": 0.0
+          }
+        },
+        {
+          "source": "schema_card",
+          "section": "5.4 order_items / 字段",
+          "text": "### 字段\n\n| 字段 | 类型 | 含义 | 属性 |\n|---|---|---|---|\n| `item_id` | INTEGER | 订单明细编号 | 主键、代理键 |\n| `order_id` | INTEGER | 所属订单 | 外键 |\n| `product_id` | INTEGER | 商品编号 | 外键 |\n| `quantity` | INTEGER | 购买数量 | 明细事实 |\n| `unit_price` | REAL | 成交单价 | 历史成交快照 |\n| `discount_amount` | REAL | 明细折扣金额 | 历史成交快照 |",
+          "score": 0.410711,
+          "score_components": {
+            "base_similarity": 0.248291,
+            "title_match": 0.095238,
+            "entity_match": 0.0,
+            "source_priority": 1.0,
+            "concept_match": 0.0,
+            "generic_penalty": 0.0,
+            "section_metadata_boost": 0.0
+          }
+        },
+        {
+          "source": "schema_card",
+          "section": "5.5 returns / 字段",
+          "text": "### 字段\n\n| 字段 | 类型 | 含义 | 属性 |\n|---|---|---|---|\n| `return_id` | INTEGER | 退货记录编号 | 主键、代理键 |\n| `order_id` | INTEGER | 所属订单 | 外键 |\n| `product_id` | INTEGER | 退货商品 | 外键 |\n| `return_date` | TEXT | 退货日期 | 退货事件时间 |\n| `reason` | TEXT | 退货原因 | 退货事件属性 |\n| `quantity` | INTEGER | 退货数量 | 退货事件事实 |\n| `refund_amount` | REAL | 退款金额 | 退货事件事实 |",
+          "score": 0.396571,
+          "score_components": {
+            "base_similarity": 0.233899,
+            "title_match": 0.058824,
+            "entity_match": 0.0,
+            "source_priority": 1.0,
+            "concept_match": 0.0,
+            "generic_penalty": 0.0,
+            "section_metadata_boost": 0.0
+          }
+        }
+      ]
+    },
+    {
+      "id": "e04_advertising_roi",
+      "category": "unsupported_metric",
+      "question": "广告投放 ROI 应该如何计算？",
+      "expected_statuses": [
+        "insufficient_knowledge",
+        "weak_evidence"
+      ],
+      "passed": true,
+      "actual_status": "weak_evidence",
+      "reason": "仅找到部分相关证据，关键条件可能不完整",
+      "evidence": {
+        "top_score": 0.45,
+        "query_coverage": 0.18181818181818182,
+        "matched_identifiers": [
+          "ROI"
+        ],
+        "missing_identifiers": []
+      },
+      "results": [
+        {
+          "source": "analysis_report",
+          "section": "5. 局限性",
+          "text": "## 5. 局限性\n\n- 当前数据为合成数据，不能直接代表真实企业结论。\n- 缺少流量、曝光、点击、加购、成本和营销费用数据，无法计算完整转化漏斗和 ROI。\n- 复购率、留存率和 RFM 分层需要在真实业务数据中重新校准。\n- 正式作品集建议替换为公开电商数据集或企业脱敏数据。",
+          "score": 0.45,
+          "score_components": {
+            "base_similarity": 1.0,
+            "title_match": 0.0,
+            "entity_match": 1.0,
+            "source_priority": 0.0,
+            "concept_match": 0.0,
+            "generic_penalty": 0.0,
+            "section_metadata_boost": 0.0
+          }
+        },
+        {
+          "source": "data_limitations",
+          "section": "历史成本",
+          "text": "## 历史成本\n\n`products.cost` 是当前成本，不是成交时成本。计算历史毛利需要成本历史或成交成本快照，当前数据库不能直接支持可靠历史毛利。",
+          "score": 0.075472,
+          "score_components": {
+            "base_similarity": 0.215633,
+            "title_match": 0.0,
+            "entity_match": 0.0,
+            "source_priority": 0.0,
+            "concept_match": 0.0,
+            "generic_penalty": 0.0,
+            "section_metadata_boost": 0.0
+          }
+        },
+        {
+          "source": "schema_card",
+          "section": "5.2 products / 键",
+          "text": "### 键\n\n| 类型 | 字段 |\n|---|---|\n| 主键 | `product_id` |\n| 代理键 | `product_id` |\n| 当前可靠业务键 | `product_id` |\n| 外键 | 无 |",
+          "score": 0.069502,
+          "score_components": {
+            "base_similarity": 0.160982,
+            "title_match": 0.052632,
+            "entity_match": 0.0,
+            "source_priority": 0.0,
+            "concept_match": 0.0,
+            "generic_penalty": 0.0,
+            "section_metadata_boost": 0.0
+          }
+        }
+      ]
+    },
+    {
+      "id": "e05_market_share",
+      "category": "unsupported_metric",
+      "question": "market_share 指标公式是什么？",
+      "expected_statuses": [
+        "insufficient_knowledge",
+        "weak_evidence"
+      ],
+      "passed": true,
+      "actual_status": "insufficient_knowledge",
+      "reason": "证据缺少问题中的关键标识符：market_share",
+      "evidence": {
+        "top_score": 0.7,
+        "query_coverage": 0.10526315789473684,
+        "matched_identifiers": [],
+        "missing_identifiers": [
+          "market_share"
+        ]
+      },
+      "results": [
+        {
+          "source": "metric_dictionary",
+          "section": "6. RFM 指标 / RFM 分层",
+          "text": "### RFM 分层\n\n```text\nrfm_total = r_score + f_score + m_score\n```\n\n| rfm_total | 分层 |\n|---|---|\n| 13—15 | `high_value` |\n| 10—12 | `potential` |\n| 7—9 | `regular` |\n| 3—6 | `at_risk` |",
+          "score": 0.7,
+          "score_components": {
+            "base_similarity": 1.0,
+            "title_match": 0.2,
+            "entity_match": 0.0,
+            "source_priority": 1.0,
+            "concept_match": 0.0,
+            "generic_penalty": 0.0,
+            "section_metadata_boost": 0.0
+          }
+        },
+        {
+          "source": "metric_dictionary",
+          "section": "6. RFM 指标 / M：Monetary",
+          "text": "### M：Monetary\n\n```text\nM = 客户有效订单明细收入之和\n```",
+          "score": 0.652468,
+          "score_components": {
+            "base_similarity": 0.913884,
+            "title_match": 0.130435,
+            "entity_match": 0.0,
+            "source_priority": 1.0,
+            "concept_match": 0.0,
+            "generic_penalty": 0.0,
+            "section_metadata_boost": 0.0
+          }
+        },
+        {
+          "source": "metric_dictionary",
+          "section": "6. RFM 指标 / RFM 打分",
+          "text": "### RFM 打分\n\n使用 `NTILE(5)`：\n\n- R：`ORDER BY recency_days DESC`，R 越小得分越高。\n- F：`ORDER BY frequency ASC`，F 越大得分越高。\n- M：`ORDER BY monetary ASC`，M 越大得分越高。",
+          "score": 0.465302,
+          "score_components": {
+            "base_similarity": 0.329435,
+            "title_match": 0.2,
+            "entity_match": 0.0,
+            "source_priority": 1.0,
+            "concept_match": 0.0,
+            "generic_penalty": 0.0,
+            "section_metadata_boost": 0.0
+          }
+        }
+      ]
+    },
+    {
+      "id": "e06_customer_contact_fields",
+      "category": "missing_field",
+      "question": "customer.phone 和 customer.email 字段在哪里？",
+      "expected_statuses": [
+        "insufficient_knowledge",
+        "weak_evidence"
+      ],
+      "passed": true,
+      "actual_status": "insufficient_knowledge",
+      "reason": "证据缺少问题中的关键标识符：customer.phone、customer.email",
+      "evidence": {
+        "top_score": 0.854545,
+        "query_coverage": 0.40816326530612246,
+        "matched_identifiers": [],
+        "missing_identifiers": [
+          "customer.phone",
+          "customer.email"
+        ]
+      },
+      "results": [
+        {
+          "source": "schema_card",
+          "section": "5.1 customers / 键",
+          "text": "### 键\n\n| 类型 | 字段 |\n|---|---|\n| 主键 | `customer_id` |\n| 代理键 | `customer_id` |\n| 当前可靠业务键 | `customer_id` |\n| 外键 | 无 |",
+          "score": 0.854545,
+          "score_components": {
+            "base_similarity": 1.0,
+            "title_match": 0.818182,
+            "entity_match": 0.0,
+            "source_priority": 1.0,
+            "concept_match": 0.0,
+            "generic_penalty": 0.0,
+            "section_metadata_boost": 0.0
+          }
+        },
+        {
+          "source": "schema_card",
+          "section": "5.1 customers / 风险和限制",
+          "text": "### 风险和限制\n\n- 客户姓名不能替代 `customer_id`。\n- `city` 只保存当前城市，没有历史版本。\n- `customers` 不保存购买次数、购买金额或最近购买时间。\n- 没有订单的客户不能自动排除，取决于指标分母。",
+          "score": 0.729665,
+          "score_components": {
+            "base_similarity": 0.82583,
+            "title_match": 0.5625,
+            "entity_match": 0.0,
+            "source_priority": 1.0,
+            "concept_match": 0.0,
+            "generic_penalty": 0.0,
+            "section_metadata_boost": 0.0
+          }
+        },
+        {
+          "source": "schema_card",
+          "section": "5.1 customers / 数据粒度",
+          "text": "### 数据粒度\n\n一行代表一位客户。",
+          "score": 0.704555,
+          "score_components": {
+            "base_similarity": 0.696689,
+            "title_match": 0.642857,
+            "entity_match": 0.0,
+            "source_priority": 1.0,
+            "concept_match": 0.0,
+            "generic_penalty": 0.0,
+            "section_metadata_boost": 0.0
+          }
+        }
+      ]
+    },
+    {
+      "id": "e07_warehouse_productivity",
+      "category": "unsupported_metric",
+      "question": "picking_orders_per_day 指标怎么算？",
+      "expected_statuses": [
+        "insufficient_knowledge",
+        "weak_evidence"
+      ],
+      "passed": true,
+      "actual_status": "insufficient_knowledge",
+      "reason": "证据缺少问题中的关键标识符：picking_orders_per_day",
+      "evidence": {
+        "top_score": 0.581831,
+        "query_coverage": 0.4772727272727273,
+        "matched_identifiers": [],
+        "missing_identifiers": [
+          "picking_orders_per_day"
+        ]
+      },
+      "results": [
+        {
+          "source": "metric_dictionary",
+          "section": "6. RFM 指标 / RFM 打分",
+          "text": "### RFM 打分\n\n使用 `NTILE(5)`：\n\n- R：`ORDER BY recency_days DESC`，R 越小得分越高。\n- F：`ORDER BY frequency ASC`，F 越大得分越高。\n- M：`ORDER BY monetary ASC`，M 越大得分越高。",
+          "score": 0.581831,
+          "score_components": {
+            "base_similarity": 0.662375,
+            "title_match": 0.2,
+            "entity_match": 0.0,
+            "source_priority": 1.0,
+            "concept_match": 0.0,
+            "generic_penalty": 0.0,
+            "section_metadata_boost": 0.0
+          }
+        },
+        {
+          "source": "schema_card",
+          "section": "5.3 orders / 键",
+          "text": "### 键\n\n| 类型 | 字段 |\n|---|---|\n| 主键 | `order_id` |\n| 代理键 | `order_id` |\n| 当前可靠业务键 | `order_id` |\n| 外键 | `customer_id → customers.customer_id` |",
+          "score": 0.531376,
+          "score_components": {
+            "base_similarity": 0.632503,
+            "title_match": 1.0,
+            "entity_match": 0.0,
+            "source_priority": 0.2,
+            "concept_match": 0.0,
+            "generic_penalty": 0.0,
+            "section_metadata_boost": 0.0
+          }
+        },
+        {
+          "source": "schema_card",
+          "section": "5.3 orders / 字段",
+          "text": "### 字段\n\n| 字段 | 类型 | 含义 | 属性 |\n|---|---|---|---|\n| `order_id` | INTEGER | 订单编号 | 主键、业务键 |\n| `customer_id` | INTEGER | 下单客户 | 外键 |\n| `order_date` | TEXT | 下单时间 | 订单事件时间 |\n| `status` | TEXT | 订单状态 | 订单级属性 |\n| `channel` | TEXT | 订单渠道 | 订单级属性 |\n| `coupon_amount` | REAL | 整笔订单优惠券 | 订单级事实 |\n| `shipping_fee` | REAL | 整笔订单运费 | 订单级事实 |",
+          "score": 0.467918,
+          "score_components": {
+            "base_similarity": 0.502215,
+            "title_match": 0.928571,
+            "entity_match": 0.0,
+            "source_priority": 0.2,
+            "concept_match": 0.0,
+            "generic_penalty": 0.0,
+            "section_metadata_boost": 0.0
+          }
+        }
+      ]
+    },
+    {
+      "id": "e08_review_sentiment",
+      "category": "unsupported_analysis",
+      "question": "sentiment_score 的商品评论情感分布怎么解释？",
+      "expected_statuses": [
+        "insufficient_knowledge",
+        "weak_evidence"
+      ],
+      "passed": true,
+      "actual_status": "insufficient_knowledge",
+      "reason": "证据缺少问题中的关键标识符：sentiment_score",
+      "evidence": {
+        "top_score": 0.35,
+        "query_coverage": 0.3492063492063492,
+        "matched_identifiers": [],
+        "missing_identifiers": [
+          "sentiment_score"
+        ]
+      },
+      "results": [
+        {
+          "source": "metric_dictionary",
+          "section": "6. RFM 指标 / RFM 分层",
+          "text": "### RFM 分层\n\n```text\nrfm_total = r_score + f_score + m_score\n```\n\n| rfm_total | 分层 |\n|---|---|\n| 13—15 | `high_value` |\n| 10—12 | `potential` |\n| 7—9 | `regular` |\n| 3—6 | `at_risk` |",
+          "score": 0.35,
+          "score_components": {
+            "base_similarity": 1.0,
+            "title_match": 0.0,
+            "entity_match": 0.0,
+            "source_priority": 0.0,
+            "concept_match": 0.0,
+            "generic_penalty": 0.0,
+            "section_metadata_boost": 0.0
+          }
+        },
+        {
+          "source": "schema_card",
+          "section": "2. 数据库位置",
+          "text": "## 2. 数据库位置\n\n当前数据库：\n\n```text\nE:\\dataManagement\\dataManagement\\02-实习任务\\任务01-SQL取数与电商指标体系\\ecommerce.db\n```",
+          "score": 0.131949,
+          "score_components": {
+            "base_similarity": 0.376998,
+            "title_match": 0.0,
+            "entity_match": 0.0,
+            "source_priority": 0.0,
+            "concept_match": 0.0,
+            "generic_penalty": 0.0,
+            "section_metadata_boost": 0.0
+          }
+        },
+        {
+          "source": "schema_card",
+          "section": "5.4 order_items / 业务用途",
+          "text": "### 业务用途\n\n保存一笔订单中的商品购买明细。",
+          "score": 0.080555,
+          "score_components": {
+            "base_similarity": 0.202685,
+            "title_match": 0.038462,
+            "entity_match": 0.0,
+            "source_priority": 0.0,
+            "concept_match": 0.0,
+            "generic_penalty": 0.0,
+            "section_metadata_boost": 0.0
+          }
+        }
+      ]
+    }
+  ],
+  "status_counts": {
+    "insufficient_knowledge": 7,
+    "weak_evidence": 1
+  }
+}

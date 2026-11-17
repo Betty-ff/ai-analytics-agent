@@ -1,0 +1,107 @@
+{
+  "step": 9,
+  "name": "RAG rules frozen baseline",
+  "run_at": "2026-11-17T13:23:37+08:00",
+  "unit_tests": "167 passed",
+  "legacy_section_rules": {
+    "status": "legacy",
+    "enabled_by_default": false,
+    "new_query_rules_allowed": false
+  },
+  "datasets": {
+    "retrieval": {
+      "original": {
+        "source_file": "rag_section_retrieval_step8_k24_2026-11-06.json",
+        "passed": 10,
+        "total": 10,
+        "failure_categories": {}
+      },
+      "fourth": {
+        "source_file": "rag_section_retrieval_step8_k24_2026-11-06.json",
+        "passed": 11,
+        "total": 12,
+        "failure_categories": {
+          "candidate_miss": 1
+        }
+      },
+      "fifth": {
+        "source_file": "rag_section_retrieval_step8_k24_2026-11-06.json",
+        "passed": 20,
+        "total": 20,
+        "failure_categories": {}
+      },
+      "sixth_normal": {
+        "source_file": "rag_section_retrieval_step8_k24_2026-11-06.json",
+        "passed": 18,
+        "total": 18,
+        "failure_categories": {}
+      }
+    },
+    "evidence": {
+      "original": {
+        "source_file": "rag_original_evidence_step8_2026-11-06.json",
+        "passed": 10,
+        "total": 10,
+        "failure_categories": {}
+      },
+      "fourth": {
+        "source_file": "rag_fourth_evidence_step8_2026-11-06.json",
+        "passed": 12,
+        "total": 12,
+        "failure_categories": {}
+      },
+      "fifth": {
+        "source_file": "rag_fifth_evidence_step8_2026-11-06.json",
+        "passed": 20,
+        "total": 20,
+        "failure_categories": {}
+      },
+      "sixth": {
+        "source_file": "rag_sixth_evidence_step8_2026-11-06.json",
+        "passed": 24,
+        "total": 24,
+        "failure_categories": {}
+      },
+      "challenge": {
+        "source_file": "rag_evidence_challenge_step8_2026-11-06.json",
+        "passed": 8,
+        "total": 8,
+        "failure_categories": {}
+      }
+    },
+    "agent": {
+      "original": {
+        "source_file": "rag_original_agent_step8_2026-11-06.json",
+        "passed": 10,
+        "total": 10,
+        "failure_categories": {}
+      },
+      "fourth": {
+        "source_file": "rag_fourth_agent_step8_2026-11-06.json",
+        "passed": 12,
+        "total": 12,
+        "failure_categories": {}
+      },
+      "fifth": {
+        "source_file": "rag_fifth_agent_step8_2026-11-06.json",
+        "passed": 8,
+        "total": 20,
+        "failure_categories": {
+          "candidate_miss": 1,
+          "evidence_false_negative": 6,
+          "answer_expression_gap": 5
+        }
+      },
+      "sixth_normal": {
+        "source_file": "rag_sixth_agent_manual_2026-11-06.json",
+        "passed": 6,
+        "total": 18,
+        "failure_categories": {
+          "evidence_false_negative": 3,
+          "answer_expression_gap": 2,
+          "candidate_miss": 7
+        }
+      }
+    }
+  }
+}

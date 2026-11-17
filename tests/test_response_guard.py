@@ -424,6 +424,49 @@ class ResponseGuardTests(unittest.TestCase):
         self.assertTrue(result["supported"])
         self.assertEqual(result["unsupported_terms"], [])
 
+    def test_ignores_short_uppercase_noise_and_domain_fragments(self):
+        tool_result = {
+            "status": "ok",
+            "results": [
+                {
+                    "source": "schema_card",
+                    "section": "5.3 orders / 风险和限制",
+                    "text": "直接连接 order_items 后，订单级优惠券会重复。",
+                }
+            ],
+        }
+
+        result = validate_rag_claim_support(
+            (
+                "订单级优惠券直接连接商品明细后会重复。"
+                "BF BA AE AC 95 89 88 example.com"
+            ),
+            [tool_result],
+        )
+
+        self.assertTrue(result["supported"])
+        self.assertEqual(result["unsupported_terms"], [])
+
+    def test_still_flags_unsupported_three_digit_claim_value(self):
+        tool_result = {
+            "status": "ok",
+            "results": [
+                {
+                    "source": "schema_card",
+                    "section": "5.3 orders / 风险和限制",
+                    "text": "直接连接 order_items 后，订单级优惠券会重复。",
+                }
+            ],
+        }
+
+        result = validate_rag_claim_support(
+            "订单级优惠券重复后金额达到 999 元。",
+            [tool_result],
+        )
+
+        self.assertFalse(result["supported"])
+        self.assertEqual(result["unsupported_terms"], ["999"])
+
     def test_does_not_append_sources_for_insufficient_evidence(self):
         tool_result = {
             "status": "insufficient_knowledge",

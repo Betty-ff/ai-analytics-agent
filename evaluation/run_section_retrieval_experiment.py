@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import argparse
 import json
 import sys
 from datetime import datetime
@@ -13,7 +14,6 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from sql_rag.knowledge_base import build_knowledge_base
-from sql_rag.section_retrieval import rerank_with_section_rules
 
 
 DOCUMENTS = {
@@ -38,6 +38,13 @@ OUTPUT_PATH = (
 
 
 def main() -> int:
+    parser = argparse.ArgumentParser(
+        description="Compare baseline and section-metadata retrieval"
+    )
+    parser.add_argument("--candidate-k", type=int, default=24)
+    parser.add_argument("--output", type=Path, default=OUTPUT_PATH)
+    args = parser.parse_args()
+
     documents = {
         source: path.read_text(encoding="utf-8")
         for source, path in DOCUMENTS.items()
@@ -46,7 +53,7 @@ def main() -> int:
     output: dict[str, Any] = {
         "run_at": datetime.now().astimezone().isoformat(timespec="seconds"),
         "top_k": 3,
-        "candidate_k": 12,
+        "candidate_k": args.candidate_k,
         "datasets": {},
     }
 
@@ -59,9 +66,11 @@ def main() -> int:
         output["datasets"][name] = _run_dataset(
             cases,
             knowledge_base,
+            candidate_k=args.candidate_k,
         )
 
-    OUTPUT_PATH.write_text(
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    args.output.write_text(
         json.dumps(output, ensure_ascii=False, indent=2),
         encoding="utf-8",
     )
@@ -69,20 +78,26 @@ def main() -> int:
     return 0
 
 
-def _run_dataset(cases: list[dict[str, Any]], knowledge_base) -> dict[str, Any]:
+def _run_dataset(
+    cases: list[dict[str, Any]],
+    knowledge_base,
+    *,
+    candidate_k: int = 24,
+) -> dict[str, Any]:
     results = []
     for case in cases:
         question = str(case["question"])
-        baseline = knowledge_base.search(question, top_k=3)
-        candidates = knowledge_base.search(
+        baseline = knowledge_base.search(
             question,
-            top_k=12,
-            candidate_k=12,
-        )
-        metadata_reranked = rerank_with_section_rules(
-            question,
-            candidates,
             top_k=3,
+            candidate_k=candidate_k,
+            use_section_rules=False,
+        )
+        metadata_reranked = knowledge_base.search(
+            question,
+            top_k=3,
+            candidate_k=candidate_k,
+            use_section_rules=True,
         )
         results.append(
             {
@@ -93,6 +108,11 @@ def _run_dataset(cases: list[dict[str, Any]], knowledge_base) -> dict[str, Any]:
                 "expected_section": case["expected_section"],
                 "baseline_hit": _is_hit(case, baseline),
                 "metadata_hit": _is_hit(case, metadata_reranked),
+                "failure_category": (
+                    None
+                    if _is_hit(case, metadata_reranked)
+                    else "candidate_miss"
+                ),
                 "baseline": _serialize_results(baseline),
                 "metadata_reranked": _serialize_results(metadata_reranked),
             }
