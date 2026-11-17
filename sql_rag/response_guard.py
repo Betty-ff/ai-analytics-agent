@@ -51,6 +51,15 @@ _KNOWN_ENUM_IDENTIFIERS = {
     "refunded",
     "social",
 }
+_DOMAIN_ACRONYMS = {
+    "AOV",
+    "CAC",
+    "CTR",
+    "GMV",
+    "LTV",
+    "RFM",
+    "ROI",
+}
 _DOMAIN_SUFFIXES = {
     "cn",
     "co",
@@ -335,11 +344,7 @@ def _is_critical_identifier(value: str) -> bool:
         return False
     if "_" in value or "." in value:
         return True
-    return bool(
-        value.isupper()
-        and value.isalpha()
-        and 3 <= len(value) <= 8
-    )
+    return value in _DOMAIN_ACRONYMS
 
 
 def _contains_term(text: str, term: str) -> bool:

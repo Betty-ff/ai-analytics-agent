@@ -14,14 +14,19 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from sql_rag.evaluation import evaluate_rag_agent_messages
-from sql_rag.embedding import create_embedding_provider
+from sql_rag.embedding import (
+    create_embedding_provider,
+    preflight_embedding_provider,
+)
 from sql_rag.knowledge_base import build_knowledge_base
+from sql_rag.llm_reranker import create_llm_reranker
 from sql_rag.rag_tool import create_knowledge_search_tool
 from sql_rag.rag_tool import (
     format_insufficient_evidence_answer,
     is_insufficient_evidence,
 )
 from config import (
+    HYBRID_RERANKER_MODE,
     LEGACY_SECTION_RULES_ENABLED,
     RETRIEVAL_STRATEGY,
 )
@@ -39,12 +44,16 @@ def run_retrieval_evaluation(
     questions: list[dict[str, Any]],
     *,
     top_k: int,
+    embedding_provider=None,
 ) -> list[dict[str, Any]]:
     documents = {
         source: path.read_text(encoding="utf-8")
         for source, path in DOCUMENTS.items()
     }
-    knowledge_base = _build_hybrid_knowledge_base(documents)
+    knowledge_base = _build_hybrid_knowledge_base(
+        documents,
+        embedding_provider=embedding_provider,
+    )
     results = []
     for case in questions:
         retrieved = knowledge_base.search(
@@ -169,13 +178,17 @@ def run_evidence_evaluation(
     questions: list[dict[str, Any]],
     *,
     top_k: int,
+    embedding_provider=None,
 ) -> list[dict[str, Any]]:
     documents = {
         source: path.read_text(encoding="utf-8")
         for source, path in DOCUMENTS.items()
     }
     knowledge_tool = create_knowledge_search_tool(
-        _build_hybrid_knowledge_base(documents),
+        _build_hybrid_knowledge_base(
+            documents,
+            embedding_provider=embedding_provider,
+        ),
         top_k=max(top_k, 5),
     )
     results = []
@@ -234,9 +247,19 @@ def main() -> int:
         choices=("llm", "manual", "hybrid"),
         default="llm",
     )
+    parser.add_argument(
+        "--allow-hash-fallback",
+        action="store_true",
+        help="仅用于离线诊断，hash fallback 不计为正式验收。",
+    )
     args = parser.parse_args()
 
     questions = json.loads(args.questions.read_text(encoding="utf-8"))
+    embedding_provider = create_embedding_provider()
+    embedding_report = preflight_embedding_provider(
+        embedding_provider,
+        allow_fallback=args.allow_hash_fallback,
+    )
     if args.mode == "agent":
         results = run_agent_evaluation(
             questions,
@@ -246,9 +269,14 @@ def main() -> int:
         results = run_evidence_evaluation(
             questions,
             top_k=args.top_k,
+            embedding_provider=embedding_provider,
         )
     else:
-        results = run_retrieval_evaluation(questions, top_k=args.top_k)
+        results = run_retrieval_evaluation(
+            questions,
+            top_k=args.top_k,
+            embedding_provider=embedding_provider,
+        )
 
     passed_count = sum(1 for result in results if result["passed"])
     output = {
@@ -256,7 +284,12 @@ def main() -> int:
         "mode": args.mode,
         "top_k": args.top_k,
         "retrieval_strategy": RETRIEVAL_STRATEGY,
-        "embedding_model": create_embedding_provider().model,
+        "embedding_provider": embedding_report["provider"],
+        "embedding_model": embedding_report["model"],
+        "embedding_dimensions": embedding_report["dimensions"],
+        "embedding_fallback": embedding_report["is_fallback"],
+        "embedding_error": "",
+        "reranker_mode": HYBRID_RERANKER_MODE,
         "total": len(results),
         "passed": passed_count,
         "failed": len(results) - passed_count,
@@ -310,12 +343,17 @@ def main() -> int:
     return 0
 
 
-def _build_hybrid_knowledge_base(documents: dict[str, str]):
+def _build_hybrid_knowledge_base(
+    documents: dict[str, str],
+    *,
+    embedding_provider=None,
+):
     return build_knowledge_base(
         documents,
-        embedding_provider=create_embedding_provider(),
+        embedding_provider=embedding_provider or create_embedding_provider(),
         retrieval_strategy=RETRIEVAL_STRATEGY,
         legacy_section_rules_enabled=LEGACY_SECTION_RULES_ENABLED,
+        reranker=create_llm_reranker(),
     )
 
 

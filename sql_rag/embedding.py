@@ -8,13 +8,19 @@ import math
 import urllib.error
 import urllib.request
 from collections.abc import Sequence
-from typing import Protocol
+from typing import Any, Protocol
 
 from config import EMBEDDING_MODEL, EMBEDDING_PROVIDER, OLLAMA_BASE_URL
 
 
+class EmbeddingRuntimeError(RuntimeError):
+    """Raised when an embedding provider is unavailable or invalid."""
+
+
 class EmbeddingProvider(Protocol):
     model: str
+    provider_name: str
+    is_fallback: bool
 
     def embed(self, texts: Sequence[str]) -> list[list[float]]:
         """Return one dense vector per input text."""
@@ -31,6 +37,8 @@ class OllamaEmbeddingProvider:
         timeout_seconds: float = 120.0,
     ):
         self.model = model
+        self.provider_name = "ollama"
+        self.is_fallback = False
         self.base_url = base_url.rstrip("/")
         self.timeout_seconds = timeout_seconds
 
@@ -78,6 +86,8 @@ class HashingEmbeddingProvider:
 
     def __init__(self, *, dimensions: int = 256):
         self.model = f"hash-{dimensions}"
+        self.provider_name = "hash"
+        self.is_fallback = True
         self.dimensions = dimensions
 
     def embed(self, texts: Sequence[str]) -> list[list[float]]:
@@ -107,6 +117,79 @@ def create_embedding_provider(
     if active_provider == "hash":
         return HashingEmbeddingProvider()
     raise ValueError(f"不支持的 Embedding Provider: {active_provider}")
+
+
+def preflight_embedding_provider(
+    provider: EmbeddingProvider,
+    *,
+    allow_fallback: bool = True,
+    sample_texts: Sequence[str] | None = None,
+) -> dict[str, Any]:
+    """Validate that a provider returns usable vectors before evaluation."""
+    if not allow_fallback and bool(getattr(provider, "is_fallback", False)):
+        raise EmbeddingRuntimeError(
+            "正式评测不允许使用 fallback Embedding Provider"
+        )
+
+    texts = list(
+        sample_texts
+        or (
+            "RAG embedding health check",
+            "GMV 与退款口径",
+        )
+    )
+    if not texts:
+        raise EmbeddingRuntimeError("Embedding preflight 样本不能为空")
+
+    try:
+        vectors = provider.embed(texts)
+    except Exception as exc:
+        raise EmbeddingRuntimeError(
+            f"Embedding Provider 调用失败: {type(exc).__name__}: {exc}"
+        ) from exc
+
+    if not isinstance(vectors, list) or len(vectors) != len(texts):
+        raise EmbeddingRuntimeError(
+            "Embedding Provider 返回的向量数量与输入不一致"
+        )
+
+    dimensions: set[int] = set()
+    for index, vector in enumerate(vectors):
+        if not isinstance(vector, list) or not vector:
+            raise EmbeddingRuntimeError(
+                f"Embedding 向量为空：样本 {index}"
+            )
+        numeric = []
+        for value in vector:
+            try:
+                number = float(value)
+            except (TypeError, ValueError) as exc:
+                raise EmbeddingRuntimeError(
+                    f"Embedding 向量包含非数值：样本 {index}"
+                ) from exc
+            if not math.isfinite(number):
+                raise EmbeddingRuntimeError(
+                    f"Embedding 向量包含非有限值：样本 {index}"
+                )
+            numeric.append(number)
+        if not any(abs(value) > 1e-12 for value in numeric):
+            raise EmbeddingRuntimeError(
+                f"Embedding 向量全为零：样本 {index}"
+            )
+        dimensions.add(len(numeric))
+
+    if len(dimensions) != 1:
+        raise EmbeddingRuntimeError(
+            "Embedding 向量维度不一致：" + "、".join(map(str, sorted(dimensions)))
+        )
+
+    return {
+        "provider": str(getattr(provider, "provider_name", "unknown")),
+        "model": str(getattr(provider, "model", "unknown")),
+        "dimensions": next(iter(dimensions)),
+        "is_fallback": bool(getattr(provider, "is_fallback", False)),
+        "sample_count": len(texts),
+    }
 
 
 def cosine_similarity(left: Sequence[float], right: Sequence[float]) -> float:

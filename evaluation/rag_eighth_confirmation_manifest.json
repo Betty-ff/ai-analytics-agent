@@ -1,0 +1,11 @@
+{
+  "group": 8,
+  "frozen_at": "2026-11-17T22:00:00+08:00",
+  "question_file": "rag_eighth_confirmation_questions.json",
+  "sha256": "622c6387e02e8c08dd7d41573858ef8ec4c2a8641a4e9261721403dd167e4867",
+  "total": 24,
+  "normal_knowledge": 18,
+  "insufficient_knowledge": 6,
+  "run_policy": "single_run_after_freeze",
+  "questions_changed_after_run": false
+}

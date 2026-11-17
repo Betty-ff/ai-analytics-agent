@@ -48,10 +48,27 @@ _LIMITATION_MARKERS = (
     "风险",
     "不可",
 )
+_GENERIC_METADATA_VALUES = {
+    "正文",
+    "字段",
+    "键",
+    "业务用途",
+    "数据粒度",
+    "可支持指标",
+    "风险和限制",
+}
 _BUSINESS_TERM_ALIASES = (
     ("目录价", "当前标价"),
     ("实付金额", "成交价格"),
     ("实际支付金额", "成交价格"),
+    ("退款总额", "退款金额"),
+    ("重复购买客户占比", "复购率"),
+    ("商品表", "products"),
+    ("订单表", "orders"),
+    ("客户表", "customers"),
+    ("退货表", "returns"),
+    ("商品明细", "order_items"),
+    ("订单明细", "order_items"),
     ("从前", "历史"),
     ("当时", "历史"),
 )
@@ -149,7 +166,19 @@ def score_section_metadata(
         "metric_dictionary": 0.04,
         "analysis_report": 0.02,
     }.get(entry.source, 0.0)
-    return round(min(1.0, base + source_boost if overlap else 0.0), 6)
+    direct_match = _direct_metadata_match(
+        _normalize_business_terms(query),
+        entry,
+    )
+    return round(
+        min(
+            1.0,
+            base + source_boost + 0.35 * direct_match
+            if overlap
+            else 0.0,
+        ),
+        6,
+    )
 
 
 def write_section_catalog(
@@ -246,3 +275,31 @@ def _normalize_business_terms(text: str) -> str:
     for source, target in _BUSINESS_TERM_ALIASES:
         normalized = normalized.replace(source, target)
     return normalized
+
+
+def _direct_metadata_match(
+    query: str,
+    entry: SectionCatalogEntry,
+) -> float:
+    normalized_query = re.sub(r"\s+", "", query.casefold())
+    leaf = entry.section.rsplit("/", 1)[-1].strip()
+    values = {
+        leaf,
+        *entry.business_concepts,
+        *entry.tables,
+        *entry.fields,
+    }
+    for value in values:
+        normalized_value = re.sub(
+            r"\s+",
+            "",
+            _normalize_business_terms(value).casefold(),
+        )
+        if (
+            len(normalized_value) < 2
+            or normalized_value in _GENERIC_METADATA_VALUES
+        ):
+            continue
+        if normalized_value in normalized_query:
+            return 1.0
+    return 0.0

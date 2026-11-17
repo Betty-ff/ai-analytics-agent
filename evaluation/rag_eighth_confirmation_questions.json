@@ -1,0 +1,182 @@
+[
+  {
+    "id": "eighth_n01_net_income_deductions",
+    "category": "metric_definition",
+    "question": "项目口径下，净收入在扣完退款后还会继续扣订单级优惠券和运费吗？",
+    "expected_source": "metric_dictionary",
+    "expected_section": "净收入",
+    "expected_keywords": ["退款金额", "订单级优惠券", "运费"]
+  },
+  {
+    "id": "eighth_n02_purchased_customer_scope",
+    "category": "metric_definition",
+    "question": "购买客户数只统计有购买行为的客户，还是包括全部获客客户？",
+    "expected_source": "metric_dictionary",
+    "expected_section": "购买客户数",
+    "expected_keywords": ["有效订单", "不同客户数"]
+  },
+  {
+    "id": "eighth_n03_return_count_metric",
+    "category": "metric_definition",
+    "question": "对 returns.return_id 做 COUNT，对应哪个退货指标？",
+    "expected_source": "metric_dictionary",
+    "expected_section": "退货单数",
+    "expected_keywords": ["COUNT", "return_id"]
+  },
+  {
+    "id": "eighth_n04_average_refund_formula",
+    "category": "metric_definition",
+    "question": "平均退款金额的计算公式是什么？",
+    "expected_source": "metric_dictionary",
+    "expected_section": "平均退款金额",
+    "expected_keywords": ["退款金额", "退货单数"]
+  },
+  {
+    "id": "eighth_n05_monthly_retention",
+    "category": "metric_definition",
+    "question": "月度留存率应该如何计算？",
+    "expected_source": "metric_dictionary",
+    "expected_section": "月度留存率",
+    "expected_keywords": ["本月留存客户数", "本月活跃客户数"]
+  },
+  {
+    "id": "eighth_n06_order_channel_revenue",
+    "category": "metric_definition",
+    "question": "订单渠道收入按哪个订单字段汇总？",
+    "expected_source": "metric_dictionary",
+    "expected_section": "订单渠道收入",
+    "expected_keywords": ["orders.channel", "有效订单明细收入"]
+  },
+  {
+    "id": "eighth_n07_acquisition_channel_revenue",
+    "category": "metric_definition",
+    "question": "获客渠道收入使用的是客户表还是订单表里的渠道字段？",
+    "expected_source": "metric_dictionary",
+    "expected_section": "获客渠道收入",
+    "expected_keywords": ["customers.channel", "获客渠道"]
+  },
+  {
+    "id": "eighth_n08_category_sales",
+    "category": "metric_definition",
+    "question": "类目销量按哪个维度字段和事实字段汇总？",
+    "expected_source": "metric_dictionary",
+    "expected_section": "类目销量",
+    "expected_keywords": ["dim_products.category", "quantity"]
+  },
+  {
+    "id": "eighth_n09_product_revenue",
+    "category": "metric_definition",
+    "question": "商品收入按商品名称还是商品编号汇总？",
+    "expected_source": "metric_dictionary",
+    "expected_section": "商品收入",
+    "expected_keywords": ["dim_products.product_name", "有效订单明细收入"]
+  },
+  {
+    "id": "eighth_n10_gross_margin_formula",
+    "category": "metric_definition",
+    "question": "毛利率的完整计算公式是什么？",
+    "expected_source": "metric_dictionary",
+    "expected_section": "毛利率",
+    "expected_keywords": ["商品收入", "商品成本"]
+  },
+  {
+    "id": "eighth_n11_category_return_rate",
+    "category": "metric_definition",
+    "question": "类目退货率使用什么分子和分母？",
+    "expected_source": "metric_dictionary",
+    "expected_section": "类目退货率",
+    "expected_keywords": ["退货商品数量", "销售商品数量"]
+  },
+  {
+    "id": "eighth_n12_rfm_recency",
+    "category": "metric_definition",
+    "question": "RFM 里的 R 具体衡量什么时间间隔？",
+    "expected_source": "metric_dictionary",
+    "expected_section": "R：Recency",
+    "expected_keywords": ["最近一次", "天数"]
+  },
+  {
+    "id": "eighth_n13_rfm_frequency",
+    "category": "metric_definition",
+    "question": "RFM 里的 F 表示什么行为频次？",
+    "expected_source": "metric_dictionary",
+    "expected_section": "F：Frequency",
+    "expected_keywords": ["有效订单数量"]
+  },
+  {
+    "id": "eighth_n14_rfm_scoring_direction",
+    "category": "metric_definition",
+    "question": "RFM 打分里为什么 recency_days 越大，R 分数反而越低？",
+    "expected_source": "metric_dictionary",
+    "expected_section": "RFM 打分",
+    "expected_keywords": ["NTILE", "recency_days", "R 越小"]
+  },
+  {
+    "id": "eighth_n15_customer_grain",
+    "category": "schema_constraint",
+    "question": "客户表的一行数据代表什么业务粒度？",
+    "expected_source": "schema_card",
+    "expected_section": "5.1 customers",
+    "expected_keywords": ["一行", "一位客户"]
+  },
+  {
+    "id": "eighth_n16_order_line_number",
+    "category": "schema_constraint",
+    "question": "如果要增加 order_line_no，必须同时建立什么唯一约束？",
+    "expected_source": "schema_card",
+    "expected_section": "6.2 order_items.order_line_no",
+    "expected_keywords": ["UNIQUE", "order_id", "order_line_no"]
+  },
+  {
+    "id": "eighth_n17_returns_target_grain",
+    "category": "schema_constraint",
+    "question": "退货表未来目标的一行粒度应该关联到什么？",
+    "expected_source": "schema_card",
+    "expected_section": "5.5 returns",
+    "expected_keywords": ["order_items.item_id", "唯一"]
+  },
+  {
+    "id": "eighth_n18_sales_prediction_leakage",
+    "category": "data_limitation",
+    "question": "当前销售预测为什么会被标记为目标泄漏风险？",
+    "expected_source": "schema_card",
+    "expected_section": "8. 已知数据质量风险",
+    "expected_keywords": ["销售预测", "目标泄漏"]
+  },
+  {
+    "id": "eighth_u01_churn_probability",
+    "category": "insufficient_knowledge",
+    "question": "客户流失概率 estimated_churn_probability 是怎么计算的？",
+    "expected_statuses": ["insufficient_knowledge", "weak_evidence"]
+  },
+  {
+    "id": "eighth_u02_warehouse_pick_efficiency",
+    "category": "insufficient_knowledge",
+    "question": "仓库拣货效率 warehouse_pick_efficiency 应该读取哪个字段？",
+    "expected_statuses": ["insufficient_knowledge", "weak_evidence"]
+  },
+  {
+    "id": "eighth_u03_campaign_incrementality",
+    "category": "insufficient_knowledge",
+    "question": "广告增量提升 campaign_incrementality_lift 应该如何归因？",
+    "expected_statuses": ["insufficient_knowledge", "weak_evidence"]
+  },
+  {
+    "id": "eighth_u04_supplier_delivery_score",
+    "category": "insufficient_knowledge",
+    "question": "供应商交付评分 supplier_delivery_score 的权重是怎么设计的？",
+    "expected_statuses": ["insufficient_knowledge", "weak_evidence"]
+  },
+  {
+    "id": "eighth_u05_recommendation_click_rate",
+    "category": "insufficient_knowledge",
+    "question": "推荐点击率 recommendation_click_through_rate 的计算口径是什么？",
+    "expected_statuses": ["insufficient_knowledge", "weak_evidence"]
+  },
+  {
+    "id": "eighth_u06_product_shelf_life",
+    "category": "insufficient_knowledge",
+    "question": "商品保质期天数 product_shelf_life_days 存在哪张表？",
+    "expected_statuses": ["insufficient_knowledge", "weak_evidence"]
+  }
+]

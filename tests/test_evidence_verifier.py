@@ -64,6 +64,50 @@ class EvidenceVerifierTests(unittest.TestCase):
 
         self.assertEqual(verdict["status"], "no_results")
 
+    def test_plain_acronym_missing_does_not_force_insufficient(self):
+        verdict = verify_evidence(
+            "GMV 口径如何应用到业务分析？",
+            [
+                SearchResult(
+                    source="metric_dictionary",
+                    section="收入分析",
+                    text="业务分析需要明确收入口径和数据限制。",
+                    score=0.7,
+                    score_components={
+                        "source_priority": 1.0,
+                        "section_metadata": 0.8,
+                    },
+                )
+            ],
+        )
+
+        self.assertNotEqual(
+            verdict["status"],
+            "insufficient_knowledge",
+        )
+        self.assertEqual(verdict["missing_identifiers"], ["GMV"])
+        self.assertEqual(verdict["strict_missing_identifiers"], [])
+
+    def test_invalid_llm_judge_keeps_deterministic_verdict(self):
+        verdict = verify_evidence(
+            "GMV 怎么算？",
+            [
+                SearchResult(
+                    source="metric_dictionary",
+                    section="1. 收入指标 / GMV",
+                    text="GMV 等于数量乘成交单价减明细折扣。",
+                    score=0.9,
+                    score_components={
+                        "source_priority": 1.0,
+                        "section_metadata": 0.8,
+                    },
+                )
+            ],
+            llm=lambda prompt: "not json",
+        )
+
+        self.assertEqual(verdict["status"], "ok")
+
 
 if __name__ == "__main__":
     unittest.main()

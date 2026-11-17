@@ -151,6 +151,12 @@ EMBEDDING_MODEL = os.environ.get(
     "EMBEDDING_MODEL",
     "bge-m3",
 ).strip()
+HYBRID_RERANKER_MODE = os.environ.get(
+    "HYBRID_RERANKER_MODE",
+    "llm",
+).strip().lower()
+if HYBRID_RERANKER_MODE not in {"llm", "none"}:
+    HYBRID_RERANKER_MODE = "llm"
 LEGACY_SECTION_RULES_ENABLED = os.environ.get(
     "LEGACY_SECTION_RULES_ENABLED",
     "false",

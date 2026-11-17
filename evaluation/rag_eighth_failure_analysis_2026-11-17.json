@@ -1,0 +1,52 @@
+{
+  "group": 8,
+  "source_result": "rag_eighth_blind_once_2026-11-17.json",
+  "sha256": "622c6387e02e8c08dd7d41573858ef8ec4c2a8641a4e9261721403dd167e4867",
+  "single_run_preserved": true,
+  "acceptance_passed": false,
+  "failed_gate": {
+    "metric": "concept_hits",
+    "actual": 19,
+    "threshold": 20,
+    "total": 24
+  },
+  "retrieval_misses": [],
+  "concept_misses": [
+    {
+      "id": "eighth_n06_order_channel_revenue",
+      "failure_category": "answer_expression_gap",
+      "reason": "回答未明确包含有效订单明细收入"
+    },
+    {
+      "id": "eighth_n11_category_return_rate",
+      "failure_category": "answer_expression_gap",
+      "reason": "回答使用了退货单数与有效订单数，未覆盖预期分子和分母"
+    },
+    {
+      "id": "eighth_n12_rfm_recency",
+      "failure_category": "candidate_miss",
+      "reason": "R：Recency 未进入 Top-3，回答缺少天数表达"
+    },
+    {
+      "id": "eighth_n13_rfm_frequency",
+      "failure_category": "candidate_miss",
+      "reason": "F：Frequency 未进入 Top-3，回答未明确有效订单数量"
+    },
+    {
+      "id": "eighth_n14_rfm_scoring_direction",
+      "failure_category": "answer_expression_gap",
+      "reason": "方向解释正确，但未明确包含 NTILE 和 R 越小"
+    }
+  ],
+  "citation_misses": [
+    {
+      "id": "eighth_n12_rfm_recency",
+      "failure_category": "candidate_miss"
+    },
+    {
+      "id": "eighth_n13_rfm_frequency",
+      "failure_category": "candidate_miss"
+    }
+  ],
+  "next_action": "Do not modify or rerun group 8. Validate the next architecture correction with a new independent confirmation set."
+}

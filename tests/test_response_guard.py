@@ -467,6 +467,26 @@ class ResponseGuardTests(unittest.TestCase):
         self.assertTrue(result["supported"])
         self.assertEqual(result["unsupported_terms"], [])
 
+    def test_ignores_plain_uppercase_business_words(self):
+        tool_result = {
+            "status": "ok",
+            "results": [
+                {
+                    "source": "metric_dictionary",
+                    "section": "订单渠道",
+                    "text": "订单渠道使用 orders.channel，不等同于客户获客渠道。",
+                }
+            ],
+        }
+
+        result = validate_rag_claim_support(
+            "APP 页面来源和客户注册渠道不是同一个概念。",
+            [tool_result],
+        )
+
+        self.assertTrue(result["supported"])
+        self.assertEqual(result["unsupported_terms"], [])
+
     def test_still_flags_unsupported_three_digit_claim_value(self):
         tool_result = {
             "status": "ok",

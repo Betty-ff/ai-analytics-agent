@@ -14,11 +14,16 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from config import (
+    HYBRID_RERANKER_MODE,
     LEGACY_SECTION_RULES_ENABLED,
     RETRIEVAL_STRATEGY,
 )
-from sql_rag.embedding import create_embedding_provider
+from sql_rag.embedding import (
+    create_embedding_provider,
+    preflight_embedding_provider,
+)
 from sql_rag.knowledge_base import build_knowledge_base
+from sql_rag.llm_reranker import create_llm_reranker
 from sql_rag.rag_tool import create_knowledge_search_tool
 
 
@@ -58,17 +63,33 @@ def main() -> int:
         / "evaluation"
         / "rag_step11_hybrid_regression_2026-11-17.json",
     )
+    parser.add_argument(
+        "--allow-hash-fallback",
+        action="store_true",
+        help="仅用于离线诊断，hash fallback 不计为正式验收。",
+    )
+    parser.add_argument(
+        "--retrieval-only",
+        action="store_true",
+        help="只运行检索回归，跳过证据验证。",
+    )
     args = parser.parse_args()
 
     documents = {
         source: path.read_text(encoding="utf-8")
         for source, path in DOCUMENTS.items()
     }
+    embedding_provider = create_embedding_provider()
+    embedding_report = preflight_embedding_provider(
+        embedding_provider,
+        allow_fallback=args.allow_hash_fallback,
+    )
     knowledge_base = build_knowledge_base(
         documents,
-        embedding_provider=create_embedding_provider(),
+        embedding_provider=embedding_provider,
         retrieval_strategy=RETRIEVAL_STRATEGY,
         legacy_section_rules_enabled=LEGACY_SECTION_RULES_ENABLED,
+        reranker=create_llm_reranker(),
     )
     knowledge_tool = create_knowledge_search_tool(
         knowledge_base,
@@ -77,7 +98,12 @@ def main() -> int:
     output: dict[str, Any] = {
         "run_at": datetime.now().astimezone().isoformat(timespec="seconds"),
         "retrieval_strategy": RETRIEVAL_STRATEGY,
-        "embedding_model": knowledge_base.embedding_provider.model,
+        "embedding_provider": embedding_report["provider"],
+        "embedding_model": embedding_report["model"],
+        "embedding_dimensions": embedding_report["dimensions"],
+        "embedding_fallback": embedding_report["is_fallback"],
+        "embedding_error": "",
+        "reranker_mode": HYBRID_RERANKER_MODE,
         "legacy_section_rules_enabled": LEGACY_SECTION_RULES_ENABLED,
         "retrieval": {},
         "evidence": {},
@@ -89,9 +115,10 @@ def main() -> int:
             cases,
             knowledge_base,
         )
-    for name, path in EVIDENCE_SETS.items():
-        cases = json.loads(path.read_text(encoding="utf-8"))
-        output["evidence"][name] = _evidence(cases, knowledge_tool)
+    if not args.retrieval_only:
+        for name, path in EVIDENCE_SETS.items():
+            cases = json.loads(path.read_text(encoding="utf-8"))
+            output["evidence"][name] = _evidence(cases, knowledge_tool)
 
     args.output.write_text(
         json.dumps(output, ensure_ascii=False, indent=2),

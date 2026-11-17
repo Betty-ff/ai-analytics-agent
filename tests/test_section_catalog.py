@@ -42,6 +42,36 @@ products.cost 是当前成本，不是成交时成本快照。
             0.5,
         )
 
+    def test_catalog_uses_table_aliases_as_structured_metadata(self):
+        text = """## 5.2 products
+
+products.unit_price 是当前标价。
+"""
+        entry = build_section_catalog(
+            {"schema_card": text},
+            chunks=split_markdown_document(text, "schema_card"),
+        )[0]
+
+        self.assertGreater(
+            score_section_metadata("商品表里的 unit_price 是什么？", entry),
+            score_section_metadata("订单明细里的 unit_price 是什么？", entry),
+        )
+
+    def test_catalog_uses_business_term_aliases(self):
+        text = """## 退款金额
+
+退款金额 = SUM(returns.refund_amount)。
+"""
+        entry = build_section_catalog(
+            {"metric_dictionary": text},
+            chunks=split_markdown_document(text, "metric_dictionary"),
+        )[0]
+
+        self.assertGreater(
+            score_section_metadata("退款总额的指标口径是什么？", entry),
+            0.5,
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

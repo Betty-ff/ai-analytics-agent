@@ -15,12 +15,17 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from config import (
+    HYBRID_RERANKER_MODE,
     LEGACY_SECTION_RULES_ENABLED,
     RETRIEVAL_STRATEGY,
 )
-from sql_rag.embedding import create_embedding_provider
+from sql_rag.embedding import (
+    create_embedding_provider,
+    preflight_embedding_provider,
+)
 from sql_rag.evaluation import evaluate_rag_agent_messages, score_rag_answer
 from sql_rag.knowledge_base import build_knowledge_base
+from sql_rag.llm_reranker import create_llm_reranker
 from sql_rag.rag_tool import (
     create_knowledge_search_tool,
     format_insufficient_evidence_answer,
@@ -60,6 +65,11 @@ def main() -> int:
         / "rag_seventh_blind_once_2026-11-17.json",
     )
     parser.add_argument("--with-agent", action="store_true")
+    parser.add_argument(
+        "--allow-hash-fallback",
+        action="store_true",
+        help="仅用于离线诊断，hash fallback 不计为正式验收。",
+    )
     args = parser.parse_args()
 
     manifest = json.loads(args.manifest.read_text(encoding="utf-8"))
@@ -80,11 +90,17 @@ def main() -> int:
         source: path.read_text(encoding="utf-8")
         for source, path in DOCUMENTS.items()
     }
+    embedding_provider = create_embedding_provider()
+    embedding_report = preflight_embedding_provider(
+        embedding_provider,
+        allow_fallback=args.allow_hash_fallback,
+    )
     knowledge_base = build_knowledge_base(
         documents,
-        embedding_provider=create_embedding_provider(),
+        embedding_provider=embedding_provider,
         retrieval_strategy=RETRIEVAL_STRATEGY,
         legacy_section_rules_enabled=LEGACY_SECTION_RULES_ENABLED,
+        reranker=create_llm_reranker(),
     )
     knowledge_tool = create_knowledge_search_tool(
         knowledge_base,
@@ -127,7 +143,12 @@ def main() -> int:
         "frozen": True,
         "single_run": True,
         "retrieval_strategy": RETRIEVAL_STRATEGY,
-        "embedding_model": knowledge_base.embedding_provider.model,
+        "embedding_provider": embedding_report["provider"],
+        "embedding_model": embedding_report["model"],
+        "embedding_dimensions": embedding_report["dimensions"],
+        "embedding_fallback": embedding_report["is_fallback"],
+        "embedding_error": "",
+        "reranker_mode": HYBRID_RERANKER_MODE,
         "legacy_section_rules_enabled": LEGACY_SECTION_RULES_ENABLED,
         "normal_retrieval": {
             "passed": normal_retrieval_passed,

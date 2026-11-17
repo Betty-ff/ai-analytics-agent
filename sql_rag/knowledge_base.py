@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
+from typing import Any
 
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
@@ -122,7 +123,7 @@ class SearchResult:
     section: str
     text: str
     score: float
-    score_components: Mapping[str, float] = field(default_factory=dict)
+    score_components: Mapping[str, Any] = field(default_factory=dict)
 
 
 def split_markdown_document(
@@ -186,6 +187,7 @@ def build_knowledge_base(
     embedding_provider=None,
     retrieval_strategy: str = "tfidf",
     legacy_section_rules_enabled: bool = True,
+    reranker=None,
 ) -> "KnowledgeBase":
     """Build a knowledge base from source-name to document text."""
     chunks: list[KnowledgeChunk] = []
@@ -200,6 +202,7 @@ def build_knowledge_base(
         embedding_provider=embedding_provider,
         retrieval_strategy=retrieval_strategy,
         legacy_section_rules_enabled=legacy_section_rules_enabled,
+        reranker=reranker,
     )
 
 
@@ -214,6 +217,7 @@ class KnowledgeBase:
         embedding_provider=None,
         retrieval_strategy: str = "tfidf",
         legacy_section_rules_enabled: bool = True,
+        reranker=None,
     ):
         self.chunks = [
             chunk for chunk in chunks if chunk.text.strip()
@@ -226,8 +230,10 @@ class KnowledgeBase:
         self.embedding_provider = embedding_provider
         self.retrieval_strategy = retrieval_strategy
         self.legacy_section_rules_enabled = legacy_section_rules_enabled
+        self.reranker = reranker
         self._vectorizer: TfidfVectorizer | None = None
         self._matrix = None
+        self._hybrid_retriever = None
         if self.chunks:
             self._vectorizer = TfidfVectorizer(
                 analyzer="char",
@@ -271,13 +277,15 @@ class KnowledgeBase:
         ):
             from .hybrid_retrieval import HybridRetriever
 
-            retriever = HybridRetriever(
-                self.chunks,
-                self.catalog,
-                self.embedding_provider,
-                lambda text, limit: self._base_search(text, limit),
-            )
-            results = retriever.search(
+            if self._hybrid_retriever is None:
+                self._hybrid_retriever = HybridRetriever(
+                    self.chunks,
+                    self.catalog,
+                    self.embedding_provider,
+                    lambda text, limit: self._base_search(text, limit),
+                    reranker=self.reranker,
+                )
+            results = self._hybrid_retriever.search(
                 query,
                 top_k=(
                     max(top_k, 32)

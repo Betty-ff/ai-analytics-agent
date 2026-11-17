@@ -44,15 +44,21 @@ def verify_evidence(
         for identifier in identifiers
         if identifier not in matched_identifiers
     ]
-    if missing_identifiers:
+    strict_missing_identifiers = [
+        identifier
+        for identifier in missing_identifiers
+        if _is_strict_identifier(identifier)
+    ]
+    if strict_missing_identifiers:
         verdict = _verdict(
             "insufficient_knowledge",
             "证据缺少问题中的关键标识符："
-            + "、".join(missing_identifiers),
+            + "、".join(strict_missing_identifiers),
             results,
         )
         verdict["matched_identifiers"] = matched_identifiers
         verdict["missing_identifiers"] = missing_identifiers
+        verdict["strict_missing_identifiers"] = strict_missing_identifiers
         return verdict
 
     top_score = float(results[0].score)
@@ -105,6 +111,8 @@ def verify_evidence(
         results,
         matched_identifiers,
         concept_coverage=concept_coverage,
+        missing_identifiers=missing_identifiers,
+        strict_missing_identifiers=strict_missing_identifiers,
     )
 
 
@@ -115,6 +123,8 @@ def _verdict(
     matched_identifiers: Sequence[str] | None = None,
     *,
     concept_coverage: float | None = None,
+    missing_identifiers: Sequence[str] | None = None,
+    strict_missing_identifiers: Sequence[str] | None = None,
 ) -> dict[str, Any]:
     return {
         "status": status,
@@ -126,7 +136,10 @@ def _verdict(
             else _concept_coverage("", results)
         ),
         "matched_identifiers": list(matched_identifiers or []),
-        "missing_identifiers": [],
+        "missing_identifiers": list(missing_identifiers or []),
+        "strict_missing_identifiers": list(
+            strict_missing_identifiers or []
+        ),
         "source_priority": (
             max(
                 float(
@@ -190,6 +203,11 @@ def _identifier_is_supported(identifier: str, evidence_text: str) -> bool:
             evidence_text,
         )
     )
+
+
+def _is_strict_identifier(identifier: str) -> bool:
+    """Only field-like identifiers hard-block otherwise valid evidence."""
+    return "." in identifier or "_" in identifier
 
 
 def _llm_sufficiency(
