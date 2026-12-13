@@ -26,7 +26,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 import config  # noqa: E402
-from evaluation.run_rag_eval import run_retrieval_evaluation  # noqa: E402
+from evaluation.scripts.run_rag_eval import run_retrieval_evaluation  # noqa: E402
 from sql_rag.evaluation import rows_match  # noqa: E402
 from sql_rag.metric_router import run_metric_question_with_router  # noqa: E402
 from sql_rag.metrics import execute_metric  # noqa: E402

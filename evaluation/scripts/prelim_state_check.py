@@ -1,9 +1,9 @@
 """初步测试 A/B/C/D 组执行器（默认本机 Ollama，不上云）。
 
 用法:
-    python evaluation/prelim_state_check.py --groups AD
-    python evaluation/prelim_state_check.py --groups BC
-    python evaluation/prelim_state_check.py --groups ABCD
+    python evaluation/scripts/prelim_state_check.py --groups AD
+    python evaluation/scripts/prelim_state_check.py --groups BC
+    python evaluation/scripts/prelim_state_check.py --groups ABCD
 """
 from __future__ import annotations
 

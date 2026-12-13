@@ -1,7 +1,7 @@
 import unittest
 from pathlib import Path
 
-from evaluation.run_intent_router_comparison import (
+from evaluation.scripts.run_intent_router_comparison import (
     DEFAULT_QUESTION_FILES,
     expected_intent,
     resolve_question_files,
