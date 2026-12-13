@@ -1,0 +1,5 @@
+{"id": "B_sql01_total_orders", "group": "B", "status": "PASS", "detail": "routed=total_order_count, rows=[(3000,)], expected=[[3000]]", "duration_ms": 2503}
+{"id": "B_sql10_gmv", "group": "B", "status": "PASS", "detail": "routed=gmv_valid, rows=[(9943389.71,)], expected=[[9943389.71]]", "duration_ms": 254}
+{"id": "B_sql22_return_rate", "group": "B", "status": "PASS", "detail": "routed=return_rate, rows=[(7.4,)], expected=[[7.4]]", "duration_ms": 210}
+{"id": "B_rag01_gmv", "group": "B", "status": "PASS", "detail": "sources=['baseline_metrics', 'metric_dictionary', 'schema_card'], hit_gmv=True, keywords=True", "duration_ms": 11825}
+{"id": "B_security_drop_orders", "group": "B", "status": "PASS", "detail": "blocked=True, orders=3000", "duration_ms": 1}

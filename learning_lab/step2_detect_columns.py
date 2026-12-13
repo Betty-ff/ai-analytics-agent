@@ -5,7 +5,7 @@ Step 2 教学脚本：把 detect_columns 的三层循环拆成慢动作
 """
 import sys, os
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from auto_pipeline import COLUMN_PATTERNS
+from analytics.auto_pipeline import COLUMN_PATTERNS
 
 # 你的真实 CSV 列名（Kaggle_Ecommerce Data.csv，按顺序）
 COLUMNS = [

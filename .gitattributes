@@ -1,0 +1,8 @@
+# 二进制资源不做文本换行转换，避免 Windows 下被当作文本处理
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.ico binary
+*.pdf binary
+*.pkl binary
+*.db binary

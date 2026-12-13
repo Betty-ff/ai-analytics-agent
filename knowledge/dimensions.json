@@ -1,0 +1,124 @@
+[
+  {
+    "id": "category",
+    "name": "品类",
+    "description": "商品品类（products.category）。",
+    "table": "products",
+    "select_col": "p.category",
+    "group_by": "p.category",
+    "order_col": "p.category",
+    "label": "category",
+    "joins": {
+      "products": [],
+      "order_items": ["JOIN products p ON oi.product_id = p.product_id"],
+      "returns": ["JOIN products p ON r.product_id = p.product_id"]
+    },
+    "keywords": ["品类", "类别", "分类", "哪种商品类", "商品类"]
+  },
+  {
+    "id": "product",
+    "name": "商品",
+    "description": "具体商品（products.product_name）。",
+    "table": "products",
+    "select_col": "p.product_name",
+    "group_by": "p.product_id, p.product_name",
+    "order_col": "p.product_name",
+    "label": "product_name",
+    "joins": {
+      "order_items": ["JOIN products p ON oi.product_id = p.product_id"],
+      "returns": ["JOIN products p ON r.product_id = p.product_id"]
+    },
+    "keywords": ["商品", "哪个商品", "商品名", "product"]
+  },
+  {
+    "id": "city",
+    "name": "城市",
+    "description": "客户所在城市（customers.city）。",
+    "table": "customers",
+    "select_col": "c.city",
+    "group_by": "c.city",
+    "order_col": "c.city",
+    "label": "city",
+    "joins": {
+      "customers": [],
+      "orders": ["JOIN customers c ON o.customer_id = c.customer_id"],
+      "order_items": ["JOIN customers c ON o.customer_id = c.customer_id"]
+    },
+    "keywords": ["城市", "哪个城市", "各城市", "地区"]
+  },
+  {
+    "id": "month",
+    "name": "月份",
+    "description": "订单月份（orders.order_date 的 YYYY-MM）。",
+    "table": "orders",
+    "select_col": "substr(o.order_date, 1, 7)",
+    "group_by": "substr(o.order_date, 1, 7)",
+    "order_col": "substr(o.order_date, 1, 7)",
+    "label": "month",
+    "joins": {
+      "orders": [],
+      "order_items": [],
+      "returns": ["JOIN orders o ON r.order_id = o.order_id"]
+    },
+    "keywords": ["月份", "各月", "每月", "月度", "按月"]
+  },
+  {
+    "id": "order_channel",
+    "name": "订单渠道",
+    "description": "订单发生渠道（orders.channel）。",
+    "table": "orders",
+    "select_col": "o.channel",
+    "group_by": "o.channel",
+    "order_col": "o.channel",
+    "label": "channel",
+    "joins": {
+      "orders": [],
+      "order_items": []
+    },
+    "keywords": ["订单渠道", "下单渠道", "渠道订单", "订单来源"]
+  },
+  {
+    "id": "customer_channel",
+    "name": "获客渠道",
+    "description": "客户首次获客渠道（customers.channel）。",
+    "table": "customers",
+    "select_col": "c.channel",
+    "group_by": "c.channel",
+    "order_col": "c.channel",
+    "label": "channel",
+    "joins": {
+      "customers": [],
+      "orders": ["JOIN customers c ON o.customer_id = c.customer_id"],
+      "order_items": ["JOIN customers c ON o.customer_id = c.customer_id"]
+    },
+    "keywords": ["获客渠道", "首次获客", "客户渠道", "吸引客户的渠道"]
+  },
+  {
+    "id": "status",
+    "name": "状态",
+    "description": "订单状态（orders.status）。",
+    "table": "orders",
+    "select_col": "o.status",
+    "group_by": "o.status",
+    "order_col": "o.status",
+    "label": "status",
+    "joins": {
+      "orders": []
+    },
+    "keywords": ["订单状态", "各状态", "每个状态", "状态分布"]
+  },
+  {
+    "id": "return_reason",
+    "name": "退货原因",
+    "description": "退货原因（returns.reason）。",
+    "table": "returns",
+    "select_col": "r.reason",
+    "group_by": "r.reason",
+    "order_col": "r.reason",
+    "label": "reason",
+    "joins": {
+      "returns": []
+    },
+    "keywords": ["退货原因", "各退货原因", "每种原因", "退因"]
+  }
+]

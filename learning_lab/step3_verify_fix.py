@@ -7,7 +7,7 @@ import sys, os, glob
 import pandas as pd
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from auto_pipeline import detect_columns, auto_preprocess, profit_is_available
+from analytics.auto_pipeline import detect_columns, auto_preprocess, profit_is_available
 
 TEST_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "测试文件")
 

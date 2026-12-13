@@ -8,7 +8,7 @@ import numpy as np
 import pandas as pd
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from auto_pipeline import (detect_columns, auto_preprocess, compute_rfm,
+from analytics.auto_pipeline import (detect_columns, auto_preprocess, compute_rfm,
                            run_full_pipeline, pipeline_summary, profit_is_available)
 
 TMP = os.path.join(tempfile.gettempdir(), "wb_edge")

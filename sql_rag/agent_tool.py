@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -12,28 +12,62 @@ from langchain_core.tools import StructuredTool
 from .metric_router import MetricRouterError, run_metric_question_with_router
 from .ollama_model import OllamaModelError
 from .orchestrator import run_text_to_sql
+from .semantic_layer import run_semantic_query
 from .sql_guard import SQLGuardError
 from .text_to_sql import TextToSQLParseError
 
 
 def create_sql_query_tool(
-    db_path: str | Path,
-    schema_card: str,
+    db_path: str | Path | Callable[[], str],
+    schema_card: str | Callable[[], str],
     model_callable: Any,
     *,
     max_rows: int = 100,
     timeout_seconds: float = 20.0,
-    metrics: Sequence[Mapping[str, Any]] | None = None,
+    metrics: Sequence[Mapping[str, Any]] | Callable[[], Sequence[Mapping[str, Any]]] | None = None,
+    measures: Sequence[Mapping[str, Any]] | Callable[[], Sequence[Mapping[str, Any]] | None] | None = None,
+    dimensions: Sequence[Mapping[str, Any]] | Callable[[], Sequence[Mapping[str, Any]] | None] | None = None,
 ) -> StructuredTool:
-    """Create an Agent tool that answers questions through guarded SQL."""
+    """Create an Agent tool that answers questions through guarded SQL.
+
+    ``db_path`` / ``schema_card`` / ``metrics`` / ``measures`` / ``dimensions``
+    支持传可调用对象（getter），用于「换一批电商数据继续问数」：每次查询时
+    动态读取当前激活的数据源、Schema 和受控指标，而非在创建工具时一次性绑死。
+    """
+
+    def _resolve_db() -> str:
+        return db_path() if callable(db_path) else str(db_path)
+
+    def _resolve_schema() -> str:
+        return schema_card() if callable(schema_card) else schema_card
+
+    def _resolve_metrics() -> Sequence[Mapping[str, Any]] | None:
+        if metrics is None:
+            return None
+        return metrics() if callable(metrics) else metrics
+
+    def _resolve_measures() -> Sequence[Mapping[str, Any]] | None:
+        if measures is None:
+            return None
+        return measures() if callable(measures) else measures
+
+    def _resolve_dimensions() -> Sequence[Mapping[str, Any]] | None:
+        if dimensions is None:
+            return None
+        return dimensions() if callable(dimensions) else dimensions
 
     def query_ecommerce_database(question: str) -> str:
+        active_db = _resolve_db()
+        active_metrics = _resolve_metrics()
+        active_measures = _resolve_measures()
+        active_dimensions = _resolve_dimensions()
+        active_schema = _resolve_schema()
         try:
-            if metrics is not None:
+            if active_metrics is not None:
                 metric_result = run_metric_question_with_router(
                     question,
-                    metrics,
-                    db_path,
+                    active_metrics,
+                    active_db,
                     model_callable,
                     max_rows=max_rows,
                     timeout_seconds=timeout_seconds,
@@ -46,10 +80,28 @@ def create_sql_query_tool(
                         }
                     )
 
+            if active_measures is not None and active_dimensions is not None:
+                semantic_result = run_semantic_query(
+                    question,
+                    model_callable,
+                    active_db,
+                    measures=active_measures,
+                    dimensions=active_dimensions,
+                    max_rows=max_rows,
+                    timeout_seconds=timeout_seconds,
+                )
+                if semantic_result.get("status") != "unsupported":
+                    return _to_json(
+                        {
+                            **semantic_result,
+                            "source": "semantic_layer",
+                        }
+                    )
+
             result = run_text_to_sql(
                 question,
-                schema_card,
-                db_path,
+                active_schema,
+                active_db,
                 model_callable,
                 max_rows=max_rows,
                 timeout_seconds=timeout_seconds,

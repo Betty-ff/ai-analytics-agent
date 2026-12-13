@@ -5,6 +5,7 @@
     "rules": [
       "只使用本文件 tables 中明确列出的当前字段，不要声称这些字段不存在。",
       "orders.status 的全部取值是 completed、paid、cancelled、refunded。",
+      "所有枚举/分类字段的取值都是英文，用户常用中文提问，生成 SQL 时须翻译成对应英文值（见各字段 values 括号里的中文对照），不要直接写中文取值。",
       "有效订单仅指 orders.status IN ('completed', 'paid')；其他状态也存在，不能声称表中只有这两个状态。",
       "只有用户明确要求有效订单、completed 或 paid 时才应用有效订单过滤；仅要求按状态统计时必须包含全部状态。",
       "退款金额合计必须使用 SUM(returns.refund_amount)，不要声称缺少指标定义。",
@@ -19,9 +20,9 @@
       "columns": {
         "customer_id": "INTEGER",
         "customer_name": "TEXT",
-        "city": "TEXT",
+        "city": "TEXT; values(英文): Guangzhou(广州), Shenzhen(深圳), Foshan(佛山), Zhuhai(珠海), Shanghai(上海), Zhongshan(中山), Hangzhou(杭州)",
         "register_date": "TEXT",
-        "channel": "TEXT; 客户首次获客渠道"
+        "channel": "TEXT; 客户首次获客渠道; values(英文): ads(广告), organic(自然流量), referral(推荐), social(社交)"
       }
     },
     "products": {
@@ -30,7 +31,7 @@
       "columns": {
         "product_id": "INTEGER",
         "product_name": "TEXT",
-        "category": "TEXT",
+        "category": "TEXT; values(英文): Beauty(美妆), Electronics(数码), Home(家居), Outdoor(户外), Pet(宠物), Sports(运动)",
         "unit_price": "REAL; 当前标价",
         "cost": "REAL; 当前成本"
       }
@@ -45,8 +46,8 @@
         "order_id": "INTEGER",
         "customer_id": "INTEGER",
         "order_date": "TEXT",
-        "status": "TEXT; values: completed, paid, cancelled, refunded",
-        "channel": "TEXT; 订单渠道",
+        "status": "TEXT; values(英文): completed(已完成), paid(已支付), cancelled(已取消), refunded(已退款)",
+        "channel": "TEXT; 订单渠道; values(英文): ads(广告), organic(自然流量), referral(推荐), social(社交)",
         "coupon_amount": "REAL; 订单级优惠券",
         "shipping_fee": "REAL; 订单级运费"
       }
@@ -79,7 +80,7 @@
         "order_id": "INTEGER",
         "product_id": "INTEGER",
         "return_date": "TEXT",
-        "reason": "TEXT",
+        "reason": "TEXT; values(英文): late_delivery(延迟送达), no_longer_needed(不再需要), quality(质量问题), size(尺码问题), wrong_item(发错货)",
         "quantity": "INTEGER",
         "refund_amount": "REAL"
       }
@@ -122,6 +123,10 @@
     {
       "question": "按客户获客渠道统计客户数。",
       "sql": "SELECT channel, COUNT(*) AS customer_count FROM customers GROUP BY channel ORDER BY channel;"
+    },
+    {
+      "question": "广州地区销量最高的商品是什么？",
+      "sql": "SELECT p.product_name FROM order_items oi JOIN orders o ON oi.order_id = o.order_id JOIN customers c ON o.customer_id = c.customer_id JOIN products p ON oi.product_id = p.product_id WHERE c.city = 'Guangzhou' AND o.status IN ('completed', 'paid') GROUP BY p.product_id, p.product_name ORDER BY SUM(oi.quantity) DESC LIMIT 1;"
     }
   ]
 }

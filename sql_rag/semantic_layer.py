@@ -1,0 +1,342 @@
+"""Semantic layer: LLM 拆解「度量×维度×聚合」→ 白名单校验 → 引擎拼 SQL → 只读执行.
+
+职责边界（对应组合引擎改造方案）：
+- LLM 只输出 measure_id / dimension_id / aggregation 三个 ID，不生成任何 SQL。
+- SQL 由本模块按白名单拼接，口径只在 measures.json 的 `agg` 字段写一次，永不被模型改写。
+- 派生度量（derived=true）不参与自由组合，走固定指标路由（metric_router）。
+"""
+
+from __future__ import annotations
+
+import json
+import re
+from collections.abc import Callable, Mapping, Sequence
+from pathlib import Path
+from typing import Any
+
+from .query_tool import run_approved_sql
+from .metric_router import (
+    _has_extra_filter,
+    _has_specific_dimension_value,
+    _parse_rank_n,
+)
+
+
+class SemanticLayerError(ValueError):
+    """Raised when the decomposed intent fails allowlist validation."""
+
+
+# 聚合白名单：full = 全量分组，top1 = 取最高/最大/最多的一项
+VALID_AGGREGATIONS = ("full", "top1")
+
+# 有效订单过滤的 WHERE 子句（表别名约定见 knowledge/dimensions.json 前的方案说明）
+_VALID_ORDER_FILTER = "o.status IN ('completed', 'paid')"
+
+
+def _exceeds_semantic_layer(question: str) -> str | None:
+    """返回超出语义层能力的原因，None 表示可以尝试拆解。
+
+    语义层只支持「度量 × 分组维度 × (full|top1)」的固定组合，无法表达：
+    1. 时间/数值区间等额外筛选条件；
+    2. 具体维度取值（如「广州」「家居」）——语义层没有参数化过滤；
+    3. top-N（N≠1）——聚合白名单只有 full 和 top1。
+    这三类问题应下放 Text-to-SQL。这里是代码级兜底：提示词里虽已写
+    UNSUPPORTED 规则，但 LLM 仍可能忽略（曾把「广州top10商品」拆成
+    units_sold×product×top1），所以不能只靠模型自觉。
+    """
+    if _has_extra_filter(question):
+        return "问题带时间/数值等额外筛选条件"
+    if _has_specific_dimension_value(question):
+        return "问题带具体维度取值（如广州/家居）"
+    rank_n = _parse_rank_n(question)
+    if rank_n is not None and rank_n != 1:
+        return f"问题要求 top-{rank_n}，语义层只支持 top1"
+    return None
+
+
+def load_measures(path: str | Path | None = None) -> list[Mapping[str, Any]]:
+    """Load measures.json (默认从 config.SQL_MEASURES_PATH)."""
+    if path is None:
+        from config import SQL_MEASURES_PATH
+
+        path = SQL_MEASURES_PATH
+    return json.loads(Path(path).read_text(encoding="utf-8"))
+
+
+def load_dimensions(path: str | Path | None = None) -> list[Mapping[str, Any]]:
+    """Load dimensions.json (默认从 config.SQL_DIMENSIONS_PATH)."""
+    if path is None:
+        from config import SQL_DIMENSIONS_PATH
+
+        path = SQL_DIMENSIONS_PATH
+    return json.loads(Path(path).read_text(encoding="utf-8"))
+
+
+def build_decompose_prompt(
+    question: str,
+    measures: Sequence[Mapping[str, Any]],
+    dimensions: Sequence[Mapping[str, Any]],
+) -> str:
+    """Build a prompt that asks only for three IDs, never SQL."""
+    measure_catalog = [
+        {
+            "id": m["id"],
+            "name": m["name"],
+            "description": m.get("description", ""),
+            "allowed_dimensions": m.get("allowed_dimensions", []),
+        }
+        for m in measures
+        if not m.get("derived")
+    ]
+    dimension_catalog = [
+        {
+            "id": d["id"],
+            "name": d["name"],
+            "description": d.get("description", ""),
+        }
+        for d in dimensions
+    ]
+    return f"""你是电商指标拆解器。
+
+请把用户问题拆解为「度量 + 维度 + 聚合」三要素。不要生成 SQL，不要解释。
+
+度量目录（选择 measure_id）：
+{json.dumps(measure_catalog, ensure_ascii=False, indent=2)}
+
+维度目录（选择 dimension_id；问题没有「按…分组」时用 null）：
+{json.dumps(dimension_catalog, ensure_ascii=False, indent=2)}
+
+聚合（仅当选择了维度时才填）：
+- full：全量分组（「各…」「每个…」「…分布」）
+- top1：取最高/最大/最多的一项（「最高」「最大」「最多」）
+
+规则：
+- 只输出 JSON 对象：{{"measure_id": "<id>", "dimension_id": "<id 或 null>", "aggregation": "<full 或 top1 或 null>"}}
+- 维度只能从该度量的 allowed_dimensions 里选。
+- 本引擎只支持「度量 + 分组维度 + 聚合」的组合，不支持时间范围、特定城市、金额区间等额外筛选条件。若问题带有这类筛选（例如「2020 年的订单数」），只输出 UNSUPPORTED。
+- 客单价、退货率、退款率、复购客户数属于派生指标（多步计算），不参与本引擎组合。若问题涉及这些派生指标（例如「客单价最高的品类」），只输出 UNSUPPORTED。
+- 若问题无法用目录拆解，只输出 UNSUPPORTED。
+
+用户问题 JSON：
+{json.dumps(question, ensure_ascii=False)}
+"""
+
+
+def parse_semantic_output(model_output: str) -> dict[str, Any] | None:
+    """Parse the model's decomposition into a raw intent dict.
+
+    Returns None when the model says UNSUPPORTED. Raises SemanticLayerError
+    when the output is structurally unusable. Allowlist checks happen later
+    in validate_semantic_intent.
+    """
+    if not isinstance(model_output, str) or not model_output.strip():
+        raise SemanticLayerError("拆解输出不能为空")
+
+    text = model_output.strip()
+    if text.startswith("```"):
+        text = re.sub(
+            r"^```(?:json)?\s*|\s*```$",
+            "",
+            text,
+            flags=re.IGNORECASE,
+        ).strip()
+
+    if text.upper() == "UNSUPPORTED":
+        return None
+
+    try:
+        parsed = json.loads(text)
+    except json.JSONDecodeError as exc:
+        raise SemanticLayerError(f"拆解输出不是合法 JSON: {exc}") from exc
+
+    if not isinstance(parsed, dict):
+        raise SemanticLayerError("拆解输出必须是 JSON 对象")
+
+    measure_id = parsed.get("measure_id")
+    if not isinstance(measure_id, str) or not measure_id.strip():
+        raise SemanticLayerError("拆解输出缺少 measure_id")
+
+    dimension_id = parsed.get("dimension_id")
+    if dimension_id is not None and not isinstance(dimension_id, str):
+        raise SemanticLayerError("dimension_id 必须是字符串或 null")
+
+    aggregation = parsed.get("aggregation")
+    if aggregation is not None and not isinstance(aggregation, str):
+        raise SemanticLayerError("aggregation 必须是字符串或 null")
+
+    return {
+        "measure_id": measure_id.strip(),
+        "dimension_id": dimension_id.strip() if isinstance(dimension_id, str) else None,
+        "aggregation": aggregation.strip() if isinstance(aggregation, str) else None,
+    }
+
+
+def validate_semantic_intent(
+    intent: Mapping[str, Any] | None,
+    measures: Sequence[Mapping[str, Any]],
+    dimensions: Sequence[Mapping[str, Any]],
+) -> dict[str, Any]:
+    """Allowlist-check a decomposed intent and return resolved objects.
+
+    Returns::
+
+        {
+            "measure": <measures 中的度量对象>,
+            "dimension": <dimensions 中的维度对象> 或 None,
+            "aggregation": "full" | "top1" | None,
+        }
+
+    Raises SemanticLayerError on any allowlist violation. This is the security
+    boundary: the model may propose arbitrary IDs, but only registered
+    measure/dimension/aggregation IDs — and only legal measure×dimension
+    combinations — survive.
+    """
+    if intent is None:
+        raise SemanticLayerError("LLM 未拆解出任何指标（UNSUPPORTED）")
+
+    measure_id = intent.get("measure_id")
+    dimension_id = intent.get("dimension_id")
+    aggregation = intent.get("aggregation")
+
+    measure = _find_by_id(measures, measure_id)
+    if measure is None:
+        raise SemanticLayerError(f"未知度量: {measure_id}")
+
+    if measure.get("derived"):
+        raise SemanticLayerError(
+            f"派生度量 {measure_id} 不参与自由组合，应走固定指标路由"
+        )
+
+    allowed_dimensions = set(measure.get("allowed_dimensions", []))
+    dimension: Mapping[str, Any] | None = None
+    if dimension_id is not None:
+        dimension = _find_by_id(dimensions, dimension_id)
+        if dimension is None:
+            raise SemanticLayerError(f"未知维度: {dimension_id}")
+        if dimension_id not in allowed_dimensions:
+            raise SemanticLayerError(
+                f"维度 {dimension_id} 不在度量 {measure_id} 的 allowed_dimensions 内"
+            )
+
+    if dimension is None:
+        normalized_aggregation = None
+    else:
+        if aggregation not in VALID_AGGREGATIONS:
+            raise SemanticLayerError(f"非法聚合: {aggregation}")
+        normalized_aggregation = aggregation
+
+    return {
+        "measure": measure,
+        "dimension": dimension,
+        "aggregation": normalized_aggregation,
+    }
+
+
+def build_sql(validated: Mapping[str, Any]) -> str:
+    """Assemble a read-only SQL statement from a validated intent.
+
+    ``validated`` must be the dict returned by validate_semantic_intent.
+    """
+    measure = validated["measure"]
+    dimension = validated["dimension"]
+    aggregation = validated["aggregation"]
+
+    if dimension is None:
+        select_clause = f"{measure['agg']} AS {measure['id']}"
+    else:
+        select_clause = (
+            f"{dimension['select_col']} AS {dimension['label']}, "
+            f"{measure['agg']} AS {measure['id']}"
+        )
+
+    join_clause = ""
+    if dimension is not None:
+        for join in dimension.get("joins", {}).get(measure["fact"], []):
+            join_clause += f" {join}"
+
+    where_clause = ""
+    if measure.get("valid_filter"):
+        where_clause = f" WHERE {_VALID_ORDER_FILTER}"
+
+    group_clause = ""
+    order_clause = ""
+    limit_clause = ""
+    if dimension is not None:
+        group_clause = f" GROUP BY {dimension['group_by']}"
+        if aggregation == "top1":
+            order_clause = f" ORDER BY {measure['id']} DESC"
+            limit_clause = " LIMIT 1"
+        else:
+            order_clause = f" ORDER BY {dimension['order_col']}"
+
+    return (
+        f"SELECT {select_clause} FROM {measure['from']}"
+        f"{join_clause}{where_clause}{group_clause}{order_clause}{limit_clause};"
+    )
+
+
+def run_semantic_query(
+    question: str,
+    model_callable: Callable[[str], str],
+    db_path: str | Path,
+    *,
+    measures: Sequence[Mapping[str, Any]] | None = None,
+    dimensions: Sequence[Mapping[str, Any]] | None = None,
+    max_rows: int = 100,
+    timeout_seconds: float = 2.0,
+) -> dict[str, Any]:
+    """Decompose → allowlist-check → assemble SQL → execute read-only.
+
+    Returns {"status": "unsupported"} instead of raising when the model output
+    cannot be decomposed or fails the allowlist, so callers can fall back to
+    Text-to-SQL (consistent with run_metric_question_with_router).
+    """
+    if measures is None:
+        measures = load_measures()
+    if dimensions is None:
+        dimensions = load_dimensions()
+
+    reason = _exceeds_semantic_layer(question)
+    if reason is not None:
+        return {"status": "unsupported", "sql": None, "reason": reason}
+
+    try:
+        intent = parse_semantic_output(
+            model_callable(build_decompose_prompt(question, measures, dimensions))
+        )
+        validated = validate_semantic_intent(intent, measures, dimensions)
+    except SemanticLayerError as exc:
+        return {
+            "status": "unsupported",
+            "sql": None,
+            "reason": str(exc),
+        }
+
+    sql = build_sql(validated)
+    result = run_approved_sql(
+        db_path,
+        sql,
+        max_rows=max_rows,
+        timeout_seconds=timeout_seconds,
+    )
+    return {
+        "status": "ok",
+        **result,
+        "sql": sql,
+        "measure_id": validated["measure"]["id"],
+        "dimension_id": validated["dimension"]["id"] if validated["dimension"] else None,
+        "aggregation": validated["aggregation"],
+        "source": "semantic_layer",
+    }
+
+
+def _find_by_id(
+    items: Sequence[Mapping[str, Any]],
+    item_id: str | None,
+) -> Mapping[str, Any] | None:
+    if item_id is None:
+        return None
+    for item in items:
+        if str(item.get("id")) == str(item_id):
+            return item
+    return None

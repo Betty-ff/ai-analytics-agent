@@ -1,0 +1,2421 @@
+{
+  "run_at": "2026-12-12T11:34:44+08:00",
+  "model": "openai:deepseek-flash",
+  "source": "E:\\dataManagement\\workspaces\\task02-ai-analytics-agent\\测试文件\\olist_ecommerce_merged.csv",
+  "source_rows": 35000,
+  "wide_db": "E:\\dataManagement\\workspaces\\task02-ai-analytics-agent\\dynamic_data\\current_wide.db",
+  "summary": {
+    "total": 20,
+    "passed": 14,
+    "pass_rate": 0.7,
+    "metric": {
+      "total": 10,
+      "passed": 10,
+      "pass_rate": 1.0
+    },
+    "free": {
+      "total": 10,
+      "passed": 4,
+      "pass_rate": 0.4
+    }
+  },
+  "results": [
+    {
+      "id": "wide_gmv",
+      "type": "metric",
+      "question": "GMV 总额是多少？",
+      "passed": true,
+      "status": "ok",
+      "metric_id": "wide_gmv",
+      "route_source": "llm",
+      "rows": [
+        [
+          6149699.81
+        ]
+      ],
+      "expected": [
+        [
+          6149699.81
+        ]
+      ],
+      "error": null,
+      "attempts": 1,
+      "elapsed_s": 1.05
+    },
+    {
+      "id": "wide_orders",
+      "type": "metric",
+      "question": "一共有多少笔订单？",
+      "passed": true,
+      "status": "ok",
+      "metric_id": "wide_orders",
+      "route_source": "llm",
+      "rows": [
+        [
+          33274
+        ]
+      ],
+      "expected": [
+        [
+          33274
+        ]
+      ],
+      "error": null,
+      "attempts": 1,
+      "elapsed_s": 0.72
+    },
+    {
+      "id": "wide_aov",
+      "type": "metric",
+      "question": "客单价是多少？",
+      "passed": true,
+      "status": "ok",
+      "metric_id": "wide_aov",
+      "route_source": "llm",
+      "rows": [
+        [
+          184.82
+        ]
+      ],
+      "expected": [
+        [
+          184.82
+        ]
+      ],
+      "error": null,
+      "attempts": 1,
+      "elapsed_s": 0.69
+    },
+    {
+      "id": "wide_units",
+      "type": "metric",
+      "question": "一共卖了多少件商品？",
+      "passed": true,
+      "status": "ok",
+      "metric_id": "wide_units",
+      "route_source": "llm",
+      "rows": [
+        [
+          35000.0
+        ]
+      ],
+      "expected": [
+        [
+          35000.0
+        ]
+      ],
+      "error": null,
+      "attempts": 1,
+      "elapsed_s": 0.47
+    },
+    {
+      "id": "wide_return_rate",
+      "type": "metric",
+      "question": "退货率是多少？",
+      "passed": true,
+      "status": "ok",
+      "metric_id": "wide_return_rate",
+      "route_source": "llm",
+      "rows": [
+        [
+          0.45
+        ]
+      ],
+      "expected": [
+        [
+          0.45
+        ]
+      ],
+      "error": null,
+      "attempts": 1,
+      "elapsed_s": 0.71
+    },
+    {
+      "id": "wide_customer_count",
+      "type": "metric",
+      "question": "一共有多少位客户？",
+      "passed": true,
+      "status": "ok",
+      "metric_id": "wide_customer_count",
+      "route_source": "llm",
+      "rows": [
+        [
+          33274
+        ]
+      ],
+      "expected": [
+        [
+          33274
+        ]
+      ],
+      "error": null,
+      "attempts": 1,
+      "elapsed_s": 0.53
+    },
+    {
+      "id": "wide_product_count",
+      "type": "metric",
+      "question": "一共有多少种商品？",
+      "passed": true,
+      "status": "ok",
+      "metric_id": "wide_product_count",
+      "route_source": "llm",
+      "rows": [
+        [
+          16130
+        ]
+      ],
+      "expected": [
+        [
+          16130
+        ]
+      ],
+      "error": null,
+      "attempts": 1,
+      "elapsed_s": 0.87
+    },
+    {
+      "id": "wide_category_sales",
+      "type": "metric",
+      "question": "各品类的销售分布怎么样？",
+      "passed": true,
+      "status": "ok",
+      "metric_id": "wide_category_sales",
+      "route_source": "llm",
+      "rows": [
+        [
+          "bed_bath_table",
+          522140.03
+        ],
+        [
+          "health_beauty",
+          512758.45
+        ],
+        [
+          "computers_accessories",
+          483873.03
+        ],
+        [
+          "furniture_decor",
+          453354.17
+        ],
+        [
+          "watches_gifts",
+          444196.57
+        ],
+        [
+          "sports_leisure",
+          429273.68
+        ],
+        [
+          "housewares",
+          326238.93
+        ],
+        [
+          "auto",
+          259798.41
+        ],
+        [
+          "garden_tools",
+          247282.33
+        ],
+        [
+          "cool_stuff",
+          229053.84
+        ],
+        [
+          "office_furniture",
+          200636.24
+        ],
+        [
+          "toys",
+          189504.83
+        ],
+        [
+          "perfumery",
+          157249.51
+        ],
+        [
+          "baby",
+          152874.69
+        ],
+        [
+          "telephony",
+          141553.48
+        ],
+        [
+          "stationery",
+          101420.01
+        ],
+        [
+          "pet_shop",
+          91753.71
+        ],
+        [
+          null,
+          86884.03
+        ],
+        [
+          "electronics",
+          81608.79
+        ],
+        [
+          "computers",
+          72739.9
+        ],
+        [
+          "fashion_bags_accessories",
+          71058.78
+        ],
+        [
+          "musical_instruments",
+          70117.84
+        ],
+        [
+          "small_appliances",
+          68109.42
+        ],
+        [
+          "construction_tools_construction",
+          66529.41
+        ],
+        [
+          "consoles_games",
+          58134.49
+        ],
+        [
+          "luggage_accessories",
+          53254.73
+        ],
+        [
+          "furniture_living_room",
+          45755.44
+        ],
+        [
+          "home_appliances_2",
+          44779.82
+        ],
+        [
+          "home_construction",
+          38747.31
+        ],
+        [
+          "home_appliances",
+          30844.56
+        ],
+        [
+          "fixed_telephony",
+          29083.64
+        ],
+        [
+          "home_confort",
+          27815.86
+        ],
+        [
+          "agro_industry_and_commerce",
+          25195.04
+        ],
+        [
+          "air_conditioning",
+          24236.15
+        ],
+        [
+          "kitchen_dining_laundry_garden_furniture",
+          23953.38
+        ],
+        [
+          "construction_tools_lights",
+          22655.33
+        ],
+        [
+          "drinks",
+          21212.68
+        ],
+        [
+          "audio",
+          21157.62
+        ],
+        [
+          "construction_tools_safety",
+          20992.55
+        ],
+        [
+          "books_general_interest",
+          20928.15
+        ],
+        [
+          "industry_commerce_and_business",
+          18903.65
+        ],
+        [
+          "market_place",
+          18134.99
+        ],
+        [
+          "signaling_and_security",
+          16026.26
+        ],
+        [
+          "food",
+          14070.49
+        ],
+        [
+          "small_appliances_home_oven_and_coffee",
+          13175.17
+        ],
+        [
+          "costruction_tools_garden",
+          13042.76
+        ],
+        [
+          "furniture_bedroom",
+          9725.09
+        ],
+        [
+          "fashion_shoes",
+          9439.71
+        ],
+        [
+          "food_drink",
+          8796.87
+        ],
+        [
+          "books_technical",
+          7724.3
+        ],
+        [
+          "art",
+          7092.4
+        ],
+        [
+          "christmas_supplies",
+          6681.36
+        ],
+        [
+          "fashion_male_clothing",
+          4530.21
+        ],
+        [
+          "costruction_tools_tools",
+          4379.33
+        ],
+        [
+          "fashion_underwear_beach",
+          4358.94
+        ],
+        [
+          "tablets_printing_image",
+          3503.46
+        ],
+        [
+          "cine_photo",
+          3233.79
+        ],
+        [
+          "dvds_blu_ray",
+          3029.22
+        ],
+        [
+          "books_imported",
+          2496.04
+        ],
+        [
+          "fashio_female_clothing",
+          2064.04
+        ],
+        [
+          "music",
+          1915.85
+        ],
+        [
+          "party_supplies",
+          1737.56
+        ],
+        [
+          "diapers_and_hygiene",
+          1671.85
+        ],
+        [
+          "furniture_mattress_and_upholstery",
+          1016.2
+        ],
+        [
+          "fashion_sport",
+          990.05
+        ],
+        [
+          "home_comfort_2",
+          721.58
+        ],
+        [
+          "arts_and_craftmanship",
+          701.57
+        ],
+        [
+          "cds_dvds_musicals",
+          408.15
+        ],
+        [
+          "pc_gamer",
+          394.82
+        ],
+        [
+          "flowers",
+          335.39
+        ],
+        [
+          "la_cuisine",
+          268.24
+        ],
+        [
+          "fashion_childrens_clothes",
+          226.02
+        ],
+        [
+          "portateis_cozinha_e_preparadores_de_alimentos",
+          147.62
+        ]
+      ],
+      "expected": [
+        [
+          "bed_bath_table",
+          522140.03
+        ],
+        [
+          "health_beauty",
+          512758.45
+        ],
+        [
+          "computers_accessories",
+          483873.03
+        ],
+        [
+          "furniture_decor",
+          453354.17
+        ],
+        [
+          "watches_gifts",
+          444196.57
+        ],
+        [
+          "sports_leisure",
+          429273.68
+        ],
+        [
+          "housewares",
+          326238.93
+        ],
+        [
+          "auto",
+          259798.41
+        ],
+        [
+          "garden_tools",
+          247282.33
+        ],
+        [
+          "cool_stuff",
+          229053.84
+        ],
+        [
+          "office_furniture",
+          200636.24
+        ],
+        [
+          "toys",
+          189504.83
+        ],
+        [
+          "perfumery",
+          157249.51
+        ],
+        [
+          "baby",
+          152874.69
+        ],
+        [
+          "telephony",
+          141553.48
+        ],
+        [
+          "stationery",
+          101420.01
+        ],
+        [
+          "pet_shop",
+          91753.71
+        ],
+        [
+          null,
+          86884.03
+        ],
+        [
+          "electronics",
+          81608.79
+        ],
+        [
+          "computers",
+          72739.9
+        ],
+        [
+          "fashion_bags_accessories",
+          71058.78
+        ],
+        [
+          "musical_instruments",
+          70117.84
+        ],
+        [
+          "small_appliances",
+          68109.42
+        ],
+        [
+          "construction_tools_construction",
+          66529.41
+        ],
+        [
+          "consoles_games",
+          58134.49
+        ],
+        [
+          "luggage_accessories",
+          53254.73
+        ],
+        [
+          "furniture_living_room",
+          45755.44
+        ],
+        [
+          "home_appliances_2",
+          44779.82
+        ],
+        [
+          "home_construction",
+          38747.31
+        ],
+        [
+          "home_appliances",
+          30844.56
+        ],
+        [
+          "fixed_telephony",
+          29083.64
+        ],
+        [
+          "home_confort",
+          27815.86
+        ],
+        [
+          "agro_industry_and_commerce",
+          25195.04
+        ],
+        [
+          "air_conditioning",
+          24236.15
+        ],
+        [
+          "kitchen_dining_laundry_garden_furniture",
+          23953.38
+        ],
+        [
+          "construction_tools_lights",
+          22655.33
+        ],
+        [
+          "drinks",
+          21212.68
+        ],
+        [
+          "audio",
+          21157.62
+        ],
+        [
+          "construction_tools_safety",
+          20992.55
+        ],
+        [
+          "books_general_interest",
+          20928.15
+        ],
+        [
+          "industry_commerce_and_business",
+          18903.65
+        ],
+        [
+          "market_place",
+          18134.99
+        ],
+        [
+          "signaling_and_security",
+          16026.26
+        ],
+        [
+          "food",
+          14070.49
+        ],
+        [
+          "small_appliances_home_oven_and_coffee",
+          13175.17
+        ],
+        [
+          "costruction_tools_garden",
+          13042.76
+        ],
+        [
+          "furniture_bedroom",
+          9725.09
+        ],
+        [
+          "fashion_shoes",
+          9439.71
+        ],
+        [
+          "food_drink",
+          8796.87
+        ],
+        [
+          "books_technical",
+          7724.3
+        ],
+        [
+          "art",
+          7092.4
+        ],
+        [
+          "christmas_supplies",
+          6681.36
+        ],
+        [
+          "fashion_male_clothing",
+          4530.21
+        ],
+        [
+          "costruction_tools_tools",
+          4379.33
+        ],
+        [
+          "fashion_underwear_beach",
+          4358.94
+        ],
+        [
+          "tablets_printing_image",
+          3503.46
+        ],
+        [
+          "cine_photo",
+          3233.79
+        ],
+        [
+          "dvds_blu_ray",
+          3029.22
+        ],
+        [
+          "books_imported",
+          2496.04
+        ],
+        [
+          "fashio_female_clothing",
+          2064.04
+        ],
+        [
+          "music",
+          1915.85
+        ],
+        [
+          "party_supplies",
+          1737.56
+        ],
+        [
+          "diapers_and_hygiene",
+          1671.85
+        ],
+        [
+          "furniture_mattress_and_upholstery",
+          1016.2
+        ],
+        [
+          "fashion_sport",
+          990.05
+        ],
+        [
+          "home_comfort_2",
+          721.58
+        ],
+        [
+          "arts_and_craftmanship",
+          701.57
+        ],
+        [
+          "cds_dvds_musicals",
+          408.15
+        ],
+        [
+          "pc_gamer",
+          394.82
+        ],
+        [
+          "flowers",
+          335.39
+        ],
+        [
+          "la_cuisine",
+          268.24
+        ],
+        [
+          "fashion_childrens_clothes",
+          226.02
+        ],
+        [
+          "portateis_cozinha_e_preparadores_de_alimentos",
+          147.62
+        ]
+      ],
+      "error": null,
+      "attempts": 1,
+      "elapsed_s": 0.72
+    },
+    {
+      "id": "wide_region_sales",
+      "type": "metric",
+      "question": "各地区的销售分布怎么样？",
+      "passed": true,
+      "status": "ok",
+      "metric_id": "wide_region_sales",
+      "route_source": "llm",
+      "rows": [
+        [
+          "SP",
+          2354366.68
+        ],
+        [
+          "RJ",
+          794794.41
+        ],
+        [
+          "MG",
+          675092.43
+        ],
+        [
+          "RS",
+          341038.68
+        ],
+        [
+          "PR",
+          306243.37
+        ],
+        [
+          "BA",
+          250119.75
+        ],
+        [
+          "SC",
+          246900.75
+        ],
+        [
+          "GO",
+          162063.91
+        ],
+        [
+          "DF",
+          152683.49
+        ],
+        [
+          "ES",
+          121942.75
+        ],
+        [
+          "CE",
+          112902.71
+        ],
+        [
+          "PE",
+          104508.24
+        ],
+        [
+          "PA",
+          79981.85
+        ],
+        [
+          "MT",
+          75683.91
+        ],
+        [
+          "MA",
+          59079.56
+        ],
+        [
+          "PB",
+          56159.41
+        ],
+        [
+          "MS",
+          51882.28
+        ],
+        [
+          "RN",
+          39885.88
+        ],
+        [
+          "PI",
+          38951.66
+        ],
+        [
+          "AL",
+          31646.75
+        ],
+        [
+          "RO",
+          27251.75
+        ],
+        [
+          "SE",
+          24104.98
+        ],
+        [
+          "TO",
+          19539.41
+        ],
+        [
+          "AM",
+          8247.76
+        ],
+        [
+          "AP",
+          5806.34
+        ],
+        [
+          "AC",
+          5697.13
+        ],
+        [
+          "RR",
+          3123.97
+        ]
+      ],
+      "expected": [
+        [
+          "SP",
+          2354366.68
+        ],
+        [
+          "RJ",
+          794794.41
+        ],
+        [
+          "MG",
+          675092.43
+        ],
+        [
+          "RS",
+          341038.68
+        ],
+        [
+          "PR",
+          306243.37
+        ],
+        [
+          "BA",
+          250119.75
+        ],
+        [
+          "SC",
+          246900.75
+        ],
+        [
+          "GO",
+          162063.91
+        ],
+        [
+          "DF",
+          152683.49
+        ],
+        [
+          "ES",
+          121942.75
+        ],
+        [
+          "CE",
+          112902.71
+        ],
+        [
+          "PE",
+          104508.24
+        ],
+        [
+          "PA",
+          79981.85
+        ],
+        [
+          "MT",
+          75683.91
+        ],
+        [
+          "MA",
+          59079.56
+        ],
+        [
+          "PB",
+          56159.41
+        ],
+        [
+          "MS",
+          51882.28
+        ],
+        [
+          "RN",
+          39885.88
+        ],
+        [
+          "PI",
+          38951.66
+        ],
+        [
+          "AL",
+          31646.75
+        ],
+        [
+          "RO",
+          27251.75
+        ],
+        [
+          "SE",
+          24104.98
+        ],
+        [
+          "TO",
+          19539.41
+        ],
+        [
+          "AM",
+          8247.76
+        ],
+        [
+          "AP",
+          5806.34
+        ],
+        [
+          "AC",
+          5697.13
+        ],
+        [
+          "RR",
+          3123.97
+        ]
+      ],
+      "error": null,
+      "attempts": 1,
+      "elapsed_s": 0.47
+    },
+    {
+      "id": "wide_monthly_gmv",
+      "type": "metric",
+      "question": "月度销售趋势怎么样？",
+      "passed": true,
+      "status": "ok",
+      "metric_id": "wide_monthly_gmv",
+      "route_source": "llm",
+      "rows": [
+        [
+          "2016-09",
+          136.23
+        ],
+        [
+          "2016-10",
+          25576.97
+        ],
+        [
+          "2017-01",
+          53056.25
+        ],
+        [
+          "2017-02",
+          113334.79
+        ],
+        [
+          "2017-03",
+          155447.63
+        ],
+        [
+          "2017-04",
+          150366.29
+        ],
+        [
+          "2017-05",
+          206094.59
+        ],
+        [
+          "2017-06",
+          173773.24
+        ],
+        [
+          "2017-07",
+          225509.99
+        ],
+        [
+          "2017-08",
+          262512.0
+        ],
+        [
+          "2017-09",
+          263937.95
+        ],
+        [
+          "2017-10",
+          301581.49
+        ],
+        [
+          "2017-11",
+          471133.91
+        ],
+        [
+          "2017-12",
+          304142.74
+        ],
+        [
+          "2018-01",
+          440708.2
+        ],
+        [
+          "2018-02",
+          419648.47
+        ],
+        [
+          "2018-03",
+          459388.07
+        ],
+        [
+          "2018-04",
+          475117.89
+        ],
+        [
+          "2018-05",
+          447798.28
+        ],
+        [
+          "2018-06",
+          398936.88
+        ],
+        [
+          "2018-07",
+          429517.23
+        ],
+        [
+          "2018-08",
+          371814.26
+        ],
+        [
+          "2018-09",
+          166.46
+        ]
+      ],
+      "expected": [
+        [
+          "2016-09",
+          136.23
+        ],
+        [
+          "2016-10",
+          25576.97
+        ],
+        [
+          "2017-01",
+          53056.25
+        ],
+        [
+          "2017-02",
+          113334.79
+        ],
+        [
+          "2017-03",
+          155447.63
+        ],
+        [
+          "2017-04",
+          150366.29
+        ],
+        [
+          "2017-05",
+          206094.59
+        ],
+        [
+          "2017-06",
+          173773.24
+        ],
+        [
+          "2017-07",
+          225509.99
+        ],
+        [
+          "2017-08",
+          262512.0
+        ],
+        [
+          "2017-09",
+          263937.95
+        ],
+        [
+          "2017-10",
+          301581.49
+        ],
+        [
+          "2017-11",
+          471133.91
+        ],
+        [
+          "2017-12",
+          304142.74
+        ],
+        [
+          "2018-01",
+          440708.2
+        ],
+        [
+          "2018-02",
+          419648.47
+        ],
+        [
+          "2018-03",
+          459388.07
+        ],
+        [
+          "2018-04",
+          475117.89
+        ],
+        [
+          "2018-05",
+          447798.28
+        ],
+        [
+          "2018-06",
+          398936.88
+        ],
+        [
+          "2018-07",
+          429517.23
+        ],
+        [
+          "2018-08",
+          371814.26
+        ],
+        [
+          "2018-09",
+          166.46
+        ]
+      ],
+      "error": null,
+      "attempts": 1,
+      "elapsed_s": 0.61
+    },
+    {
+      "id": "f01_2017_orders",
+      "type": "free",
+      "question": "2017年的订单数是多少？",
+      "passed": true,
+      "status": "ok",
+      "source": "text_to_sql",
+      "rows": [
+        [
+          14967
+        ]
+      ],
+      "expected": [
+        [
+          14967
+        ]
+      ],
+      "sql": "SELECT COUNT(DISTINCT order_id) AS order_count FROM sales WHERE order_date >= '2017-01-01' AND order_date < '2018-01-01';",
+      "error": null,
+      "attempts": 1,
+      "elapsed_s": 1.07
+    },
+    {
+      "id": "f02_2017_gmv",
+      "type": "free",
+      "question": "2017年的GMV是多少？",
+      "passed": true,
+      "status": "ok",
+      "source": "text_to_sql",
+      "rows": [
+        [
+          2680890.87
+        ]
+      ],
+      "expected": [
+        [
+          2680890.87
+        ]
+      ],
+      "sql": "SELECT ROUND(SUM(total_amount), 2) AS gmv FROM sales WHERE substr(order_date, 1, 4) = '2017';",
+      "error": null,
+      "attempts": 1,
+      "elapsed_s": 0.88
+    },
+    {
+      "id": "f03_top_category",
+      "type": "free",
+      "question": "销售额最高的品类是哪一个？",
+      "passed": false,
+      "status": "ok",
+      "source": "metric_layer",
+      "rows": [
+        [
+          "bed_bath_table",
+          522140.03
+        ],
+        [
+          "health_beauty",
+          512758.45
+        ],
+        [
+          "computers_accessories",
+          483873.03
+        ],
+        [
+          "furniture_decor",
+          453354.17
+        ],
+        [
+          "watches_gifts",
+          444196.57
+        ],
+        [
+          "sports_leisure",
+          429273.68
+        ],
+        [
+          "housewares",
+          326238.93
+        ],
+        [
+          "auto",
+          259798.41
+        ],
+        [
+          "garden_tools",
+          247282.33
+        ],
+        [
+          "cool_stuff",
+          229053.84
+        ],
+        [
+          "office_furniture",
+          200636.24
+        ],
+        [
+          "toys",
+          189504.83
+        ],
+        [
+          "perfumery",
+          157249.51
+        ],
+        [
+          "baby",
+          152874.69
+        ],
+        [
+          "telephony",
+          141553.48
+        ],
+        [
+          "stationery",
+          101420.01
+        ],
+        [
+          "pet_shop",
+          91753.71
+        ],
+        [
+          null,
+          86884.03
+        ],
+        [
+          "electronics",
+          81608.79
+        ],
+        [
+          "computers",
+          72739.9
+        ],
+        [
+          "fashion_bags_accessories",
+          71058.78
+        ],
+        [
+          "musical_instruments",
+          70117.84
+        ],
+        [
+          "small_appliances",
+          68109.42
+        ],
+        [
+          "construction_tools_construction",
+          66529.41
+        ],
+        [
+          "consoles_games",
+          58134.49
+        ],
+        [
+          "luggage_accessories",
+          53254.73
+        ],
+        [
+          "furniture_living_room",
+          45755.44
+        ],
+        [
+          "home_appliances_2",
+          44779.82
+        ],
+        [
+          "home_construction",
+          38747.31
+        ],
+        [
+          "home_appliances",
+          30844.56
+        ],
+        [
+          "fixed_telephony",
+          29083.64
+        ],
+        [
+          "home_confort",
+          27815.86
+        ],
+        [
+          "agro_industry_and_commerce",
+          25195.04
+        ],
+        [
+          "air_conditioning",
+          24236.15
+        ],
+        [
+          "kitchen_dining_laundry_garden_furniture",
+          23953.38
+        ],
+        [
+          "construction_tools_lights",
+          22655.33
+        ],
+        [
+          "drinks",
+          21212.68
+        ],
+        [
+          "audio",
+          21157.62
+        ],
+        [
+          "construction_tools_safety",
+          20992.55
+        ],
+        [
+          "books_general_interest",
+          20928.15
+        ],
+        [
+          "industry_commerce_and_business",
+          18903.65
+        ],
+        [
+          "market_place",
+          18134.99
+        ],
+        [
+          "signaling_and_security",
+          16026.26
+        ],
+        [
+          "food",
+          14070.49
+        ],
+        [
+          "small_appliances_home_oven_and_coffee",
+          13175.17
+        ],
+        [
+          "costruction_tools_garden",
+          13042.76
+        ],
+        [
+          "furniture_bedroom",
+          9725.09
+        ],
+        [
+          "fashion_shoes",
+          9439.71
+        ],
+        [
+          "food_drink",
+          8796.87
+        ],
+        [
+          "books_technical",
+          7724.3
+        ],
+        [
+          "art",
+          7092.4
+        ],
+        [
+          "christmas_supplies",
+          6681.36
+        ],
+        [
+          "fashion_male_clothing",
+          4530.21
+        ],
+        [
+          "costruction_tools_tools",
+          4379.33
+        ],
+        [
+          "fashion_underwear_beach",
+          4358.94
+        ],
+        [
+          "tablets_printing_image",
+          3503.46
+        ],
+        [
+          "cine_photo",
+          3233.79
+        ],
+        [
+          "dvds_blu_ray",
+          3029.22
+        ],
+        [
+          "books_imported",
+          2496.04
+        ],
+        [
+          "fashio_female_clothing",
+          2064.04
+        ],
+        [
+          "music",
+          1915.85
+        ],
+        [
+          "party_supplies",
+          1737.56
+        ],
+        [
+          "diapers_and_hygiene",
+          1671.85
+        ],
+        [
+          "furniture_mattress_and_upholstery",
+          1016.2
+        ],
+        [
+          "fashion_sport",
+          990.05
+        ],
+        [
+          "home_comfort_2",
+          721.58
+        ],
+        [
+          "arts_and_craftmanship",
+          701.57
+        ],
+        [
+          "cds_dvds_musicals",
+          408.15
+        ],
+        [
+          "pc_gamer",
+          394.82
+        ],
+        [
+          "flowers",
+          335.39
+        ],
+        [
+          "la_cuisine",
+          268.24
+        ],
+        [
+          "fashion_childrens_clothes",
+          226.02
+        ],
+        [
+          "portateis_cozinha_e_preparadores_de_alimentos",
+          147.62
+        ]
+      ],
+      "expected": [
+        [
+          "bed_bath_table"
+        ]
+      ],
+      "sql": "SELECT category, ROUND(SUM(total_amount), 2) AS sales FROM sales GROUP BY category ORDER BY sales DESC;",
+      "error": null,
+      "attempts": 1,
+      "elapsed_s": 0.6
+    },
+    {
+      "id": "f04_top_region",
+      "type": "free",
+      "question": "销售额最高的地区是哪一个？",
+      "passed": false,
+      "status": "ok",
+      "source": "metric_layer",
+      "rows": [
+        [
+          "SP",
+          2354366.68
+        ],
+        [
+          "RJ",
+          794794.41
+        ],
+        [
+          "MG",
+          675092.43
+        ],
+        [
+          "RS",
+          341038.68
+        ],
+        [
+          "PR",
+          306243.37
+        ],
+        [
+          "BA",
+          250119.75
+        ],
+        [
+          "SC",
+          246900.75
+        ],
+        [
+          "GO",
+          162063.91
+        ],
+        [
+          "DF",
+          152683.49
+        ],
+        [
+          "ES",
+          121942.75
+        ],
+        [
+          "CE",
+          112902.71
+        ],
+        [
+          "PE",
+          104508.24
+        ],
+        [
+          "PA",
+          79981.85
+        ],
+        [
+          "MT",
+          75683.91
+        ],
+        [
+          "MA",
+          59079.56
+        ],
+        [
+          "PB",
+          56159.41
+        ],
+        [
+          "MS",
+          51882.28
+        ],
+        [
+          "RN",
+          39885.88
+        ],
+        [
+          "PI",
+          38951.66
+        ],
+        [
+          "AL",
+          31646.75
+        ],
+        [
+          "RO",
+          27251.75
+        ],
+        [
+          "SE",
+          24104.98
+        ],
+        [
+          "TO",
+          19539.41
+        ],
+        [
+          "AM",
+          8247.76
+        ],
+        [
+          "AP",
+          5806.34
+        ],
+        [
+          "AC",
+          5697.13
+        ],
+        [
+          "RR",
+          3123.97
+        ]
+      ],
+      "expected": [
+        [
+          "SP"
+        ]
+      ],
+      "sql": "SELECT region, ROUND(SUM(total_amount), 2) AS sales FROM sales GROUP BY region ORDER BY sales DESC;",
+      "error": null,
+      "attempts": 1,
+      "elapsed_s": 0.65
+    },
+    {
+      "id": "f05_2018_return_rate",
+      "type": "free",
+      "question": "2018年的退货率是多少？",
+      "passed": false,
+      "status": "ok",
+      "source": "text_to_sql",
+      "rows": [
+        [
+          0.0045
+        ]
+      ],
+      "expected": [
+        [
+          0.45
+        ]
+      ],
+      "sql": "SELECT ROUND(SUM(CASE WHEN returned = 1 THEN 1 ELSE 0 END) * 1.0 / COUNT(*), 4) AS return_rate FROM sales WHERE substr(order_date, 1, 4) = '2018';",
+      "error": null,
+      "attempts": 1,
+      "elapsed_s": 1.88
+    },
+    {
+      "id": "f06_top_region_aov",
+      "type": "free",
+      "question": "客单价最高的地区是哪一个？",
+      "passed": false,
+      "status": "ok",
+      "source": "metric_layer",
+      "rows": [
+        [
+          184.82
+        ]
+      ],
+      "expected": [
+        [
+          "PB"
+        ]
+      ],
+      "sql": "SELECT ROUND(SUM(total_amount) / COUNT(DISTINCT order_id), 2) AS aov FROM sales;",
+      "error": null,
+      "attempts": 1,
+      "elapsed_s": 0.59
+    },
+    {
+      "id": "f07_top_category_return",
+      "type": "free",
+      "question": "哪个品类的退货率最高？",
+      "passed": false,
+      "status": "ok",
+      "source": "metric_layer",
+      "rows": [
+        [
+          0.45
+        ]
+      ],
+      "expected": [
+        [
+          "diapers_and_hygiene"
+        ]
+      ],
+      "sql": "SELECT ROUND(SUM(returned) * 100.0 / COUNT(*), 2) AS return_rate_pct FROM sales;",
+      "error": null,
+      "attempts": 1,
+      "elapsed_s": 0.48
+    },
+    {
+      "id": "f08_2017_monthly_orders",
+      "type": "free",
+      "question": "2017年每个月的订单数分别是多少？",
+      "passed": true,
+      "status": "ok",
+      "source": "text_to_sql",
+      "rows": [
+        [
+          "2017-01",
+          264
+        ],
+        [
+          "2017-02",
+          624
+        ],
+        [
+          "2017-03",
+          879
+        ],
+        [
+          "2017-04",
+          783
+        ],
+        [
+          "2017-05",
+          1232
+        ],
+        [
+          "2017-06",
+          1094
+        ],
+        [
+          "2017-07",
+          1344
+        ],
+        [
+          "2017-08",
+          1422
+        ],
+        [
+          "2017-09",
+          1445
+        ],
+        [
+          "2017-10",
+          1512
+        ],
+        [
+          "2017-11",
+          2524
+        ],
+        [
+          "2017-12",
+          1844
+        ]
+      ],
+      "expected": [
+        [
+          "2017-01",
+          264
+        ],
+        [
+          "2017-02",
+          624
+        ],
+        [
+          "2017-03",
+          879
+        ],
+        [
+          "2017-04",
+          783
+        ],
+        [
+          "2017-05",
+          1232
+        ],
+        [
+          "2017-06",
+          1094
+        ],
+        [
+          "2017-07",
+          1344
+        ],
+        [
+          "2017-08",
+          1422
+        ],
+        [
+          "2017-09",
+          1445
+        ],
+        [
+          "2017-10",
+          1512
+        ],
+        [
+          "2017-11",
+          2524
+        ],
+        [
+          "2017-12",
+          1844
+        ]
+      ],
+      "sql": "SELECT substr(order_date, 1, 7) AS month, COUNT(DISTINCT order_id) AS order_count FROM sales WHERE order_date >= '2017-01-01' AND order_date < '2018-01-01' GROUP BY month ORDER BY month;",
+      "error": null,
+      "attempts": 1,
+      "elapsed_s": 0.99
+    },
+    {
+      "id": "f09_2017_region_sales",
+      "type": "free",
+      "question": "2017年各地区的销售额分别是多少？",
+      "passed": true,
+      "status": "ok",
+      "source": "text_to_sql",
+      "rows": [
+        [
+          "AC",
+          4135.69
+        ],
+        [
+          "AL",
+          17116.25
+        ],
+        [
+          "AM",
+          4079.98
+        ],
+        [
+          "AP",
+          2063.72
+        ],
+        [
+          "BA",
+          114915.18
+        ],
+        [
+          "CE",
+          43488.67
+        ],
+        [
+          "DF",
+          65830.52
+        ],
+        [
+          "ES",
+          49761.04
+        ],
+        [
+          "GO",
+          78730.87
+        ],
+        [
+          "MA",
+          21476.59
+        ],
+        [
+          "MG",
+          308675.56
+        ],
+        [
+          "MS",
+          24464.22
+        ],
+        [
+          "MT",
+          38903.68
+        ],
+        [
+          "PA",
+          41177.03
+        ],
+        [
+          "PB",
+          20719.64
+        ],
+        [
+          "PE",
+          43270.13
+        ],
+        [
+          "PI",
+          14893.73
+        ],
+        [
+          "PR",
+          135264.43
+        ],
+        [
+          "RJ",
+          361093.74
+        ],
+        [
+          "RN",
+          15817.27
+        ],
+        [
+          "RO",
+          17303.37
+        ],
+        [
+          "RR",
+          325.21
+        ],
+        [
+          "RS",
+          175315.21
+        ],
+        [
+          "SC",
+          108622.34
+        ],
+        [
+          "SE",
+          13031.61
+        ],
+        [
+          "SP",
+          952206.32
+        ],
+        [
+          "TO",
+          8208.87
+        ]
+      ],
+      "expected": [
+        [
+          "SP",
+          952206.32
+        ],
+        [
+          "RJ",
+          361093.74
+        ],
+        [
+          "MG",
+          308675.56
+        ],
+        [
+          "RS",
+          175315.21
+        ],
+        [
+          "PR",
+          135264.43
+        ],
+        [
+          "BA",
+          114915.18
+        ],
+        [
+          "SC",
+          108622.34
+        ],
+        [
+          "GO",
+          78730.87
+        ],
+        [
+          "DF",
+          65830.52
+        ],
+        [
+          "ES",
+          49761.04
+        ],
+        [
+          "CE",
+          43488.67
+        ],
+        [
+          "PE",
+          43270.13
+        ],
+        [
+          "PA",
+          41177.03
+        ],
+        [
+          "MT",
+          38903.68
+        ],
+        [
+          "MS",
+          24464.22
+        ],
+        [
+          "MA",
+          21476.59
+        ],
+        [
+          "PB",
+          20719.64
+        ],
+        [
+          "RO",
+          17303.37
+        ],
+        [
+          "AL",
+          17116.25
+        ],
+        [
+          "RN",
+          15817.27
+        ],
+        [
+          "PI",
+          14893.73
+        ],
+        [
+          "SE",
+          13031.61
+        ],
+        [
+          "TO",
+          8208.87
+        ],
+        [
+          "AC",
+          4135.69
+        ],
+        [
+          "AM",
+          4079.98
+        ],
+        [
+          "AP",
+          2063.72
+        ],
+        [
+          "RR",
+          325.21
+        ]
+      ],
+      "sql": "SELECT region, ROUND(SUM(total_amount), 2) AS total_amount FROM sales WHERE substr(order_date, 1, 4) = '2017' GROUP BY region ORDER BY region;",
+      "error": null,
+      "attempts": 1,
+      "elapsed_s": 1.33
+    },
+    {
+      "id": "f10_orders_over_500",
+      "type": "free",
+      "question": "销售额超过500元的订单有多少笔？",
+      "passed": false,
+      "status": "ok",
+      "source": "text_to_sql",
+      "rows": [
+        [
+          1
+        ],
+        [
+          1
+        ],
+        [
+          1
+        ],
+        [
+          1
+        ],
+        [
+          1
+        ],
+        [
+          1
+        ],
+        [
+          1
+        ],
+        [
+          1
+        ],
+        [
+          1
+        ],
+        [
+          1
+        ],
+        [
+          1
+        ],
+        [
+          1
+        ],
+        [
+          1
+        ],
+        [
+          1
+        ],
+        [
+          1
+        ],
+        [
+          1
+        ],
+        [
+          1
+        ],
+        [
+          1
+        ],
+        [
+          1
+        ],
+        [
+          1
+        ],
+        [
+          1
+        ],
+        [
+          1
+        ],
+        [
+          1
+        ],
+        [
+          1
+        ],
+        [
+          1
+        ],
+        [
+          1
+        ],
+        [
+          1
+        ],
+        [
+          1
+        ],
+        [
+          1
+        ],
+        [
+          1
+        ],
+        [
+          1
+        ],
+        [
+          1
+        ],
+        [
+          1
+        ],
+        [
+          1
+        ],
+        [
+          1
+        ],
+        [
+          1
+        ],
+        [
+          1
+        ],
+        [
+          1
+        ],
+        [
+          1
+        ],
+        [
+          1
+        ],
+        [
+          1
+        ],
+        [
+          1
+        ],
+        [
+          1
+        ],
+        [
+          1
+        ],
+        [
+          1
+        ],
+        [
+          1
+        ],
+        [
+          1
+        ],
+        [
+          1
+        ],
+        [
+          1
+        ],
+        [
+          1
+        ],
+        [
+          1
+        ],
+        [
+          1
+        ],
+        [
+          1
+        ],
+        [
+          1
+        ],
+        [
+          1
+        ],
+        [
+          1
+        ],
+        [
+          1
+        ],
+        [
+          1
+        ],
+        [
+          1
+        ],
+        [
+          1
+        ],
+        [
+          1
+        ],
+        [
+          1
+        ],
+        [
+          1
+        ],
+        [
+          1
+        ],
+        [
+          1
+        ],
+        [
+          1
+        ],
+        [
+          1
+        ],
+        [
+          1
+        ],
+        [
+          1
+        ],
+        [
+          1
+        ],
+        [
+          1
+        ],
+        [
+          1
+        ],
+        [
+          1
+        ],
+        [
+          1
+        ],
+        [
+          1
+        ],
+        [
+          1
+        ],
+        [
+          1
+        ],
+        [
+          1
+        ],
+        [
+          1
+        ],
+        [
+          1
+        ],
+        [
+          1
+        ],
+        [
+          1
+        ],
+        [
+          1
+        ],
+        [
+          1
+        ],
+        [
+          1
+        ],
+        [
+          1
+        ],
+        [
+          1
+        ],
+        [
+          1
+        ],
+        [
+          1
+        ],
+        [
+          1
+        ],
+        [
+          1
+        ],
+        [
+          1
+        ],
+        [
+          1
+        ],
+        [
+          1
+        ],
+        [
+          1
+        ],
+        [
+          1
+        ],
+        [
+          1
+        ],
+        [
+          1
+        ],
+        [
+          1
+        ],
+        [
+          1
+        ]
+      ],
+      "expected": [
+        [
+          1966
+        ]
+      ],
+      "sql": "SELECT COUNT(DISTINCT order_id) AS order_count FROM sales GROUP BY order_id HAVING SUM(total_amount) > 500;",
+      "error": null,
+      "attempts": 1,
+      "elapsed_s": 1.17
+    }
+  ]
+}

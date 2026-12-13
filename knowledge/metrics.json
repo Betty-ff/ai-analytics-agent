@@ -4,7 +4,12 @@
     "priority": 65,
     "name": "全部订单数",
     "description": "统计 orders 表全部订单记录数，不过滤状态。",
-    "keywords": ["多少笔订单", "所有状态", "订单总数"],
+    "keywords": [
+      "多少笔订单",
+      "所有状态",
+      "订单总数",
+      "总订单"
+    ],
     "sql": "SELECT COUNT(*) AS order_count FROM orders;"
   },
   {
@@ -12,7 +17,11 @@
     "priority": 70,
     "name": "有效订单数",
     "description": "统计 completed 或 paid 状态的不同订单数。",
-    "keywords": ["有效订单", "completed 或 paid", "状态为 completed 或 paid"],
+    "keywords": [
+      "有效订单",
+      "completed 或 paid",
+      "状态为 completed 或 paid"
+    ],
     "sql": "SELECT COUNT(DISTINCT order_id) AS valid_order_count FROM orders WHERE status IN ('completed', 'paid');"
   },
   {
@@ -20,7 +29,12 @@
     "priority": 60,
     "name": "客户总数",
     "description": "统计 customers 表客户数。",
-    "keywords": ["customers 表中", "多少位客户", "客户总数"],
+    "keywords": [
+      "customers 表中",
+      "多少位客户",
+      "客户总数",
+      "客户数"
+    ],
     "sql": "SELECT COUNT(*) AS customer_count FROM customers;"
   },
   {
@@ -28,7 +42,11 @@
     "priority": 60,
     "name": "商品总数",
     "description": "统计 products 表商品数。",
-    "keywords": ["products 表中", "多少种商品", "商品总数"],
+    "keywords": [
+      "products 表中",
+      "多少种商品",
+      "商品总数"
+    ],
     "sql": "SELECT COUNT(*) AS product_count FROM products;"
   },
   {
@@ -36,7 +54,11 @@
     "priority": 60,
     "name": "退货记录数",
     "description": "统计 returns 表退货记录数。",
-    "keywords": ["returns 表中", "多少条退货记录", "退货记录数"],
+    "keywords": [
+      "returns 表中",
+      "多少条退货记录",
+      "退货记录数"
+    ],
     "sql": "SELECT COUNT(*) AS return_count FROM returns;"
   },
   {
@@ -44,7 +66,11 @@
     "priority": 100,
     "name": "退款金额合计",
     "description": "汇总 returns.refund_amount。",
-    "keywords": ["退款金额合计", "退款金额总计", "所有退款金额"],
+    "keywords": [
+      "退款金额合计",
+      "退款金额总计",
+      "所有退款金额"
+    ],
     "sql": "SELECT ROUND(SUM(refund_amount), 2) AS refund_total FROM returns;"
   },
   {
@@ -52,7 +78,11 @@
     "priority": 100,
     "name": "有效订单销售件数",
     "description": "统计有效订单中的商品销售总件数。",
-    "keywords": ["商品销售总件数", "有效订单商品销量", "有效订单销售件数"],
+    "keywords": [
+      "商品销售总件数",
+      "有效订单商品销量",
+      "有效订单销售件数"
+    ],
     "sql": "SELECT SUM(oi.quantity) AS units_sold FROM order_items oi JOIN orders o ON oi.order_id = o.order_id WHERE o.status IN ('completed', 'paid');"
   },
   {
@@ -60,15 +90,38 @@
     "priority": 100,
     "name": "有效订单 GMV",
     "description": "按任务一 GMV 口径计算有效订单 GMV。",
-    "keywords": ["有效订单 GMV", "GMV", "成交金额"],
+    "keywords": [
+      "有效订单 GMV",
+      "GMV",
+      "成交金额",
+      "总销售额",
+      "销售总额"
+    ],
     "sql": "SELECT ROUND(SUM(oi.quantity * oi.unit_price - oi.discount_amount), 2) AS gmv FROM order_items oi JOIN orders o ON oi.order_id = o.order_id WHERE o.status IN ('completed', 'paid');"
+  },
+  {
+    "id": "gross_profit",
+    "priority": 100,
+    "name": "总毛利",
+    "description": "有效订单毛利 = Σ(数量 × 成交单价 − 明细折扣 − 数量 × 商品成本)，口径同指标字典「毛利」。",
+    "keywords": [
+      "总利润",
+      "利润总额",
+      "累计毛利",
+      "累计利润"
+    ],
+    "sql": "SELECT ROUND(SUM(oi.quantity * oi.unit_price - oi.discount_amount - oi.quantity * p.cost), 2) AS gross_profit FROM order_items oi JOIN orders o ON oi.order_id = o.order_id JOIN products p ON oi.product_id = p.product_id WHERE o.status IN ('completed', 'paid');"
   },
   {
     "id": "status_counts",
     "priority": 100,
     "name": "各订单状态订单数",
     "description": "按订单状态分组统计全部订单。",
-    "keywords": ["按订单状态统计", "各订单状态", "每个状态的订单数"],
+    "keywords": [
+      "按订单状态统计",
+      "各订单状态",
+      "每个状态的订单数"
+    ],
     "sql": "SELECT status, COUNT(*) AS order_count FROM orders GROUP BY status ORDER BY status;"
   },
   {
@@ -76,7 +129,11 @@
     "priority": 100,
     "name": "各获客渠道客户数",
     "description": "按 customers.channel 分组统计客户数。",
-    "keywords": ["客户获客渠道统计客户数", "按获客渠道统计", "各获客渠道客户数"],
+    "keywords": [
+      "客户获客渠道统计客户数",
+      "按获客渠道统计",
+      "各获客渠道客户数"
+    ],
     "sql": "SELECT channel, COUNT(*) AS customer_count FROM customers GROUP BY channel ORDER BY channel;"
   },
   {
@@ -84,7 +141,11 @@
     "priority": 100,
     "name": "有订单客户数",
     "description": "统计至少产生一笔订单的不同客户数。",
-    "keywords": ["至少有一笔订单的客户", "产生订单的客户数", "有订单客户数"],
+    "keywords": [
+      "至少有一笔订单的客户",
+      "产生订单的客户数",
+      "有订单客户数"
+    ],
     "sql": "SELECT COUNT(DISTINCT customer_id) AS customer_count FROM orders;"
   },
   {
@@ -92,7 +153,11 @@
     "priority": 100,
     "name": "各品类商品数",
     "description": "按商品品类统计商品数量。",
-    "keywords": ["按商品品类统计商品数量", "各品类商品数", "每个品类的商品数"],
+    "keywords": [
+      "按商品品类统计商品数量",
+      "各品类商品数",
+      "每个品类的商品数"
+    ],
     "sql": "SELECT category, COUNT(*) AS product_count FROM products GROUP BY category ORDER BY category;"
   },
   {
@@ -100,7 +165,11 @@
     "priority": 100,
     "name": "各退货原因记录数",
     "description": "按退货原因统计退货记录数。",
-    "keywords": ["按退货原因统计", "各退货原因", "每种原因的记录数"],
+    "keywords": [
+      "按退货原因统计",
+      "各退货原因",
+      "每种原因的记录数"
+    ],
     "sql": "SELECT reason, COUNT(*) AS return_count FROM returns GROUP BY reason ORDER BY reason;"
   },
   {
@@ -108,7 +177,11 @@
     "priority": 100,
     "name": "各订单渠道订单数",
     "description": "按订单渠道统计订单数。",
-    "keywords": ["按订单渠道统计订单数", "各订单渠道", "每个渠道的订单数"],
+    "keywords": [
+      "按订单渠道统计订单数",
+      "各订单渠道",
+      "每个渠道的订单数"
+    ],
     "sql": "SELECT channel, COUNT(*) AS order_count FROM orders GROUP BY channel ORDER BY channel;"
   },
   {
@@ -116,7 +189,11 @@
     "priority": 100,
     "name": "订单最多订单渠道",
     "description": "返回订单数量最多的订单渠道及订单数。",
-    "keywords": ["订单最多的订单渠道", "订单量最高的下单渠道", "哪个订单渠道订单最多"],
+    "keywords": [
+      "订单最多的订单渠道",
+      "订单量最高的下单渠道",
+      "哪个订单渠道订单最多"
+    ],
     "sql": "SELECT channel, COUNT(*) AS order_count FROM orders GROUP BY channel ORDER BY order_count DESC, channel LIMIT 1;"
   },
   {
@@ -124,7 +201,11 @@
     "priority": 100,
     "name": "客户最多获客渠道",
     "description": "返回客户数量最多的首次获客渠道及客户数。",
-    "keywords": ["客户最多的获客渠道", "哪个获客渠道客户最多", "吸引最多客户的渠道"],
+    "keywords": [
+      "客户最多的获客渠道",
+      "哪个获客渠道客户最多",
+      "吸引最多客户的渠道"
+    ],
     "sql": "SELECT channel, COUNT(*) AS customer_count FROM customers GROUP BY channel ORDER BY customer_count DESC, channel LIMIT 1;"
   },
   {
@@ -132,7 +213,11 @@
     "priority": 100,
     "name": "销售额最高商品品类",
     "description": "按有效订单 GMV 返回销售额最高的商品品类。",
-    "keywords": ["销售额最高的商品品类", "GMV 最高的品类", "有效订单中销售额最高的品类"],
+    "keywords": [
+      "销售额最高的商品品类",
+      "GMV 最高的品类",
+      "有效订单中销售额最高的品类"
+    ],
     "sql": "SELECT p.category, ROUND(SUM(oi.quantity * oi.unit_price - oi.discount_amount), 2) AS gmv FROM order_items oi JOIN orders o ON oi.order_id = o.order_id JOIN products p ON oi.product_id = p.product_id WHERE o.status IN ('completed', 'paid') GROUP BY p.category ORDER BY gmv DESC, p.category LIMIT 1;"
   },
   {
@@ -140,7 +225,11 @@
     "priority": 100,
     "name": "退款最高商品品类",
     "description": "返回退款金额合计最高的商品品类。",
-    "keywords": ["退款金额最高的商品品类", "退款最多的商品品类", "哪个品类退款金额最高"],
+    "keywords": [
+      "退款金额最高的商品品类",
+      "退款最多的商品品类",
+      "哪个品类退款金额最高"
+    ],
     "sql": "SELECT p.category, ROUND(SUM(r.refund_amount), 2) AS refund_total FROM returns r JOIN products p ON r.product_id = p.product_id GROUP BY p.category ORDER BY refund_total DESC, p.category LIMIT 1;"
   },
   {
@@ -148,8 +237,222 @@
     "priority": 100,
     "name": "客户最多城市",
     "description": "返回客户数量最多的城市及客户数。",
-    "keywords": ["客户数量最多的城市", "客户最多的城市", "城市客户数排名第一"],
+    "keywords": [
+      "客户数量最多的城市",
+      "客户最多的城市",
+      "城市客户数排名第一"
+    ],
     "sql": "SELECT city, COUNT(*) AS customer_count FROM customers GROUP BY city ORDER BY customer_count DESC, city LIMIT 1;"
+  },
+  {
+    "id": "avg_order_value",
+    "priority": 100,
+    "name": "客单价",
+    "description": "有效订单的平均成交金额，口径 = 有效订单 GMV ÷ 有效订单数。",
+    "keywords": [
+      "客单价",
+      "平均每单",
+      "平均订单金额",
+      "每笔订单平均金额"
+    ],
+    "sql": "SELECT ROUND(SUM(oi.quantity * oi.unit_price - oi.discount_amount) / COUNT(DISTINCT o.order_id), 2) AS aov FROM order_items oi JOIN orders o ON oi.order_id = o.order_id WHERE o.status IN ('completed', 'paid');"
+  },
+  {
+    "id": "return_rate",
+    "priority": 100,
+    "name": "退货率",
+    "description": "退货订单数 ÷ 有效订单数（completed/paid），结果单位为 %，按订单维度统计。",
+    "keywords": [
+      "退货率",
+      "退货比例",
+      "退货订单占比"
+    ],
+    "sql": "SELECT ROUND(100.0 * (SELECT COUNT(DISTINCT order_id) FROM returns) / (SELECT COUNT(DISTINCT order_id) FROM orders WHERE status IN ('completed', 'paid')), 2) AS return_rate;"
+  },
+  {
+    "id": "refund_rate",
+    "priority": 100,
+    "name": "退款率",
+    "description": "退款金额 ÷ 有效订单 GMV，结果单位为 %，按金额维度统计。",
+    "keywords": [
+      "退款率",
+      "退款比例",
+      "退款金额占比"
+    ],
+    "sql": "SELECT ROUND(100.0 * (SELECT SUM(refund_amount) FROM returns) / (SELECT SUM(oi.quantity * oi.unit_price - oi.discount_amount) FROM order_items oi JOIN orders o ON oi.order_id = o.order_id WHERE o.status IN ('completed', 'paid')), 2) AS refund_rate;"
+  },
+  {
+    "id": "city_customer_counts",
+    "priority": 90,
+    "name": "各城市客户数",
+    "description": "按客户所在城市分组统计客户数，降序排列。",
+    "keywords": [
+      "各城市客户",
+      "每个城市的客户数",
+      "客户城市分布",
+      "城市客户数"
+    ],
+    "sql": "SELECT city, COUNT(*) AS customer_count FROM customers GROUP BY city ORDER BY customer_count DESC, city;"
+  },
+  {
+    "id": "category_sales",
+    "priority": 90,
+    "name": "各品类销售额",
+    "description": "按商品品类分组统计有效订单 GMV，降序排列。",
+    "keywords": [
+      "各品类销售额",
+      "每个品类的销售额",
+      "品类销售",
+      "各品类GMV"
+    ],
+    "sql": "SELECT p.category, ROUND(SUM(oi.quantity * oi.unit_price - oi.discount_amount), 2) AS gmv FROM order_items oi JOIN orders o ON oi.order_id = o.order_id JOIN products p ON oi.product_id = p.product_id WHERE o.status IN ('completed', 'paid') GROUP BY p.category ORDER BY gmv DESC, p.category;"
+  },
+  {
+    "id": "category_gross_profit",
+    "priority": 95,
+    "name": "各品类毛利",
+    "description": "按商品品类汇总有效订单毛利（数量 × 成交单价 − 明细折扣 − 数量 × 商品成本），降序排列。",
+    "keywords": [
+      "各品类利润",
+      "各品类毛利",
+      "品类利润",
+      "品类毛利"
+    ],
+    "sql": "SELECT p.category AS category, ROUND(SUM(oi.quantity * oi.unit_price - oi.discount_amount - oi.quantity * p.cost), 2) AS gross_profit FROM order_items oi JOIN orders o ON oi.order_id = o.order_id JOIN products p ON oi.product_id = p.product_id WHERE o.status IN ('completed', 'paid') GROUP BY p.category ORDER BY gross_profit DESC, p.category;"
+  },
+  {
+    "id": "category_return_rate",
+    "priority": 100,
+    "name": "各品类退货率",
+    "description": "按品类统计退货订单数 ÷ 有效订单数（订单维度），单位 %，与「退货率」指标同口径。",
+    "keywords": [
+      "各品类退货率",
+      "品类退货率",
+      "每个品类退货率",
+      "类目退货率"
+    ],
+    "sql": "SELECT p.category AS category, ROUND(100.0 * COUNT(DISTINCT CASE WHEN r.order_id IS NOT NULL THEN o.order_id END) / NULLIF(COUNT(DISTINCT o.order_id), 0), 2) AS return_rate FROM order_items oi JOIN orders o ON oi.order_id = o.order_id JOIN products p ON oi.product_id = p.product_id LEFT JOIN returns r ON r.order_id = o.order_id WHERE o.status IN ('completed', 'paid') GROUP BY p.category ORDER BY return_rate DESC, p.category;"
+  },
+  {
+    "id": "city_gmv",
+    "priority": 100,
+    "name": "各城市 GMV",
+    "description": "按客户所在城市汇总有效订单 GMV（已扣明细折扣），降序排列。",
+    "keywords": [
+      "各城市GMV",
+      "城市GMV",
+      "各城市销售额",
+      "城市销售额",
+      "地区销售额",
+      "各地区销售额"
+    ],
+    "sql": "SELECT c.city AS city, ROUND(SUM(oi.quantity * oi.unit_price - oi.discount_amount), 2) AS gmv FROM order_items oi JOIN orders o ON oi.order_id = o.order_id JOIN customers c ON o.customer_id = c.customer_id WHERE o.status IN ('completed', 'paid') GROUP BY c.city ORDER BY gmv DESC, c.city;"
+  },
+  {
+    "id": "monthly_order_counts",
+    "priority": 90,
+    "name": "各月订单数",
+    "description": "按月份（YYYY-MM）分组统计有效订单数，按月升序。",
+    "keywords": [
+      "各月订单",
+      "每月订单数",
+      "月度订单趋势",
+      "订单月度趋势"
+    ],
+    "sql": "SELECT substr(order_date, 1, 7) AS month, COUNT(DISTINCT order_id) AS order_count FROM orders WHERE status IN ('completed', 'paid') GROUP BY month ORDER BY month;"
+  },
+  {
+    "id": "monthly_gmv",
+    "priority": 100,
+    "name": "各月GMV",
+    "description": "按月份（YYYY-MM）分组统计有效订单 GMV，按月升序。",
+    "keywords": [
+      "各月GMV",
+      "每月GMV",
+      "月度销售额趋势",
+      "GMV月度趋势"
+    ],
+    "sql": "SELECT substr(o.order_date, 1, 7) AS month, ROUND(SUM(oi.quantity * oi.unit_price - oi.discount_amount), 2) AS gmv FROM order_items oi JOIN orders o ON oi.order_id = o.order_id WHERE o.status IN ('completed', 'paid') GROUP BY month ORDER BY month;"
+  },
+  {
+    "id": "top_product_by_units",
+    "priority": 100,
+    "name": "销量最高商品",
+    "description": "返回有效订单中销售件数最高的商品及件数。",
+    "keywords": [
+      "销量最高商品",
+      "卖得最多的商品",
+      "哪个商品销量最高",
+      "销量第一的商品"
+    ],
+    "sql": "SELECT p.product_name, SUM(oi.quantity) AS units_sold FROM order_items oi JOIN orders o ON oi.order_id = o.order_id JOIN products p ON oi.product_id = p.product_id WHERE o.status IN ('completed', 'paid') GROUP BY p.product_id, p.product_name ORDER BY units_sold DESC, p.product_name LIMIT 1;"
+  },
+  {
+    "id": "coupon_total",
+    "priority": 80,
+    "name": "优惠券总额",
+    "description": "有效订单的订单级优惠券金额合计。",
+    "keywords": [
+      "优惠券总额",
+      "优惠券金额",
+      "优惠券合计",
+      "券后优惠总额"
+    ],
+    "sql": "SELECT ROUND(SUM(coupon_amount), 2) AS coupon_total FROM orders WHERE status IN ('completed', 'paid');"
+  },
+  {
+    "id": "shipping_total",
+    "priority": 80,
+    "name": "运费总额",
+    "description": "有效订单的订单级运费合计。",
+    "keywords": [
+      "运费总额",
+      "运费合计",
+      "运费金额",
+      "总运费"
+    ],
+    "sql": "SELECT ROUND(SUM(shipping_fee), 2) AS shipping_total FROM orders WHERE status IN ('completed', 'paid');"
+  },
+  {
+    "id": "repeat_customer_count",
+    "priority": 90,
+    "name": "复购客户数",
+    "description": "有效订单中下单次数 ≥ 2 次的不同客户数。",
+    "keywords": [
+      "复购客户",
+      "回头客",
+      "购买多次的客户",
+      "复购率客户数"
+    ],
+    "sql": "SELECT COUNT(*) AS repeat_customer_count FROM (SELECT customer_id FROM orders WHERE status IN ('completed', 'paid') GROUP BY customer_id HAVING COUNT(DISTINCT order_id) >= 2);"
+  },
+  {
+    "id": "top_category_by_units",
+    "priority": 100,
+    "name": "销量最高品类",
+    "description": "有效订单中，按商品品类汇总销售件数（quantity），返回件数最高的品类。",
+    "keywords": [
+      "销量最高的品类",
+      "销售量最大的品类",
+      "卖得最好的品类",
+      "销量最大的类别",
+      "哪个类卖得最好",
+      "销量最高的类别"
+    ],
+    "sql": "SELECT p.category, SUM(oi.quantity) AS units_sold FROM order_items oi JOIN orders o ON oi.order_id = o.order_id JOIN products p ON oi.product_id = p.product_id WHERE o.status IN ('completed', 'paid') GROUP BY p.category ORDER BY units_sold DESC, p.category LIMIT 1;"
+  },
+  {
+    "id": "top_category_by_buyers",
+    "priority": 100,
+    "name": "购买人数最高品类",
+    "description": "有效订单中，按商品品类统计购买人数（去重客户数），返回购买人数最高的品类。",
+    "keywords": [
+      "购买人数最高的品类",
+      "最多人买的品类",
+      "买的人最多的类别",
+      "哪种类别最多人买",
+      "哪个品类买的人最多"
+    ],
+    "sql": "SELECT p.category, COUNT(DISTINCT o.customer_id) AS buyer_count FROM order_items oi JOIN orders o ON oi.order_id = o.order_id JOIN products p ON oi.product_id = p.product_id WHERE o.status IN ('completed', 'paid') GROUP BY p.category ORDER BY buyer_count DESC, p.category LIMIT 1;"
   }
 ]
-

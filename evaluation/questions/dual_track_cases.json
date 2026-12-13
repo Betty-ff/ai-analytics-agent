@@ -1,0 +1,94 @@
+[
+  {
+    "id": "q01_total_orders",
+    "question": "orders 表中一共有多少笔订单？请统计所有状态。",
+    "expected_rows": [[3000]]
+  },
+  {
+    "id": "q02_valid_orders",
+    "question": "状态为 completed 或 paid 的订单一共有多少笔？",
+    "expected_rows": [[2623]]
+  },
+  {
+    "id": "q03_customers",
+    "question": "customers 表中一共有多少位客户？",
+    "expected_rows": [[2000]]
+  },
+  {
+    "id": "q04_products",
+    "question": "products 表中一共有多少种商品？",
+    "expected_rows": [[120]]
+  },
+  {
+    "id": "q05_returns",
+    "question": "returns 表中一共有多少条退货记录？",
+    "expected_rows": [[194]]
+  },
+  {
+    "id": "q06_refund_total",
+    "question": "returns 表中所有退款金额合计是多少？",
+    "expected_rows": [[283413.48]]
+  },
+  {
+    "id": "q07_units_sold",
+    "question": "状态为 completed 或 paid 的有效订单中，商品销售总件数是多少？",
+    "expected_rows": [[13182]]
+  },
+  {
+    "id": "q08_gmv",
+    "question": "状态为 completed 或 paid 的有效订单 GMV 是多少？GMV 按明细数量乘成交单价减明细折扣计算。",
+    "expected_rows": [[9943389.71]]
+  },
+  {
+    "id": "q09_status_counts",
+    "question": "按订单状态统计订单数，列出每个状态的订单数。",
+    "expected_rows": [
+      ["cancelled", 233],
+      ["completed", 2339],
+      ["paid", 284],
+      ["refunded", 144]
+    ]
+  },
+  {
+    "id": "q10_customer_channels",
+    "question": "按客户获客渠道统计客户数，列出每个渠道的客户数。",
+    "expected_rows": [
+      ["ads", 609],
+      ["organic", 687],
+      ["referral", 210],
+      ["social", 494]
+    ]
+  },
+  {
+    "id": "a01_category_return_rate",
+    "question": "哪个品类的退货率最高？这个品类值得关注吗？"
+  },
+  {
+    "id": "a02_monthly_trend",
+    "question": "月度订单趋势如何？有没有明显的异常月份？"
+  },
+  {
+    "id": "a03_repurchase_level",
+    "question": "复购率是 50.2%，这个水平算高还是低？"
+  },
+  {
+    "id": "a04_channel_distribution",
+    "question": "各获客渠道的客户分布有什么特点？哪个渠道最值得投入？"
+  },
+  {
+    "id": "a05_refund_reason",
+    "question": "退款主要是什么原因？哪个原因最值得优先解决？"
+  },
+  {
+    "id": "a06_return_rate_level",
+    "question": "整体退货率是 7.4%，这个水平正常吗？"
+  },
+  {
+    "id": "a07_returns_diagnosis",
+    "question": "帮我诊断一下退货问题"
+  },
+  {
+    "id": "a08_gmv_diagnosis",
+    "question": "帮我诊断一下 GMV 情况"
+  }
+]

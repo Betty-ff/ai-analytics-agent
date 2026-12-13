@@ -1,0 +1,47 @@
+{
+  "total": 8,
+  "passed": 8,
+  "failed": 0,
+  "steps": [
+    {
+      "step": "initial_state",
+      "ok": true,
+      "detail": "preview_rows=10 label=<div class=\"ds-row\"><span>文件名</span><span>内置电商数据（3,000 订单）</span></div><div class=\"ds-row\"><span>行数</span><span>3,000</s"
+    },
+    {
+      "step": "upload",
+      "ok": true,
+      "detail": "mapping_headers=['原始列名', '标准字段', '状态'] rows=14"
+    },
+    {
+      "step": "apply_mapping",
+      "ok": true,
+      "detail": "summary=✅ 映射已应用：11 个标准字段"
+    },
+    {
+      "step": "run_pipeline",
+      "ok": true,
+      "detail": "status=分析完成（部分模型异常） | 数据源: olist_sample_200.csv partial_warn=True"
+    },
+    {
+      "step": "refresh_visualization",
+      "ok": true,
+      "detail": "html_len=14365"
+    },
+    {
+      "step": "chat",
+      "ok": true,
+      "detail": "chat_len=426"
+    },
+    {
+      "step": "report",
+      "ok": true,
+      "detail": "pdf=C:\\Users\\zfy\\AppData\\Local\\Temp\\dsh-psYYaP\\gradio\\470a51322179976bb5ee93b80a07e891a68e16b107ba7ef9a3ba4909f82c5018\\analysis_report.pdf md=C:\\Users\\zfy\\AppData\\Local\\Temp\\dsh-psYYaP\\gradio\\3cc86b51f128a8254d784e46442342a5462c949deec4cea91e9d1b5971876ff4\\analysis_report.md status=报告生成完成 · 23:19:21\n\n```\n📊 采集分析数据...\n  ✅ 200 行数据已加载\n📈 生成可视化图表 PNG...\n  ✅ 0 张图表已导出\n🤖 调用 LLM 生成叙事文本...\n "
+    },
+    {
+      "step": "reset",
+      "ok": true,
+      "detail": "reset ok"
+    }
+  ]
+}

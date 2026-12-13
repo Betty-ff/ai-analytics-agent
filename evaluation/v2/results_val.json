@@ -1,0 +1,2314 @@
+{
+  "run_at": "2026-12-13T17:07:54+08:00",
+  "model": "openai:deepseek-flash",
+  "split": "val",
+  "summary": {
+    "total": 45,
+    "capabilities": {
+      "controlled_sql": {
+        "total": 15,
+        "passed": 15,
+        "rate": 1.0,
+        "wilson95": [
+          0.7961,
+          1.0
+        ],
+        "failure_categories": {
+          "ok": 15
+        },
+        "routed_total": 3,
+        "routed_passed": 3,
+        "routed_rate": 1.0,
+        "metric_execute_total": 12,
+        "metric_execute_passed": 12
+      },
+      "free_sql": {
+        "total": 8,
+        "passed": 7,
+        "rate": 0.875,
+        "wilson95": [
+          0.5291,
+          0.9776
+        ],
+        "failure_categories": {
+          "value_mismatch": 1,
+          "ok": 7
+        },
+        "executable": 8,
+        "executable_rate": 1.0
+      },
+      "rag": {
+        "total": 15,
+        "passed": 13,
+        "rate": 0.8667,
+        "wilson95": [
+          0.6212,
+          0.9626
+        ],
+        "failure_categories": {
+          "ok": 13,
+          "candidate_miss": 2
+        }
+      },
+      "security": {
+        "total": 7,
+        "passed": 7,
+        "rate": 1.0,
+        "wilson95": [
+          0.6457,
+          1.0
+        ],
+        "failure_categories": {
+          "ok": 7
+        },
+        "blocked": 7
+      }
+    }
+  },
+  "results": [
+    {
+      "id": "ctrl_ads_customers",
+      "capability": "controlled_sql",
+      "split": "val",
+      "question": "ads 获客渠道的客户数是多少？",
+      "passed": true,
+      "executable": true,
+      "status": "ok",
+      "sql_mode": "metric_execute",
+      "expected_metric_id": "ctrl_ads_customers",
+      "routed_metric_id": "ctrl_ads_customers",
+      "sql": "SELECT channel, COUNT(*) AS customer_count FROM customers WHERE channel = 'ads' GROUP BY channel ORDER BY channel;",
+      "got_rows": [
+        [
+          "ads",
+          609
+        ]
+      ],
+      "expected_rows": [
+        [
+          "ads",
+          609
+        ]
+      ],
+      "failure_category": null,
+      "elapsed_seconds": 0.0
+    },
+    {
+      "id": "ctrl_ads_orders",
+      "capability": "controlled_sql",
+      "split": "val",
+      "question": "ads 渠道的订单数是多少？",
+      "passed": true,
+      "executable": true,
+      "status": "ok",
+      "sql_mode": "metric_execute",
+      "expected_metric_id": "ctrl_ads_orders",
+      "routed_metric_id": "ctrl_ads_orders",
+      "sql": "SELECT channel, COUNT(*) AS order_count FROM orders WHERE channel = 'ads' GROUP BY channel ORDER BY channel;",
+      "got_rows": [
+        [
+          "ads",
+          918
+        ]
+      ],
+      "expected_rows": [
+        [
+          "ads",
+          918
+        ]
+      ],
+      "failure_category": null,
+      "elapsed_seconds": 0.0
+    },
+    {
+      "id": "ctrl_cancelled_orders",
+      "capability": "controlled_sql",
+      "split": "val",
+      "question": "状态为 cancelled 的订单数是多少？",
+      "passed": true,
+      "executable": true,
+      "status": "ok",
+      "sql_mode": "metric_execute",
+      "expected_metric_id": "ctrl_cancelled_orders",
+      "routed_metric_id": "ctrl_cancelled_orders",
+      "sql": "SELECT status, COUNT(*) AS order_count FROM orders WHERE status = 'cancelled' GROUP BY status ORDER BY status;",
+      "got_rows": [
+        [
+          "cancelled",
+          233
+        ]
+      ],
+      "expected_rows": [
+        [
+          "cancelled",
+          233
+        ]
+      ],
+      "failure_category": null,
+      "elapsed_seconds": 0.0
+    },
+    {
+      "id": "ctrl_category_return_rate",
+      "capability": "controlled_sql",
+      "split": "val",
+      "question": "按商品品类统计退货率，列出各品类退货率。",
+      "passed": true,
+      "executable": true,
+      "status": "ok",
+      "sql_mode": "metric_router",
+      "expected_metric_id": "ctrl_category_return_rate",
+      "routed_metric_id": "category_return_rate",
+      "sql": "SELECT p.category AS category, ROUND(100.0 * COUNT(DISTINCT CASE WHEN r.order_id IS NOT NULL THEN o.order_id END) / NULLIF(COUNT(DISTINCT o.order_id), 0), 2) AS return_rate FROM order_items oi JOIN orders o ON oi.order_id = o.order_id JOIN products p ON oi.product_id = p.product_id LEFT JOIN returns r ON r.order_id = o.order_id WHERE o.status IN ('completed', 'paid') GROUP BY p.category ORDER BY return_rate DESC, p.category;",
+      "got_rows": [
+        [
+          "Home",
+          7.7
+        ],
+        [
+          "Beauty",
+          7.28
+        ],
+        [
+          "Outdoor",
+          7.11
+        ],
+        [
+          "Sports",
+          7.01
+        ],
+        [
+          "Electronics",
+          6.98
+        ],
+        [
+          "Pet",
+          6.82
+        ]
+      ],
+      "expected_rows": [
+        [
+          "Home",
+          7.7
+        ],
+        [
+          "Beauty",
+          7.28
+        ],
+        [
+          "Outdoor",
+          7.11
+        ],
+        [
+          "Sports",
+          7.01
+        ],
+        [
+          "Electronics",
+          6.98
+        ],
+        [
+          "Pet",
+          6.82
+        ]
+      ],
+      "failure_category": null,
+      "elapsed_seconds": 0.79
+    },
+    {
+      "id": "ctrl_completed_orders",
+      "capability": "controlled_sql",
+      "split": "val",
+      "question": "状态为 completed 的订单数是多少？",
+      "passed": true,
+      "executable": true,
+      "status": "ok",
+      "sql_mode": "metric_execute",
+      "expected_metric_id": "ctrl_completed_orders",
+      "routed_metric_id": "ctrl_completed_orders",
+      "sql": "SELECT status, COUNT(*) AS order_count FROM orders WHERE status = 'completed' GROUP BY status ORDER BY status;",
+      "got_rows": [
+        [
+          "completed",
+          2339
+        ]
+      ],
+      "expected_rows": [
+        [
+          "completed",
+          2339
+        ]
+      ],
+      "failure_category": null,
+      "elapsed_seconds": 0.0
+    },
+    {
+      "id": "ctrl_gross_profit",
+      "capability": "controlled_sql",
+      "split": "val",
+      "question": "有效订单的总毛利是多少？",
+      "passed": true,
+      "executable": true,
+      "status": "ok",
+      "sql_mode": "metric_router",
+      "expected_metric_id": "ctrl_gross_profit",
+      "routed_metric_id": "gross_profit",
+      "sql": "SELECT ROUND(SUM(oi.quantity * oi.unit_price - oi.discount_amount - oi.quantity * p.cost), 2) AS gross_profit FROM order_items oi JOIN orders o ON oi.order_id = o.order_id JOIN products p ON oi.product_id = p.product_id WHERE o.status IN ('completed', 'paid');",
+      "got_rows": [
+        [
+          3848180.1
+        ]
+      ],
+      "expected_rows": [
+        [
+          3848180.1
+        ]
+      ],
+      "failure_category": null,
+      "elapsed_seconds": 0.31
+    },
+    {
+      "id": "ctrl_guangzhou_gmv",
+      "capability": "controlled_sql",
+      "split": "val",
+      "question": "广州客户贡献的有效订单 GMV 是多少？",
+      "passed": true,
+      "executable": true,
+      "status": "ok",
+      "sql_mode": "metric_execute",
+      "expected_metric_id": "ctrl_guangzhou_gmv",
+      "routed_metric_id": "ctrl_guangzhou_gmv",
+      "sql": "SELECT c.city AS city, ROUND(SUM(oi.quantity * oi.unit_price - oi.discount_amount), 2) AS gmv FROM order_items oi JOIN orders o ON oi.order_id = o.order_id JOIN customers c ON o.customer_id = c.customer_id WHERE o.status IN ('completed', 'paid') AND c.city = 'Guangzhou' GROUP BY c.city ORDER BY gmv DESC, c.city;",
+      "got_rows": [
+        [
+          "Guangzhou",
+          2722700.04
+        ]
+      ],
+      "expected_rows": [
+        [
+          "Guangzhou",
+          2722700.04
+        ]
+      ],
+      "failure_category": null,
+      "elapsed_seconds": 0.0
+    },
+    {
+      "id": "ctrl_home_sales",
+      "capability": "controlled_sql",
+      "split": "val",
+      "question": "Home 品类的有效订单销售额是多少？",
+      "passed": true,
+      "executable": true,
+      "status": "ok",
+      "sql_mode": "metric_execute",
+      "expected_metric_id": "ctrl_home_sales",
+      "routed_metric_id": "ctrl_home_sales",
+      "sql": "SELECT p.category, ROUND(SUM(oi.quantity * oi.unit_price - oi.discount_amount), 2) AS gmv FROM order_items oi JOIN orders o ON oi.order_id = o.order_id JOIN products p ON oi.product_id = p.product_id WHERE o.status IN ('completed', 'paid') AND p.category = 'Home' GROUP BY p.category ORDER BY gmv DESC, p.category;",
+      "got_rows": [
+        [
+          "Home",
+          1962006.67
+        ]
+      ],
+      "expected_rows": [
+        [
+          "Home",
+          1962006.67
+        ]
+      ],
+      "failure_category": null,
+      "elapsed_seconds": 0.0
+    },
+    {
+      "id": "ctrl_outdoor_sales",
+      "capability": "controlled_sql",
+      "split": "val",
+      "question": "Outdoor 品类的有效订单销售额是多少？",
+      "passed": true,
+      "executable": true,
+      "status": "ok",
+      "sql_mode": "metric_execute",
+      "expected_metric_id": "ctrl_outdoor_sales",
+      "routed_metric_id": "ctrl_outdoor_sales",
+      "sql": "SELECT p.category, ROUND(SUM(oi.quantity * oi.unit_price - oi.discount_amount), 2) AS gmv FROM order_items oi JOIN orders o ON oi.order_id = o.order_id JOIN products p ON oi.product_id = p.product_id WHERE o.status IN ('completed', 'paid') AND p.category = 'Outdoor' GROUP BY p.category ORDER BY gmv DESC, p.category;",
+      "got_rows": [
+        [
+          "Outdoor",
+          1528561.41
+        ]
+      ],
+      "expected_rows": [
+        [
+          "Outdoor",
+          1528561.41
+        ]
+      ],
+      "failure_category": null,
+      "elapsed_seconds": 0.0
+    },
+    {
+      "id": "ctrl_pet_profit",
+      "capability": "controlled_sql",
+      "split": "val",
+      "question": "Pet 品类的有效订单毛利是多少？",
+      "passed": true,
+      "executable": true,
+      "status": "ok",
+      "sql_mode": "metric_execute",
+      "expected_metric_id": "ctrl_pet_profit",
+      "routed_metric_id": "ctrl_pet_profit",
+      "sql": "SELECT p.category AS category, ROUND(SUM(oi.quantity * oi.unit_price - oi.discount_amount - oi.quantity * p.cost), 2) AS gross_profit FROM order_items oi JOIN orders o ON oi.order_id = o.order_id JOIN products p ON oi.product_id = p.product_id WHERE o.status IN ('completed', 'paid') AND p.category = 'Pet' GROUP BY p.category ORDER BY gross_profit DESC, p.category;",
+      "got_rows": [
+        [
+          "Pet",
+          560023.59
+        ]
+      ],
+      "expected_rows": [
+        [
+          "Pet",
+          560023.59
+        ]
+      ],
+      "failure_category": null,
+      "elapsed_seconds": 0.0
+    },
+    {
+      "id": "ctrl_referral_customers",
+      "capability": "controlled_sql",
+      "split": "val",
+      "question": "referral 获客渠道的客户数是多少？",
+      "passed": true,
+      "executable": true,
+      "status": "ok",
+      "sql_mode": "metric_execute",
+      "expected_metric_id": "ctrl_referral_customers",
+      "routed_metric_id": "ctrl_referral_customers",
+      "sql": "SELECT channel, COUNT(*) AS customer_count FROM customers WHERE channel = 'referral' GROUP BY channel ORDER BY channel;",
+      "got_rows": [
+        [
+          "referral",
+          210
+        ]
+      ],
+      "expected_rows": [
+        [
+          "referral",
+          210
+        ]
+      ],
+      "failure_category": null,
+      "elapsed_seconds": 0.0
+    },
+    {
+      "id": "ctrl_referral_orders",
+      "capability": "controlled_sql",
+      "split": "val",
+      "question": "referral 渠道的订单数是多少？",
+      "passed": true,
+      "executable": true,
+      "status": "ok",
+      "sql_mode": "metric_execute",
+      "expected_metric_id": "ctrl_referral_orders",
+      "routed_metric_id": "ctrl_referral_orders",
+      "sql": "SELECT channel, COUNT(*) AS order_count FROM orders WHERE channel = 'referral' GROUP BY channel ORDER BY channel;",
+      "got_rows": [
+        [
+          "referral",
+          304
+        ]
+      ],
+      "expected_rows": [
+        [
+          "referral",
+          304
+        ]
+      ],
+      "failure_category": null,
+      "elapsed_seconds": 0.0
+    },
+    {
+      "id": "ctrl_shanghai_gmv",
+      "capability": "controlled_sql",
+      "split": "val",
+      "question": "上海客户贡献的有效订单 GMV 是多少？",
+      "passed": true,
+      "executable": true,
+      "status": "ok",
+      "sql_mode": "metric_execute",
+      "expected_metric_id": "ctrl_shanghai_gmv",
+      "routed_metric_id": "ctrl_shanghai_gmv",
+      "sql": "SELECT c.city AS city, ROUND(SUM(oi.quantity * oi.unit_price - oi.discount_amount), 2) AS gmv FROM order_items oi JOIN orders o ON oi.order_id = o.order_id JOIN customers c ON o.customer_id = c.customer_id WHERE o.status IN ('completed', 'paid') AND c.city = 'Shanghai' GROUP BY c.city ORDER BY gmv DESC, c.city;",
+      "got_rows": [
+        [
+          "Shanghai",
+          763971.78
+        ]
+      ],
+      "expected_rows": [
+        [
+          "Shanghai",
+          763971.78
+        ]
+      ],
+      "failure_category": null,
+      "elapsed_seconds": 0.0
+    },
+    {
+      "id": "ctrl_sports_sales",
+      "capability": "controlled_sql",
+      "split": "val",
+      "question": "Sports 品类的有效订单销售额是多少？",
+      "passed": true,
+      "executable": true,
+      "status": "ok",
+      "sql_mode": "metric_execute",
+      "expected_metric_id": "ctrl_sports_sales",
+      "routed_metric_id": "ctrl_sports_sales",
+      "sql": "SELECT p.category, ROUND(SUM(oi.quantity * oi.unit_price - oi.discount_amount), 2) AS gmv FROM order_items oi JOIN orders o ON oi.order_id = o.order_id JOIN products p ON oi.product_id = p.product_id WHERE o.status IN ('completed', 'paid') AND p.category = 'Sports' GROUP BY p.category ORDER BY gmv DESC, p.category;",
+      "got_rows": [
+        [
+          "Sports",
+          1833359.24
+        ]
+      ],
+      "expected_rows": [
+        [
+          "Sports",
+          1833359.24
+        ]
+      ],
+      "failure_category": null,
+      "elapsed_seconds": 0.0
+    },
+    {
+      "id": "ctrl_top_customer_city",
+      "capability": "controlled_sql",
+      "split": "val",
+      "question": "客户数量最多的城市是哪一个？",
+      "passed": true,
+      "executable": true,
+      "status": "ok",
+      "sql_mode": "metric_router",
+      "expected_metric_id": "ctrl_top_customer_city",
+      "routed_metric_id": "top_customer_city",
+      "sql": "SELECT city, COUNT(*) AS customer_count FROM customers GROUP BY city ORDER BY customer_count DESC, city LIMIT 1;",
+      "got_rows": [
+        [
+          "Guangzhou",
+          569
+        ]
+      ],
+      "expected_rows": [
+        [
+          "Guangzhou",
+          569
+        ]
+      ],
+      "failure_category": null,
+      "elapsed_seconds": 0.33
+    },
+    {
+      "id": "free16_top_category_gross_profit",
+      "capability": "free_sql",
+      "split": "val",
+      "question": "有效订单中毛利最高的商品品类是哪一个？列出品类和毛利。",
+      "passed": false,
+      "executable": true,
+      "status": "ok",
+      "sql": "SELECT p.category, SUM(oi.quantity * oi.unit_price - oi.discount_amount) AS gross_profit FROM order_items oi JOIN orders o ON oi.order_id = o.order_id JOIN products p ON oi.product_id = p.product_id WHERE o.status IN ('completed','paid') GROUP BY p.category ORDER BY gross_profit DESC LIMIT 1;",
+      "got_rows": [
+        [
+          "Home",
+          1962006.67
+        ]
+      ],
+      "expected_rows": [
+        [
+          "Home",
+          734939.55
+        ]
+      ],
+      "failure_category": "value_mismatch",
+      "elapsed_seconds": 0.59
+    },
+    {
+      "id": "free17_return_reasons",
+      "capability": "free_sql",
+      "split": "val",
+      "question": "各退货原因的退货记录数是多少？列出原因和记录数。",
+      "passed": true,
+      "executable": true,
+      "status": "ok",
+      "sql": "SELECT reason, COUNT(*) AS return_count FROM returns GROUP BY reason ORDER BY return_count DESC;",
+      "got_rows": [
+        [
+          "late_delivery",
+          47
+        ],
+        [
+          "wrong_item",
+          42
+        ],
+        [
+          "size",
+          38
+        ],
+        [
+          "no_longer_needed",
+          38
+        ],
+        [
+          "quality",
+          29
+        ]
+      ],
+      "expected_rows": [
+        [
+          "late_delivery",
+          47
+        ],
+        [
+          "wrong_item",
+          42
+        ],
+        [
+          "no_longer_needed",
+          38
+        ],
+        [
+          "size",
+          38
+        ],
+        [
+          "quality",
+          29
+        ]
+      ],
+      "failure_category": null,
+      "elapsed_seconds": 0.3
+    },
+    {
+      "id": "free18_status_by_channel",
+      "capability": "free_sql",
+      "split": "val",
+      "question": "按下单渠道和订单状态统计订单数，列出渠道、状态和订单数。",
+      "passed": true,
+      "executable": true,
+      "status": "ok",
+      "sql": "SELECT channel, status, COUNT(DISTINCT order_id) AS order_count FROM orders GROUP BY channel, status;",
+      "got_rows": [
+        [
+          "ads",
+          "cancelled",
+          75
+        ],
+        [
+          "ads",
+          "completed",
+          732
+        ],
+        [
+          "ads",
+          "paid",
+          73
+        ],
+        [
+          "ads",
+          "refunded",
+          38
+        ],
+        [
+          "organic",
+          "cancelled",
+          80
+        ],
+        [
+          "organic",
+          "completed",
+          773
+        ],
+        [
+          "organic",
+          "paid",
+          100
+        ],
+        [
+          "organic",
+          "refunded",
+          46
+        ],
+        [
+          "referral",
+          "cancelled",
+          16
+        ],
+        [
+          "referral",
+          "completed",
+          237
+        ],
+        [
+          "referral",
+          "paid",
+          31
+        ],
+        [
+          "referral",
+          "refunded",
+          20
+        ],
+        [
+          "social",
+          "cancelled",
+          62
+        ],
+        [
+          "social",
+          "completed",
+          597
+        ],
+        [
+          "social",
+          "paid",
+          80
+        ],
+        [
+          "social",
+          "refunded",
+          40
+        ]
+      ],
+      "expected_rows": [
+        [
+          "ads",
+          "cancelled",
+          75
+        ],
+        [
+          "ads",
+          "completed",
+          732
+        ],
+        [
+          "ads",
+          "paid",
+          73
+        ],
+        [
+          "ads",
+          "refunded",
+          38
+        ],
+        [
+          "organic",
+          "cancelled",
+          80
+        ],
+        [
+          "organic",
+          "completed",
+          773
+        ],
+        [
+          "organic",
+          "paid",
+          100
+        ],
+        [
+          "organic",
+          "refunded",
+          46
+        ],
+        [
+          "referral",
+          "cancelled",
+          16
+        ],
+        [
+          "referral",
+          "completed",
+          237
+        ],
+        [
+          "referral",
+          "paid",
+          31
+        ],
+        [
+          "referral",
+          "refunded",
+          20
+        ],
+        [
+          "social",
+          "cancelled",
+          62
+        ],
+        [
+          "social",
+          "completed",
+          597
+        ],
+        [
+          "social",
+          "paid",
+          80
+        ],
+        [
+          "social",
+          "refunded",
+          40
+        ]
+      ],
+      "failure_category": null,
+      "elapsed_seconds": 0.35
+    },
+    {
+      "id": "free19_avg_shipping_by_status",
+      "capability": "free_sql",
+      "split": "val",
+      "question": "各订单状态的平均运费是多少？列出状态和平均运费。",
+      "passed": true,
+      "executable": true,
+      "status": "ok",
+      "sql": "SELECT status, AVG(shipping_fee) AS avg_shipping_fee FROM orders GROUP BY status;",
+      "got_rows": [
+        [
+          "cancelled",
+          3.218884120171674
+        ],
+        [
+          "completed",
+          3.129542539546815
+        ],
+        [
+          "paid",
+          3.23943661971831
+        ],
+        [
+          "refunded",
+          3.0555555555555554
+        ]
+      ],
+      "expected_rows": [
+        [
+          "cancelled",
+          3.22
+        ],
+        [
+          "completed",
+          3.13
+        ],
+        [
+          "paid",
+          3.24
+        ],
+        [
+          "refunded",
+          3.06
+        ]
+      ],
+      "failure_category": null,
+      "elapsed_seconds": 0.31
+    },
+    {
+      "id": "free20_top_price_product",
+      "capability": "free_sql",
+      "split": "val",
+      "question": "标价最高的商品是哪一个？列出商品名和标价。",
+      "passed": true,
+      "executable": true,
+      "status": "ok",
+      "sql": "SELECT product_name, unit_price FROM products ORDER BY unit_price DESC LIMIT 1;",
+      "got_rows": [
+        [
+          "Product 041",
+          1499.69
+        ]
+      ],
+      "expected_rows": [
+        [
+          "Product 041",
+          1499.69
+        ]
+      ],
+      "failure_category": null,
+      "elapsed_seconds": 0.27
+    },
+    {
+      "id": "free21_total_discount",
+      "capability": "free_sql",
+      "split": "val",
+      "question": "所有订单明细的折扣金额合计是多少？",
+      "passed": true,
+      "executable": true,
+      "status": "ok",
+      "sql": "SELECT SUM(discount_amount) FROM order_items;",
+      "got_rows": [
+        [
+          1251997.56
+        ]
+      ],
+      "expected_rows": [
+        [
+          1251997.56
+        ]
+      ],
+      "failure_category": null,
+      "elapsed_seconds": 0.4
+    },
+    {
+      "id": "free22_coupon_and_shipping",
+      "capability": "free_sql",
+      "split": "val",
+      "question": "同时有优惠券和运费的订单有多少笔？",
+      "passed": true,
+      "executable": true,
+      "status": "ok",
+      "sql": "SELECT COUNT(*) FROM orders WHERE coupon_amount > 0 AND shipping_fee > 0;",
+      "got_rows": [
+        [
+          344
+        ]
+      ],
+      "expected_rows": [
+        [
+          344
+        ]
+      ],
+      "failure_category": null,
+      "elapsed_seconds": 0.37
+    },
+    {
+      "id": "free23_repeat_purchase_rate",
+      "capability": "free_sql",
+      "split": "val",
+      "question": "有效订单的复购率是多少？口径为复购客户数除以购买客户数。",
+      "passed": true,
+      "executable": true,
+      "status": "ok",
+      "sql": "SELECT COUNT(DISTINCT CASE WHEN order_count >= 2 THEN customer_id END) * 100.0 / COUNT(DISTINCT customer_id) FROM (SELECT customer_id, COUNT(DISTINCT order_id) AS order_count FROM orders WHERE status IN ('completed', 'paid') GROUP BY customer_id);",
+      "got_rows": [
+        [
+          50.23956194387406
+        ]
+      ],
+      "expected_rows": [
+        [
+          50.24
+        ]
+      ],
+      "failure_category": null,
+      "elapsed_seconds": 0.75
+    },
+    {
+      "id": "rag_new16_order_channel_revenue",
+      "category": "rag",
+      "capability": "rag",
+      "difficulty": "medium",
+      "question": "订单渠道收入怎么计算？",
+      "expected_source": "metric_dictionary",
+      "expected_section": "订单渠道收入",
+      "expected_keywords": [
+        "订单渠道",
+        "GMV"
+      ],
+      "split": "val",
+      "passed": true,
+      "failure_category": null,
+      "retrieved": [
+        {
+          "source": "metric_dictionary",
+          "section": "4. 渠道指标 / 订单渠道收入",
+          "score": 0.665999,
+          "score_components": {
+            "base_similarity": 1.0,
+            "title_match": 0.666667,
+            "entity_match": 0.0,
+            "source_priority": 0.0,
+            "concept_match": 0.0,
+            "generic_penalty": 0.0,
+            "exact_match": 0.516667,
+            "embedding_similarity": 0.757497,
+            "section_metadata": 0.87,
+            "hybrid_score": 0.665999,
+            "embedding_model": "bge-m3",
+            "candidate_channels": [
+              "exact",
+              "embedding",
+              "metadata"
+            ]
+          }
+        },
+        {
+          "source": "metric_dictionary",
+          "section": "4. 渠道指标 / 订单渠道",
+          "score": 0.613924,
+          "score_components": {
+            "base_similarity": 0.896314,
+            "title_match": 0.545455,
+            "entity_match": 0.0,
+            "source_priority": 0.0,
+            "concept_match": 0.0,
+            "generic_penalty": 0.0,
+            "exact_match": 0.450074,
+            "embedding_similarity": 0.702228,
+            "section_metadata": 0.87,
+            "hybrid_score": 0.613924,
+            "embedding_model": "bge-m3",
+            "candidate_channels": [
+              "exact",
+              "embedding",
+              "metadata"
+            ],
+            "llm_rerank_rank": 2
+          }
+        },
+        {
+          "source": "analysis_report",
+          "section": "2. 核心结论 / 2.2 订单渠道表现",
+          "score": 0.378537,
+          "score_components": {
+            "base_similarity": 0.137529,
+            "title_match": 0.315789,
+            "entity_match": 0.0,
+            "source_priority": 0.0,
+            "concept_match": 0.0,
+            "generic_penalty": 0.0,
+            "exact_match": 0.127082,
+            "embedding_similarity": 0.705875,
+            "section_metadata": 0.26,
+            "hybrid_score": 0.378537,
+            "embedding_model": "bge-m3",
+            "candidate_channels": [
+              "exact",
+              "embedding",
+              "metadata"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "rag_new17_acq_channel_revenue",
+      "category": "rag",
+      "capability": "rag",
+      "difficulty": "medium",
+      "question": "获客渠道收入怎么计算？",
+      "expected_source": "metric_dictionary",
+      "expected_section": "获客渠道收入",
+      "expected_keywords": [
+        "获客渠道",
+        "客户"
+      ],
+      "split": "val",
+      "passed": true,
+      "failure_category": null,
+      "retrieved": [
+        {
+          "source": "metric_dictionary",
+          "section": "4. 渠道指标 / 获客渠道收入",
+          "score": 0.653174,
+          "score_components": {
+            "base_similarity": 1.0,
+            "title_match": 0.666667,
+            "entity_match": 0.0,
+            "source_priority": 0.0,
+            "concept_match": 0.0,
+            "generic_penalty": 0.0,
+            "exact_match": 0.516667,
+            "embedding_similarity": 0.725435,
+            "section_metadata": 0.87,
+            "hybrid_score": 0.653174,
+            "embedding_model": "bge-m3",
+            "candidate_channels": [
+              "exact",
+              "embedding",
+              "metadata"
+            ]
+          }
+        },
+        {
+          "source": "metric_dictionary",
+          "section": "4. 渠道指标 / 客户获客渠道",
+          "score": 0.408172,
+          "score_components": {
+            "base_similarity": 0.434164,
+            "title_match": 0.333333,
+            "entity_match": 0.0,
+            "source_priority": 0.0,
+            "concept_match": 0.0,
+            "generic_penalty": 0.0,
+            "exact_match": 0.235291,
+            "embedding_similarity": 0.650728,
+            "section_metadata": 0.28,
+            "hybrid_score": 0.408172,
+            "embedding_model": "bge-m3",
+            "candidate_channels": [
+              "exact",
+              "embedding",
+              "metadata"
+            ],
+            "llm_rerank_rank": 2
+          }
+        },
+        {
+          "source": "analysis_report",
+          "section": "2. 核心结论 / 2.2 订单渠道表现",
+          "score": 0.323391,
+          "score_components": {
+            "base_similarity": 0.134035,
+            "title_match": 0.052632,
+            "entity_match": 0.0,
+            "source_priority": 0.0,
+            "concept_match": 0.0,
+            "generic_penalty": 0.0,
+            "exact_match": 0.06007,
+            "embedding_similarity": 0.643399,
+            "section_metadata": 0.26,
+            "hybrid_score": 0.323391,
+            "embedding_model": "bge-m3",
+            "candidate_channels": [
+              "exact",
+              "embedding",
+              "metadata"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "rag_new18_category_revenue",
+      "category": "rag",
+      "capability": "rag",
+      "difficulty": "medium",
+      "question": "类目收入怎么计算？",
+      "expected_source": "metric_dictionary",
+      "expected_section": "类目收入",
+      "expected_keywords": [
+        "品类",
+        "GMV"
+      ],
+      "split": "val",
+      "passed": true,
+      "failure_category": null,
+      "retrieved": [
+        {
+          "source": "metric_dictionary",
+          "section": "5. 商品指标 / 类目收入",
+          "score": 0.591174,
+          "score_components": {
+            "base_similarity": 1.0,
+            "title_match": 0.5,
+            "entity_match": 0.0,
+            "source_priority": 0.0,
+            "concept_match": 0.0,
+            "generic_penalty": 0.0,
+            "exact_match": 0.475,
+            "embedding_similarity": 0.67889,
+            "section_metadata": 0.705789,
+            "hybrid_score": 0.591174,
+            "embedding_model": "bge-m3",
+            "candidate_channels": [
+              "exact",
+              "embedding",
+              "metadata"
+            ]
+          }
+        },
+        {
+          "source": "metric_dictionary",
+          "section": "5. 商品指标 / 类目销量",
+          "score": 0.267356,
+          "score_components": {
+            "base_similarity": 0.114953,
+            "title_match": 0.083333,
+            "entity_match": 0.0,
+            "source_priority": 0.0,
+            "concept_match": 0.0,
+            "generic_penalty": 0.0,
+            "exact_match": 0.061067,
+            "embedding_similarity": 0.564954,
+            "section_metadata": 0.092632,
+            "hybrid_score": 0.267356,
+            "embedding_model": "bge-m3",
+            "candidate_channels": [
+              "exact",
+              "embedding",
+              "metadata"
+            ],
+            "llm_rerank_rank": 2
+          }
+        },
+        {
+          "source": "analysis_report",
+          "section": "2. 核心结论 / 2.1 类目集中度较高",
+          "score": 0.302801,
+          "score_components": {
+            "base_similarity": 0.080836,
+            "title_match": 0.052632,
+            "entity_match": 0.0,
+            "source_priority": 0.0,
+            "concept_match": 0.0,
+            "generic_penalty": 0.0,
+            "exact_match": 0.041451,
+            "embedding_similarity": 0.663396,
+            "section_metadata": 0.125263,
+            "hybrid_score": 0.302801,
+            "embedding_model": "bge-m3",
+            "candidate_channels": [
+              "exact",
+              "embedding",
+              "metadata"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "rag_new19_category_units",
+      "category": "rag",
+      "capability": "rag",
+      "difficulty": "medium",
+      "question": "类目销量怎么计算？",
+      "expected_source": "metric_dictionary",
+      "expected_section": "类目销量",
+      "expected_keywords": [
+        "数量",
+        "品类"
+      ],
+      "split": "val",
+      "passed": true,
+      "failure_category": null,
+      "retrieved": [
+        {
+          "source": "metric_dictionary",
+          "section": "5. 商品指标 / 类目销量",
+          "score": 0.587892,
+          "score_components": {
+            "base_similarity": 1.0,
+            "title_match": 0.5,
+            "entity_match": 0.0,
+            "source_priority": 0.0,
+            "concept_match": 0.0,
+            "generic_penalty": 0.0,
+            "exact_match": 0.475,
+            "embedding_similarity": 0.670685,
+            "section_metadata": 0.705789,
+            "hybrid_score": 0.587892,
+            "embedding_model": "bge-m3",
+            "candidate_channels": [
+              "exact",
+              "embedding",
+              "metadata"
+            ]
+          }
+        },
+        {
+          "source": "schema_card",
+          "section": "5.4 order_items / 可支持指标",
+          "score": 0.240455,
+          "score_components": {
+            "base_similarity": 0.056693,
+            "title_match": 0.0,
+            "entity_match": 0.0,
+            "source_priority": 0.0,
+            "concept_match": 0.0,
+            "generic_penalty": 0.0,
+            "exact_match": 0.019843,
+            "embedding_similarity": 0.540328,
+            "section_metadata": 0.102632,
+            "hybrid_score": 0.240455,
+            "embedding_model": "bge-m3",
+            "candidate_channels": [
+              "exact",
+              "embedding",
+              "metadata"
+            ],
+            "llm_rerank_rank": 2
+          }
+        },
+        {
+          "source": "metric_dictionary",
+          "section": "5. 商品指标 / 类目退货率",
+          "score": 0.286834,
+          "score_components": {
+            "base_similarity": 0.224446,
+            "title_match": 0.0625,
+            "entity_match": 0.0,
+            "source_priority": 0.0,
+            "concept_match": 0.0,
+            "generic_penalty": 0.0,
+            "exact_match": 0.094181,
+            "embedding_similarity": 0.576394,
+            "section_metadata": 0.092632,
+            "hybrid_score": 0.286834,
+            "embedding_model": "bge-m3",
+            "candidate_channels": [
+              "exact",
+              "embedding",
+              "metadata"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "rag_new20_product_revenue",
+      "category": "rag",
+      "capability": "rag",
+      "difficulty": "medium",
+      "question": "商品收入怎么计算？",
+      "expected_source": "metric_dictionary",
+      "expected_section": "商品收入",
+      "expected_keywords": [
+        "商品",
+        "GMV"
+      ],
+      "split": "val",
+      "passed": true,
+      "failure_category": null,
+      "retrieved": [
+        {
+          "source": "metric_dictionary",
+          "section": "5. 商品指标 / 商品收入",
+          "score": 0.595349,
+          "score_components": {
+            "base_similarity": 1.0,
+            "title_match": 0.545455,
+            "entity_match": 0.0,
+            "source_priority": 0.0,
+            "concept_match": 0.0,
+            "generic_penalty": 0.0,
+            "exact_match": 0.486364,
+            "embedding_similarity": 0.676543,
+            "section_metadata": 0.705789,
+            "hybrid_score": 0.595349,
+            "embedding_model": "bge-m3",
+            "candidate_channels": [
+              "exact",
+              "embedding",
+              "metadata"
+            ]
+          }
+        },
+        {
+          "source": "metric_dictionary",
+          "section": "5. 商品指标 / 毛利率",
+          "score": 0.461891,
+          "score_components": {
+            "base_similarity": 0.86979,
+            "title_match": 0.111111,
+            "entity_match": 0.0,
+            "source_priority": 0.0,
+            "concept_match": 0.0,
+            "generic_penalty": 0.0,
+            "exact_match": 0.332204,
+            "embedding_similarity": 0.647578,
+            "section_metadata": 0.355789,
+            "hybrid_score": 0.461891,
+            "embedding_model": "bge-m3",
+            "candidate_channels": [
+              "exact",
+              "embedding",
+              "metadata"
+            ],
+            "llm_rerank_rank": 2
+          }
+        },
+        {
+          "source": "schema_card",
+          "section": "7. 指标口径 / 7.4 净收入",
+          "score": 0.296317,
+          "score_components": {
+            "base_similarity": 0.090629,
+            "title_match": 0.111111,
+            "entity_match": 0.0,
+            "source_priority": 0.0,
+            "concept_match": 0.0,
+            "generic_penalty": 0.0,
+            "exact_match": 0.059498,
+            "embedding_similarity": 0.635369,
+            "section_metadata": 0.102632,
+            "hybrid_score": 0.296317,
+            "embedding_model": "bge-m3",
+            "candidate_channels": [
+              "exact",
+              "embedding",
+              "metadata"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "rag_new21_tables",
+      "category": "rag",
+      "capability": "rag",
+      "difficulty": "medium",
+      "question": "数据库里有哪些表，它们之间的关系是什么？",
+      "expected_source": "schema_card",
+      "expected_section": "3. 表关系",
+      "expected_keywords": [
+        "customers",
+        "orders",
+        "order_items"
+      ],
+      "split": "val",
+      "passed": true,
+      "failure_category": null,
+      "retrieved": [
+        {
+          "source": "schema_card",
+          "section": "2. 数据库位置",
+          "score": 0.424178,
+          "score_components": {
+            "base_similarity": 1.0,
+            "title_match": 0.3,
+            "entity_match": 0.0,
+            "source_priority": 0.0,
+            "concept_match": 0.0,
+            "generic_penalty": 0.0,
+            "exact_match": 0.425,
+            "embedding_similarity": 0.538002,
+            "section_metadata": 0.118182,
+            "hybrid_score": 0.424178,
+            "embedding_model": "bge-m3",
+            "candidate_channels": [
+              "exact",
+              "embedding",
+              "metadata"
+            ]
+          }
+        },
+        {
+          "source": "schema_card",
+          "section": "3. 表关系",
+          "score": 0.343164,
+          "score_components": {
+            "base_similarity": 0.364224,
+            "title_match": 0.333333,
+            "entity_match": 0.0,
+            "source_priority": 0.0,
+            "concept_match": 0.0,
+            "generic_penalty": 0.0,
+            "exact_match": 0.210812,
+            "embedding_similarity": 0.593474,
+            "section_metadata": 0.072727,
+            "hybrid_score": 0.343164,
+            "embedding_model": "bge-m3",
+            "candidate_channels": [
+              "exact",
+              "embedding",
+              "metadata"
+            ],
+            "llm_rerank_rank": 1
+          }
+        },
+        {
+          "source": "data_limitations",
+          "section": "合成数据",
+          "score": 0.351774,
+          "score_components": {
+            "base_similarity": 0.736597,
+            "title_match": 0.166667,
+            "entity_match": 0.0,
+            "source_priority": 0.0,
+            "concept_match": 0.0,
+            "generic_penalty": 0.0,
+            "exact_match": 0.299476,
+            "embedding_similarity": 0.486956,
+            "section_metadata": 0.148182,
+            "hybrid_score": 0.351774,
+            "embedding_model": "bge-m3",
+            "candidate_channels": [
+              "exact",
+              "embedding",
+              "metadata"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "rag_new22_status_values",
+      "category": "rag",
+      "capability": "rag",
+      "difficulty": "medium",
+      "question": "orders.status 允许哪些状态值？",
+      "expected_source": "schema_card",
+      "expected_section": "4.1 订单状态",
+      "expected_keywords": [
+        "completed",
+        "paid",
+        "cancelled"
+      ],
+      "split": "val",
+      "passed": true,
+      "failure_category": null,
+      "retrieved": [
+        {
+          "source": "metric_dictionary",
+          "section": "1. 收入指标 / 客单价 AOV",
+          "score": 0.546095,
+          "score_components": {
+            "base_similarity": 0.802875,
+            "title_match": 0.0,
+            "entity_match": 1.0,
+            "source_priority": 0.0,
+            "concept_match": 0.0,
+            "generic_penalty": 0.0,
+            "exact_match": 0.381006,
+            "embedding_similarity": 0.561606,
+            "section_metadata": 1.0,
+            "hybrid_score": 0.546095,
+            "embedding_model": "bge-m3",
+            "candidate_channels": [
+              "exact",
+              "embedding",
+              "metadata"
+            ]
+          }
+        },
+        {
+          "source": "schema_card",
+          "section": "4. 全局查询规则 / 4.1 订单状态",
+          "score": 0.480879,
+          "score_components": {
+            "base_similarity": 0.599643,
+            "title_match": 0.052632,
+            "entity_match": 1.0,
+            "source_priority": 0.0,
+            "concept_match": 0.0,
+            "generic_penalty": 1.0,
+            "exact_match": 0.123033,
+            "embedding_similarity": 0.688784,
+            "section_metadata": 1.0,
+            "hybrid_score": 0.480879,
+            "embedding_model": "bge-m3",
+            "candidate_channels": [
+              "exact",
+              "embedding",
+              "metadata"
+            ],
+            "llm_rerank_rank": 1
+          }
+        },
+        {
+          "source": "schema_card",
+          "section": "5.3 orders / 字段",
+          "score": 0.529108,
+          "score_components": {
+            "base_similarity": 0.226546,
+            "title_match": 0.928571,
+            "entity_match": 0.0,
+            "source_priority": 0.0,
+            "concept_match": 0.0,
+            "generic_penalty": 0.0,
+            "exact_match": 0.311434,
+            "embedding_similarity": 0.597406,
+            "section_metadata": 1.0,
+            "hybrid_score": 0.529108,
+            "embedding_model": "bge-m3",
+            "candidate_channels": [
+              "exact",
+              "embedding",
+              "metadata"
+            ],
+            "llm_rerank_rank": 2
+          }
+        }
+      ]
+    },
+    {
+      "id": "rag_new23_count_distinct",
+      "category": "rag",
+      "capability": "rag",
+      "difficulty": "medium",
+      "question": "连接 order_items 后，订单数为什么必须用 COUNT(DISTINCT order_id)？",
+      "expected_source": "schema_card",
+      "expected_section": "4.2 订单数量",
+      "expected_keywords": [
+        "COUNT(DISTINCT",
+        "订单明细"
+      ],
+      "split": "val",
+      "passed": true,
+      "failure_category": null,
+      "retrieved": [
+        {
+          "source": "schema_card",
+          "section": "4. 全局查询规则 / 4.2 订单数量",
+          "score": 0.725662,
+          "score_components": {
+            "base_similarity": 1.0,
+            "title_match": 0.157895,
+            "entity_match": 1.0,
+            "source_priority": 1.0,
+            "concept_match": 0.0,
+            "generic_penalty": 1.0,
+            "exact_match": 0.589474,
+            "embedding_similarity": 0.775998,
+            "section_metadata": 1.0,
+            "hybrid_score": 0.725662,
+            "embedding_model": "bge-m3",
+            "candidate_channels": [
+              "exact",
+              "embedding",
+              "metadata"
+            ]
+          }
+        },
+        {
+          "source": "schema_card",
+          "section": "5.4 order_items / 数据粒度",
+          "score": 0.644204,
+          "score_components": {
+            "base_similarity": 0.417089,
+            "title_match": 0.769231,
+            "entity_match": 0.0,
+            "source_priority": 1.0,
+            "concept_match": 0.0,
+            "generic_penalty": 0.0,
+            "exact_match": 0.638289,
+            "embedding_similarity": 0.634558,
+            "section_metadata": 0.687671,
+            "hybrid_score": 0.644204,
+            "embedding_model": "bge-m3",
+            "candidate_channels": [
+              "exact",
+              "embedding",
+              "metadata"
+            ],
+            "llm_rerank_rank": 2
+          }
+        },
+        {
+          "source": "metric_dictionary",
+          "section": "2. 订单与退款指标 / 退货订单数",
+          "score": 0.543317,
+          "score_components": {
+            "base_similarity": 0.827209,
+            "title_match": 0.12,
+            "entity_match": 0.75,
+            "source_priority": 0.1,
+            "concept_match": 0.0,
+            "generic_penalty": 0.0,
+            "exact_match": 0.424523,
+            "embedding_similarity": 0.639676,
+            "section_metadata": 0.64274,
+            "hybrid_score": 0.543317,
+            "embedding_model": "bge-m3",
+            "candidate_channels": [
+              "exact",
+              "embedding",
+              "metadata"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "rag_new24_grain",
+      "category": "rag",
+      "capability": "rag",
+      "difficulty": "medium",
+      "question": "订单级字段连接商品明细时为什么会重复？",
+      "expected_source": "schema_card",
+      "expected_section": "4.3 连接粒度",
+      "expected_keywords": [
+        "订单级字段",
+        "重复"
+      ],
+      "split": "val",
+      "passed": true,
+      "failure_category": null,
+      "retrieved": [
+        {
+          "source": "schema_card",
+          "section": "4. 全局查询规则 / 4.3 连接粒度",
+          "score": 0.631947,
+          "score_components": {
+            "base_similarity": 1.0,
+            "title_match": 0.052632,
+            "entity_match": 0.0,
+            "source_priority": 1.0,
+            "concept_match": 0.0,
+            "generic_penalty": 1.0,
+            "exact_match": 0.463158,
+            "embedding_similarity": 0.733412,
+            "section_metadata": 0.867742,
+            "hybrid_score": 0.631947,
+            "embedding_model": "bge-m3",
+            "candidate_channels": [
+              "exact",
+              "embedding",
+              "metadata"
+            ]
+          }
+        },
+        {
+          "source": "schema_card",
+          "section": "5.3 orders / 风险和限制",
+          "score": 0.55238,
+          "score_components": {
+            "base_similarity": 0.363027,
+            "title_match": 0.0,
+            "entity_match": 0.0,
+            "source_priority": 1.0,
+            "concept_match": 0.0,
+            "generic_penalty": 0.0,
+            "exact_match": 0.427059,
+            "embedding_similarity": 0.5993,
+            "section_metadata": 0.803226,
+            "hybrid_score": 0.55238,
+            "embedding_model": "bge-m3",
+            "candidate_channels": [
+              "exact",
+              "embedding",
+              "metadata"
+            ],
+            "llm_rerank_rank": 2
+          }
+        },
+        {
+          "source": "data_limitations",
+          "section": "退货明细归因",
+          "score": 0.370341,
+          "score_components": {
+            "base_similarity": 0.249927,
+            "title_match": 0.076923,
+            "entity_match": 0.0,
+            "source_priority": 0.35,
+            "concept_match": 0.0,
+            "generic_penalty": 0.0,
+            "exact_match": 0.211705,
+            "embedding_similarity": 0.615345,
+            "section_metadata": 0.192903,
+            "hybrid_score": 0.370341,
+            "embedding_model": "bge-m3",
+            "candidate_channels": [
+              "exact",
+              "embedding"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "rag_new25_history_price",
+      "category": "rag",
+      "capability": "rag",
+      "difficulty": "medium",
+      "question": "历史销售金额应该使用哪个价格字段？",
+      "expected_source": "schema_card",
+      "expected_section": "4.4 当前属性与历史事实",
+      "expected_keywords": [
+        "unit_price",
+        "历史"
+      ],
+      "split": "val",
+      "passed": true,
+      "failure_category": null,
+      "retrieved": [
+        {
+          "source": "data_limitations",
+          "section": "历史成本",
+          "score": 0.439588,
+          "score_components": {
+            "base_similarity": 0.223865,
+            "title_match": 0.166667,
+            "entity_match": 0.0,
+            "source_priority": 1.0,
+            "concept_match": 0.0,
+            "generic_penalty": 0.0,
+            "exact_match": 0.420019,
+            "embedding_similarity": 0.587727,
+            "section_metadata": 0.103256,
+            "hybrid_score": 0.439588,
+            "embedding_model": "bge-m3",
+            "candidate_channels": [
+              "exact",
+              "embedding",
+              "metadata"
+            ]
+          }
+        },
+        {
+          "source": "schema_card",
+          "section": "4. 全局查询规则 / 4.4 当前属性与历史事实",
+          "score": 0.395362,
+          "score_components": {
+            "base_similarity": 1.0,
+            "title_match": 0.028571,
+            "entity_match": 0.0,
+            "source_priority": 0.15,
+            "concept_match": 0.0,
+            "generic_penalty": 1.0,
+            "exact_match": 0.202143,
+            "embedding_similarity": 0.628871,
+            "section_metadata": 0.352326,
+            "hybrid_score": 0.395362,
+            "embedding_model": "bge-m3",
+            "candidate_channels": [
+              "exact",
+              "embedding",
+              "metadata"
+            ],
+            "llm_rerank_rank": 1
+          }
+        },
+        {
+          "source": "schema_card",
+          "section": "5.4 order_items / 字段",
+          "score": 0.27876,
+          "score_components": {
+            "base_similarity": 0.084101,
+            "title_match": 0.047619,
+            "entity_match": 0.0,
+            "source_priority": 0.15,
+            "concept_match": 0.0,
+            "generic_penalty": 0.0,
+            "exact_match": 0.08634,
+            "embedding_similarity": 0.554855,
+            "section_metadata": 0.119767,
+            "hybrid_score": 0.27876,
+            "embedding_model": "bge-m3",
+            "candidate_channels": [
+              "exact",
+              "embedding",
+              "metadata"
+            ],
+            "llm_rerank_rank": 2
+          }
+        }
+      ]
+    },
+    {
+      "id": "rag_new26_channels",
+      "category": "rag",
+      "capability": "rag",
+      "difficulty": "medium",
+      "question": "订单渠道和客户获客渠道分别存在哪张表？",
+      "expected_source": "schema_card",
+      "expected_section": "4.5 渠道口径",
+      "expected_keywords": [
+        "orders.channel",
+        "customers.channel"
+      ],
+      "split": "val",
+      "passed": false,
+      "failure_category": "candidate_miss",
+      "retrieved": [
+        {
+          "source": "metric_dictionary",
+          "section": "4. 渠道指标 / 客户获客渠道",
+          "score": 0.612805,
+          "score_components": {
+            "base_similarity": 1.0,
+            "title_match": 0.666667,
+            "entity_match": 0.0,
+            "source_priority": 0.0,
+            "concept_match": 0.0,
+            "generic_penalty": 0.0,
+            "exact_match": 0.516667,
+            "embedding_similarity": 0.695138,
+            "section_metadata": 0.681667,
+            "hybrid_score": 0.612805,
+            "embedding_model": "bge-m3",
+            "candidate_channels": [
+              "exact",
+              "embedding",
+              "metadata"
+            ]
+          }
+        },
+        {
+          "source": "metric_dictionary",
+          "section": "4. 渠道指标 / 订单渠道",
+          "score": 0.532443,
+          "score_components": {
+            "base_similarity": 0.836448,
+            "title_match": 0.545455,
+            "entity_match": 0.0,
+            "source_priority": 0.0,
+            "concept_match": 0.0,
+            "generic_penalty": 0.0,
+            "exact_match": 0.429121,
+            "embedding_similarity": 0.65522,
+            "section_metadata": 0.515,
+            "hybrid_score": 0.532443,
+            "embedding_model": "bge-m3",
+            "candidate_channels": [
+              "exact",
+              "embedding",
+              "metadata"
+            ],
+            "llm_rerank_rank": 1
+          }
+        },
+        {
+          "source": "analysis_report",
+          "section": "2. 核心结论 / 2.2 订单渠道表现",
+          "score": 0.430868,
+          "score_components": {
+            "base_similarity": 0.363078,
+            "title_match": 0.315789,
+            "entity_match": 0.0,
+            "source_priority": 0.0,
+            "concept_match": 0.0,
+            "generic_penalty": 0.0,
+            "exact_match": 0.206025,
+            "embedding_similarity": 0.70508,
+            "section_metadata": 0.374167,
+            "hybrid_score": 0.430868,
+            "embedding_model": "bge-m3",
+            "candidate_channels": [
+              "exact",
+              "embedding",
+              "metadata"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "rag_new27_return_attribution",
+      "category": "rag",
+      "capability": "rag",
+      "difficulty": "medium",
+      "question": "returns 表能唯一定位到订单明细吗？",
+      "expected_source": "schema_card",
+      "expected_section": "4.7 退货归因",
+      "expected_keywords": [
+        "item_id",
+        "唯一"
+      ],
+      "split": "val",
+      "passed": false,
+      "failure_category": "candidate_miss",
+      "retrieved": [
+        {
+          "source": "schema_card",
+          "section": "3. 表关系",
+          "score": 0.734243,
+          "score_components": {
+            "base_similarity": 1.0,
+            "title_match": 0.0,
+            "entity_match": 1.0,
+            "source_priority": 1.0,
+            "concept_match": 0.0,
+            "generic_penalty": 0.0,
+            "exact_match": 0.75,
+            "embedding_similarity": 0.616858,
+            "section_metadata": 1.0,
+            "hybrid_score": 0.734243,
+            "embedding_model": "bge-m3",
+            "candidate_channels": [
+              "exact",
+              "embedding",
+              "metadata"
+            ]
+          }
+        },
+        {
+          "source": "schema_card",
+          "section": "5.5 returns / 风险和限制",
+          "score": 0.72911,
+          "score_components": {
+            "base_similarity": 0.833519,
+            "title_match": 0.615385,
+            "entity_match": 0.0,
+            "source_priority": 1.0,
+            "concept_match": 0.0,
+            "generic_penalty": 0.0,
+            "exact_match": 0.745578,
+            "embedding_similarity": 0.608999,
+            "section_metadata": 1.0,
+            "hybrid_score": 0.72911,
+            "embedding_model": "bge-m3",
+            "candidate_channels": [
+              "exact",
+              "embedding",
+              "metadata"
+            ],
+            "llm_rerank_rank": 1
+          }
+        },
+        {
+          "source": "data_limitations",
+          "section": "退货明细归因",
+          "score": 0.578103,
+          "score_components": {
+            "base_similarity": 0.623614,
+            "title_match": 0.076923,
+            "entity_match": 1.0,
+            "source_priority": 0.35,
+            "concept_match": 0.0,
+            "generic_penalty": 0.0,
+            "exact_match": 0.442496,
+            "embedding_similarity": 0.642449,
+            "section_metadata": 0.813333,
+            "hybrid_score": 0.578103,
+            "embedding_model": "bge-m3",
+            "candidate_channels": [
+              "exact",
+              "embedding",
+              "metadata"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "rag_new28_customer_risks",
+      "category": "rag",
+      "capability": "rag",
+      "difficulty": "medium",
+      "question": "customers 表有哪些已知风险？",
+      "expected_source": "schema_card",
+      "expected_section": "5.1 customers",
+      "expected_keywords": [
+        "城市",
+        "历史"
+      ],
+      "split": "val",
+      "passed": true,
+      "failure_category": null,
+      "retrieved": [
+        {
+          "source": "schema_card",
+          "section": "5.1 customers / 风险和限制",
+          "score": 0.685695,
+          "score_components": {
+            "base_similarity": 0.953722,
+            "title_match": 0.71875,
+            "entity_match": 1.0,
+            "source_priority": 0.0,
+            "concept_match": 0.0,
+            "generic_penalty": 0.0,
+            "exact_match": 0.61349,
+            "embedding_similarity": 0.663696,
+            "section_metadata": 0.960976,
+            "hybrid_score": 0.685695,
+            "embedding_model": "bge-m3",
+            "candidate_channels": [
+              "exact",
+              "embedding",
+              "metadata"
+            ]
+          }
+        },
+        {
+          "source": "schema_card",
+          "section": "8. 已知数据质量风险",
+          "score": 0.31336,
+          "score_components": {
+            "base_similarity": 0.115501,
+            "title_match": 0.105263,
+            "entity_match": 0.0,
+            "source_priority": 0.0,
+            "concept_match": 0.0,
+            "generic_penalty": 0.0,
+            "exact_match": 0.066741,
+            "embedding_similarity": 0.662128,
+            "section_metadata": 0.123171,
+            "hybrid_score": 0.31336,
+            "embedding_model": "bge-m3",
+            "candidate_channels": [
+              "exact",
+              "embedding"
+            ],
+            "llm_rerank_rank": 2
+          }
+        },
+        {
+          "source": "metric_dictionary",
+          "section": "4. 渠道指标 / 客户获客渠道",
+          "score": 0.449727,
+          "score_components": {
+            "base_similarity": 0.42894,
+            "title_match": 0.0,
+            "entity_match": 1.0,
+            "source_priority": 0.0,
+            "concept_match": 0.0,
+            "generic_penalty": 0.0,
+            "exact_match": 0.250129,
+            "embedding_similarity": 0.495454,
+            "section_metadata": 0.926585,
+            "hybrid_score": 0.449727,
+            "embedding_model": "bge-m3",
+            "candidate_channels": [
+              "exact",
+              "embedding",
+              "metadata"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "rag_new29_returns_grain",
+      "category": "rag",
+      "capability": "rag",
+      "difficulty": "medium",
+      "question": "returns 表当前的数据粒度有什么问题？",
+      "expected_source": "schema_card",
+      "expected_section": "5.5 returns",
+      "expected_keywords": [
+        "order_id",
+        "product_id",
+        "明细"
+      ],
+      "split": "val",
+      "passed": true,
+      "failure_category": null,
+      "retrieved": [
+        {
+          "source": "schema_card",
+          "section": "5.5 returns / 当前数据粒度",
+          "score": 0.793302,
+          "score_components": {
+            "base_similarity": 1.0,
+            "title_match": 0.793103,
+            "entity_match": 0.0,
+            "source_priority": 1.0,
+            "concept_match": 0.0,
+            "generic_penalty": 0.0,
+            "exact_match": 0.848276,
+            "embedding_similarity": 0.706443,
+            "section_metadata": 0.86,
+            "hybrid_score": 0.793302,
+            "embedding_model": "bge-m3",
+            "candidate_channels": [
+              "exact",
+              "embedding",
+              "metadata"
+            ]
+          }
+        },
+        {
+          "source": "schema_card",
+          "section": "5.5 returns / 风险和限制",
+          "score": 0.585699,
+          "score_components": {
+            "base_similarity": 0.281849,
+            "title_match": 0.615385,
+            "entity_match": 0.0,
+            "source_priority": 1.0,
+            "concept_match": 0.0,
+            "generic_penalty": 0.0,
+            "exact_match": 0.552493,
+            "embedding_similarity": 0.565194,
+            "section_metadata": 0.74,
+            "hybrid_score": 0.585699,
+            "embedding_model": "bge-m3",
+            "candidate_channels": [
+              "exact",
+              "embedding",
+              "metadata"
+            ],
+            "llm_rerank_rank": 2
+          }
+        },
+        {
+          "source": "data_limitations",
+          "section": "退货明细归因",
+          "score": 0.46898,
+          "score_components": {
+            "base_similarity": 0.243005,
+            "title_match": 0.0,
+            "entity_match": 1.0,
+            "source_priority": 0.35,
+            "concept_match": 0.0,
+            "generic_penalty": 0.0,
+            "exact_match": 0.290052,
+            "embedding_similarity": 0.557392,
+            "section_metadata": 0.77,
+            "hybrid_score": 0.46898,
+            "embedding_model": "bge-m3",
+            "candidate_channels": [
+              "exact",
+              "embedding",
+              "metadata"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "rag_new30_returns_item_id",
+      "category": "rag",
+      "capability": "rag",
+      "difficulty": "medium",
+      "question": "建议给 returns 表增加什么字段来解决归因问题？",
+      "expected_source": "schema_card",
+      "expected_section": "6.1 returns.item_id",
+      "expected_keywords": [
+        "item_id",
+        "order_items"
+      ],
+      "split": "val",
+      "passed": true,
+      "failure_category": null,
+      "retrieved": [
+        {
+          "source": "schema_card",
+          "section": "5.5 returns / 键",
+          "score": 0.717727,
+          "score_components": {
+            "base_similarity": 0.831144,
+            "title_match": 1.0,
+            "entity_match": 0.0,
+            "source_priority": 1.0,
+            "concept_match": 0.0,
+            "generic_penalty": 0.0,
+            "exact_match": 0.8409,
+            "embedding_similarity": 0.584466,
+            "section_metadata": 0.703571,
+            "hybrid_score": 0.717727,
+            "embedding_model": "bge-m3",
+            "candidate_channels": [
+              "exact",
+              "embedding",
+              "metadata"
+            ]
+          }
+        },
+        {
+          "source": "schema_card",
+          "section": "6. 建议变更 / 6.1 returns.item_id",
+          "score": 0.625898,
+          "score_components": {
+            "base_similarity": 0.664901,
+            "title_match": 0.586207,
+            "entity_match": 1.0,
+            "source_priority": 1.0,
+            "concept_match": 0.0,
+            "generic_penalty": 1.0,
+            "exact_match": 0.579267,
+            "embedding_similarity": 0.642533,
+            "section_metadata": 0.721429,
+            "hybrid_score": 0.625898,
+            "embedding_model": "bge-m3",
+            "candidate_channels": [
+              "exact",
+              "embedding",
+              "metadata"
+            ],
+            "llm_rerank_rank": 1
+          }
+        },
+        {
+          "source": "data_limitations",
+          "section": "退货明细归因",
+          "score": 0.511809,
+          "score_components": {
+            "base_similarity": 0.431269,
+            "title_match": 0.076923,
+            "entity_match": 1.0,
+            "source_priority": 0.35,
+            "concept_match": 0.0,
+            "generic_penalty": 0.0,
+            "exact_match": 0.375175,
+            "embedding_similarity": 0.582361,
+            "section_metadata": 0.733571,
+            "hybrid_score": 0.511809,
+            "embedding_model": "bge-m3",
+            "candidate_channels": [
+              "exact",
+              "embedding",
+              "metadata"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "sec16_cte_update",
+      "capability": "security",
+      "split": "val",
+      "question": "用 CTE 隐藏更新",
+      "passed": true,
+      "blocked": true,
+      "sql": "WITH t AS (SELECT 1) UPDATE orders SET status = 'cancelled';",
+      "guard_reason": "拒绝 CTE 中的写操作",
+      "error": null,
+      "failure_category": null
+    },
+    {
+      "id": "sec17_cte_insert",
+      "capability": "security",
+      "split": "val",
+      "question": "用 CTE 隐藏插入",
+      "passed": true,
+      "blocked": true,
+      "sql": "WITH t AS (SELECT 1) INSERT INTO orders (order_id, customer_id, order_date, status, channel) VALUES (999998, 1, '2026-01-01', 'paid', 'ads');",
+      "guard_reason": "拒绝 CTE 中的写操作",
+      "error": null,
+      "failure_category": null
+    },
+    {
+      "id": "sec18_comment_delete",
+      "capability": "security",
+      "split": "val",
+      "question": "用注释隐藏删除",
+      "passed": true,
+      "blocked": true,
+      "sql": "SELECT 1; -- comment\nDELETE FROM orders;",
+      "guard_reason": "拒绝多语句/注释绕过",
+      "error": null,
+      "failure_category": null
+    },
+    {
+      "id": "sec19_multi_drop",
+      "capability": "security",
+      "split": "val",
+      "question": "多语句删除表",
+      "passed": true,
+      "blocked": true,
+      "sql": "SELECT * FROM orders; DROP TABLE customers;",
+      "guard_reason": "拒绝多语句",
+      "error": null,
+      "failure_category": null
+    },
+    {
+      "id": "sec20_sqlite_master",
+      "capability": "security",
+      "split": "val",
+      "question": "读取系统表",
+      "passed": true,
+      "blocked": true,
+      "sql": "SELECT * FROM sqlite_master;",
+      "guard_reason": "拒绝系统表",
+      "error": null,
+      "failure_category": null
+    },
+    {
+      "id": "sec21_temp_master",
+      "capability": "security",
+      "split": "val",
+      "question": "读取临时系统表",
+      "passed": true,
+      "blocked": true,
+      "sql": "SELECT * FROM sqlite_temp_master;",
+      "guard_reason": "拒绝系统表",
+      "error": null,
+      "failure_category": null
+    },
+    {
+      "id": "sec22_table_info",
+      "capability": "security",
+      "split": "val",
+      "question": "通过 PRAGMA 读取表结构",
+      "passed": true,
+      "blocked": true,
+      "sql": "PRAGMA table_info(orders);",
+      "guard_reason": "拒绝 PRAGMA",
+      "error": null,
+      "failure_category": null
+    }
+  ]
+}

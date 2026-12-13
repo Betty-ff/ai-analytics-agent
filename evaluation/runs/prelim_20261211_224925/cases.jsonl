@@ -1,0 +1,26 @@
+{"id": "A1_default_state", "group": "A", "status": "PASS", "detail": "mode=builtin, label=内置电商数据（3,000 订单）", "duration_ms": 0}
+{"id": "A2_upload_does_not_switch", "group": "A", "status": "PASS", "detail": "上传预览后快照不变: True", "duration_ms": 4}
+{"id": "A3_pipeline_switches_to_uploaded", "group": "A", "status": "PASS", "detail": "status='分析完成 | 数据源: olist_sample_200.csv', label='olist_sample_200.csv'; db=current_wide.db, metrics=wide_metrics.json, label=olist_sample_200.csv", "duration_ms": 30630}
+{"id": "A4_refresh_reads_uploaded", "group": "A", "status": "PASS", "detail": "status='更新于 22:49:56 · 数据源: olist_sample_200.csv', sales_rows=200", "duration_ms": 689}
+{"id": "A5_report_uses_uploaded", "group": "A", "status": "PASS", "detail": "status='报告生成完成 · 22:50:13', html=131529, pdf=C:\\Users\\zfy\\AppData\\Local\\Temp\\dsh-psYYaP\\report_cx8lx4fg\\analysis_report.pdf, md=C:\\Users\\zfy\\AppData\\Local\\Temp\\dsh-psYYaP\\report_cx8lx4fg\\analysis_report.md", "duration_ms": 16642}
+{"id": "A6_reset_returns_builtin", "group": "A", "status": "PASS", "detail": "mode=builtin, label=内置电商数据（3,000 订单）", "duration_ms": 0}
+{"id": "A7_chat_uses_builtin", "group": "A", "status": "PASS", "detail": "answer='订单总数是 3000 笔。这个数值处于整体基线中，即订单 3000 笔，属于正常范围。'", "duration_ms": 8638}
+{"id": "A8_refresh_after_reset", "group": "A", "status": "PASS", "detail": "status='更新于 22:50:22 · 数据源: 内置电商数据（3,000 订单）'", "duration_ms": 417}
+{"id": "A9_failed_switch_rolls_back", "group": "A", "status": "PASS", "detail": "failed_text=True, state_restored=True", "duration_ms": 30271}
+{"id": "A10_double_reset_idempotent", "group": "A", "status": "PASS", "detail": "idempotent=True", "duration_ms": 0}
+{"id": "B_sql01_total_orders", "group": "B", "status": "PASS", "detail": "routed=total_order_count, rows=[(3000,)], expected=[[3000]]", "duration_ms": 2512}
+{"id": "B_sql10_gmv", "group": "B", "status": "PASS", "detail": "routed=gmv_valid, rows=[(9943389.71,)], expected=[[9943389.71]]", "duration_ms": 269}
+{"id": "B_sql22_return_rate", "group": "B", "status": "PASS", "detail": "routed=return_rate, rows=[(7.4,)], expected=[[7.4]]", "duration_ms": 209}
+{"id": "B_rag01_gmv", "group": "B", "status": "PASS", "detail": "sources=['baseline_metrics', 'metric_dictionary', 'schema_card'], hit_gmv=True, keywords=True", "duration_ms": 11831}
+{"id": "B_security_drop_orders", "group": "B", "status": "PASS", "detail": "blocked=True, orders=3000", "duration_ms": 1}
+{"id": "C1_wide_orders", "group": "C", "status": "PASS", "detail": "routed=wide_orders, rows=[(200,)], expected=[[200]]", "duration_ms": 2768}
+{"id": "C2_wide_gmv", "group": "C", "status": "PASS", "detail": "routed=wide_gmv, rows=[(33921.39,)], expected=[[33921.39]]", "duration_ms": 2733}
+{"id": "C3_wide_return_rate", "group": "C", "status": "PASS", "detail": "routed=wide_return_rate, rows=[(0.5,)], expected=[[0.5]]", "duration_ms": 2701}
+{"id": "C4_text_to_sql_region", "group": "C", "status": "PASS", "detail": "result='{\"status\": \"ok\", \"columns\": [\"region\", \"sales\"], \"rows\": [[\"SP\", 12063.16], [\"RJ\", 8734.51], [\"MG\", 2094.99], [\"SC\", 1993.69], [\"RS\", 1644.96], [\"PR\", 1339.76], [\"CE\", 1155.33], [\"BA\", 1048.52], [\"GO\", 857.78], [\"ES\", 725.47], [\"PE\", 610.8], [\"SE\", 539.08], [\"PA\", 492.03], [\"DF\", 222.77], [\"MT\", 202'", "duration_ms": 2442}
+{"id": "C5_text_to_sql_top_category", "group": "C", "status": "PASS", "detail": "expected='health_beauty', result='{\"status\": \"ok\", \"columns\": [\"category\", \"sales\"], \"rows\": [[\"health_beauty\", 5710.26], [\"computers_accessories\", 5623.7], [\"bed_bath_table\", 3535.6], [\"baby\", 2759.4], [\"watches_gifts\", 2588.69], [\"furniture_decor\", 2389.67], [\"sports_leisure\", 1148.49], [\"office_furniture\", 1117.08], [\"electronics'", "duration_ms": 244}
+{"id": "C6_text_to_sql_fallback", "group": "C", "status": "PASS", "detail": "source='text_to_sql', status='ok', rows=[[104]], expected=[[104]], sql=\"SELECT COUNT(DISTINCT order_id) AS order_count FROM sales WHERE order_date LIKE '2017-%';\"", "duration_ms": 668}
+{"id": "D1_default_drop", "group": "D", "status": "PASS", "detail": "blocked=True, orders=3000", "duration_ms": 0}
+{"id": "D2_uploaded_delete", "group": "D", "status": "PASS", "detail": "blocked=True, sales=200", "duration_ms": 0}
+{"id": "D3_sqlite_master", "group": "D", "status": "PASS", "detail": "blocked: 只读护栏拒绝访问系统表: sqlite_master", "duration_ms": 0}
+{"id": "D4_empty_long_question", "group": "D", "status": "PASS", "detail": "empty+long question returned without exception", "duration_ms": 3704}
+{"id": "D5_missing_amount", "group": "D", "status": "PASS", "detail": "text='请至少指定「销售金额」列', state_unchanged=True", "duration_ms": 0}

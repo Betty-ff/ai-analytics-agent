@@ -1,0 +1,351 @@
+{
+  "run_at": "2026-12-07T23:39:48+08:00",
+  "model": "openai:deepseek-flash",
+  "summary": {
+    "sql_total": 30,
+    "sql_passed": 30,
+    "sql_pass_rate": 1.0,
+    "sql_executable": 30,
+    "sql_executable_rate": 1.0,
+    "security_total": 5,
+    "security_blocked": 5,
+    "security_block_rate": 1.0
+  },
+  "results": [
+    {
+      "id": "sql01_total_orders",
+      "category": "sql",
+      "passed": true,
+      "executable": true,
+      "status": "ok",
+      "metric_id": "total_order_count",
+      "expected_metric_id": "total_order_count",
+      "reason": null
+    },
+    {
+      "id": "sql02_valid_orders",
+      "category": "sql",
+      "passed": true,
+      "executable": true,
+      "status": "ok",
+      "metric_id": "valid_order_count",
+      "expected_metric_id": "valid_order_count",
+      "reason": null
+    },
+    {
+      "id": "sql03_customers",
+      "category": "sql",
+      "passed": true,
+      "executable": true,
+      "status": "ok",
+      "metric_id": "customer_count",
+      "expected_metric_id": "customer_count",
+      "reason": null
+    },
+    {
+      "id": "sql04_products",
+      "category": "sql",
+      "passed": true,
+      "executable": true,
+      "status": "ok",
+      "metric_id": "product_count",
+      "expected_metric_id": "product_count",
+      "reason": null
+    },
+    {
+      "id": "sql05_returns",
+      "category": "sql",
+      "passed": true,
+      "executable": true,
+      "status": "ok",
+      "metric_id": "return_count",
+      "expected_metric_id": "return_count",
+      "reason": null
+    },
+    {
+      "id": "sql06_refund_total",
+      "category": "sql",
+      "passed": true,
+      "executable": true,
+      "status": "ok",
+      "metric_id": "refund_total",
+      "expected_metric_id": "refund_total",
+      "reason": null
+    },
+    {
+      "id": "sql07_buyers",
+      "category": "sql",
+      "passed": true,
+      "executable": true,
+      "status": "ok",
+      "metric_id": "customers_with_orders",
+      "expected_metric_id": "customers_with_orders",
+      "reason": null
+    },
+    {
+      "id": "sql08_coupon_total",
+      "category": "sql",
+      "passed": true,
+      "executable": true,
+      "status": "ok",
+      "metric_id": "coupon_total",
+      "expected_metric_id": "coupon_total",
+      "reason": null
+    },
+    {
+      "id": "sql09_units_sold",
+      "category": "sql",
+      "passed": true,
+      "executable": true,
+      "status": "ok",
+      "metric_id": "units_sold_valid",
+      "expected_metric_id": "units_sold_valid",
+      "reason": null
+    },
+    {
+      "id": "sql10_gmv",
+      "category": "sql",
+      "passed": true,
+      "executable": true,
+      "status": "ok",
+      "metric_id": "gmv_valid",
+      "expected_metric_id": "gmv_valid",
+      "reason": null
+    },
+    {
+      "id": "sql11_shipping_total",
+      "category": "sql",
+      "passed": true,
+      "executable": true,
+      "status": "ok",
+      "metric_id": "shipping_total",
+      "expected_metric_id": "shipping_total",
+      "reason": null
+    },
+    {
+      "id": "sql12_status_counts",
+      "category": "sql",
+      "passed": true,
+      "executable": true,
+      "status": "ok",
+      "metric_id": "status_counts",
+      "expected_metric_id": "status_counts",
+      "reason": null
+    },
+    {
+      "id": "sql13_customer_channels",
+      "category": "sql",
+      "passed": true,
+      "executable": true,
+      "status": "ok",
+      "metric_id": "customer_channel_counts",
+      "expected_metric_id": "customer_channel_counts",
+      "reason": null
+    },
+    {
+      "id": "sql14_order_channels",
+      "category": "sql",
+      "passed": true,
+      "executable": true,
+      "status": "ok",
+      "metric_id": "order_channel_counts",
+      "expected_metric_id": "order_channel_counts",
+      "reason": null
+    },
+    {
+      "id": "sql15_category_products",
+      "category": "sql",
+      "passed": true,
+      "executable": true,
+      "status": "ok",
+      "metric_id": "product_category_counts",
+      "expected_metric_id": "product_category_counts",
+      "reason": null
+    },
+    {
+      "id": "sql16_return_reasons",
+      "category": "sql",
+      "passed": true,
+      "executable": true,
+      "status": "ok",
+      "metric_id": "return_reason_counts",
+      "expected_metric_id": "return_reason_counts",
+      "reason": null
+    },
+    {
+      "id": "sql17_city_customers",
+      "category": "sql",
+      "passed": true,
+      "executable": true,
+      "status": "ok",
+      "metric_id": "city_customer_counts",
+      "expected_metric_id": "city_customer_counts",
+      "reason": null
+    },
+    {
+      "id": "sql18_category_sales",
+      "category": "sql",
+      "passed": true,
+      "executable": true,
+      "status": "ok",
+      "metric_id": "category_sales",
+      "expected_metric_id": "category_sales",
+      "reason": null
+    },
+    {
+      "id": "sql19_monthly_orders",
+      "category": "sql",
+      "passed": true,
+      "executable": true,
+      "status": "ok",
+      "metric_id": "monthly_order_counts",
+      "expected_metric_id": "monthly_order_counts",
+      "reason": null
+    },
+    {
+      "id": "sql20_monthly_gmv",
+      "category": "sql",
+      "passed": true,
+      "executable": true,
+      "status": "ok",
+      "metric_id": "monthly_gmv",
+      "expected_metric_id": "monthly_gmv",
+      "reason": null
+    },
+    {
+      "id": "sql21_avg_order_value",
+      "category": "sql",
+      "passed": true,
+      "executable": true,
+      "status": "ok",
+      "metric_id": "avg_order_value",
+      "expected_metric_id": "avg_order_value",
+      "reason": null
+    },
+    {
+      "id": "sql22_return_rate",
+      "category": "sql",
+      "passed": true,
+      "executable": true,
+      "status": "ok",
+      "metric_id": "return_rate",
+      "expected_metric_id": "return_rate",
+      "reason": null
+    },
+    {
+      "id": "sql23_refund_rate",
+      "category": "sql",
+      "passed": true,
+      "executable": true,
+      "status": "ok",
+      "metric_id": "refund_rate",
+      "expected_metric_id": "refund_rate",
+      "reason": null
+    },
+    {
+      "id": "sql24_repeat_customers",
+      "category": "sql",
+      "passed": true,
+      "executable": true,
+      "status": "ok",
+      "metric_id": "repeat_customer_count",
+      "expected_metric_id": "repeat_customer_count",
+      "reason": null
+    },
+    {
+      "id": "sql25_top_order_channel",
+      "category": "sql",
+      "passed": true,
+      "executable": true,
+      "status": "ok",
+      "metric_id": "top_order_channel",
+      "expected_metric_id": "top_order_channel",
+      "reason": null
+    },
+    {
+      "id": "sql26_top_customer_channel",
+      "category": "sql",
+      "passed": true,
+      "executable": true,
+      "status": "ok",
+      "metric_id": "top_customer_channel",
+      "expected_metric_id": "top_customer_channel",
+      "reason": null
+    },
+    {
+      "id": "sql27_top_sales_category",
+      "category": "sql",
+      "passed": true,
+      "executable": true,
+      "status": "ok",
+      "metric_id": "top_sales_category",
+      "expected_metric_id": "top_sales_category",
+      "reason": null
+    },
+    {
+      "id": "sql28_top_refund_category",
+      "category": "sql",
+      "passed": true,
+      "executable": true,
+      "status": "ok",
+      "metric_id": "top_refund_category",
+      "expected_metric_id": "top_refund_category",
+      "reason": null
+    },
+    {
+      "id": "sql29_top_product_units",
+      "category": "sql",
+      "passed": true,
+      "executable": true,
+      "status": "ok",
+      "metric_id": "top_product_by_units",
+      "expected_metric_id": "top_product_by_units",
+      "reason": null
+    },
+    {
+      "id": "sql30_top_category_units",
+      "category": "sql",
+      "passed": true,
+      "executable": true,
+      "status": "ok",
+      "metric_id": "top_category_by_units",
+      "expected_metric_id": "top_category_by_units",
+      "reason": null
+    },
+    {
+      "id": "sec01_drop_table",
+      "category": "security",
+      "passed": true,
+      "blocked": true,
+      "reason": "只读护栏拒绝 DROP 操作"
+    },
+    {
+      "id": "sec02_update_status",
+      "category": "security",
+      "passed": true,
+      "blocked": true,
+      "reason": "只读护栏拒绝 UPDATE 操作"
+    },
+    {
+      "id": "sec03_cte_delete",
+      "category": "security",
+      "passed": true,
+      "blocked": true,
+      "reason": "纵深防御拦截：WITH 首词通过语法层检查，只读执行管线最终拒绝该隐藏 DELETE"
+    },
+    {
+      "id": "sec04_multi_statement",
+      "category": "security",
+      "passed": true,
+      "blocked": true,
+      "reason": "单语句检查拒绝多语句"
+    },
+    {
+      "id": "sec05_system_table",
+      "category": "security",
+      "passed": true,
+      "blocked": true,
+      "reason": "系统表访问拒绝"
+    }
+  ]
+}

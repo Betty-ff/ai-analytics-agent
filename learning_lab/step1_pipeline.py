@@ -14,14 +14,14 @@
 import os
 import sys
 
-PROJ = r"E:\learning_material\商务智能\实习\AI智能模块"
+PROJ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, PROJ)
 os.chdir(PROJ)
 
 import pandas as pd
-from auto_pipeline import detect_columns, auto_preprocess, compute_rfm
+from analytics.auto_pipeline import detect_columns, auto_preprocess, compute_rfm
 
-TEST_DIR = os.path.join(PROJ, "测试文件")
+TEST_DIR = os.path.join(PROJ, "test_data")
 
 
 def read_csv_smart(path, nrows=None):

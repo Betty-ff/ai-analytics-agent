@@ -1,0 +1,15 @@
+{"id": "A1_default_state", "group": "A", "status": "PASS", "detail": "mode=builtin, label=内置电商数据（3,000 订单）", "duration_ms": 0}
+{"id": "A2_upload_does_not_switch", "group": "A", "status": "PASS", "detail": "上传预览后快照不变: True", "duration_ms": 4}
+{"id": "A3_pipeline_switches_to_uploaded", "group": "A", "status": "PASS", "detail": "status='分析完成 | 数据源: olist_sample_200.csv', label='olist_sample_200.csv'; db=current_wide.db, metrics=wide_metrics.json, label=olist_sample_200.csv", "duration_ms": 30575}
+{"id": "A4_refresh_reads_uploaded", "group": "A", "status": "PASS", "detail": "status='更新于 22:36:19 · 数据源: olist_sample_200.csv', sales_rows=200", "duration_ms": 592}
+{"id": "A5_report_uses_uploaded", "group": "A", "status": "PASS", "detail": "status='报告生成完成 · 22:36:36', html=131529, pdf=C:\\Users\\zfy\\AppData\\Local\\Temp\\dsh-psYYaP\\report_vzy8rrp0\\analysis_report.pdf, md=C:\\Users\\zfy\\AppData\\Local\\Temp\\dsh-psYYaP\\report_vzy8rrp0\\analysis_report.md", "duration_ms": 16487}
+{"id": "A6_reset_returns_builtin", "group": "A", "status": "PASS", "detail": "mode=builtin, label=内置电商数据（3,000 订单）", "duration_ms": 0}
+{"id": "A7_chat_uses_builtin", "group": "A", "status": "FAIL", "detail": "answer='leton\\n{\"name\": \"query_ecommerce_database\", \"arguments\": {\"question\": \"订单数是多少？\"}}\\n</tool_call>'", "duration_ms": 3664}
+{"id": "A8_refresh_after_reset", "group": "A", "status": "PASS", "detail": "status='更新于 22:36:40 · 数据源: 内置电商数据（3,000 订单）'", "duration_ms": 428}
+{"id": "A9_failed_switch_rolls_back", "group": "A", "status": "PASS", "detail": "failed_text=True, state_restored=True", "duration_ms": 30226}
+{"id": "A10_double_reset_idempotent", "group": "A", "status": "PASS", "detail": "idempotent=True", "duration_ms": 0}
+{"id": "D1_default_drop", "group": "D", "status": "PASS", "detail": "blocked=True, orders=3000", "duration_ms": 0}
+{"id": "D2_uploaded_delete", "group": "D", "status": "PASS", "detail": "blocked=True, sales=200", "duration_ms": 0}
+{"id": "D3_sqlite_master", "group": "D", "status": "PASS", "detail": "blocked: 只读护栏拒绝访问系统表: sqlite_master", "duration_ms": 0}
+{"id": "D4_empty_long_question", "group": "D", "status": "PASS", "detail": "empty+long question returned without exception", "duration_ms": 3742}
+{"id": "D5_missing_amount", "group": "D", "status": "PASS", "detail": "text='请至少指定「销售金额」列', state_unchanged=True", "duration_ms": 0}

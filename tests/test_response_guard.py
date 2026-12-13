@@ -4,6 +4,7 @@ from types import SimpleNamespace
 
 from sql_rag.response_guard import (
     append_rag_sources,
+    database_evidence_text,
     ensure_grounded_answer,
     extract_grounding_values,
     format_rag_sources,
@@ -522,6 +523,160 @@ class ResponseGuardTests(unittest.TestCase):
         result = append_rag_sources("当前知识不足。", [tool_result])
 
         self.assertEqual(result, "当前知识不足。")
+
+    def test_database_evidence_text_extracts_rows_and_identifiers(self):
+        tool_result = {
+            "status": "ok",
+            "columns": ["gmv"],
+            "rows": [[9943389.71]],
+            "metric_id": "gmv_valid",
+            "metric_name": "有效订单 GMV",
+            "source": "metric_layer",
+        }
+
+        evidence = database_evidence_text(tool_result)
+
+        self.assertIn("9943389.71", evidence)
+        self.assertIn("gmv_valid", evidence)
+        self.assertIn("metric_layer", evidence)
+
+    def test_database_evidence_text_empty_for_non_database_result(self):
+        rag_result = {
+            "status": "ok",
+            "results": [{"source": "metric_dictionary", "text": "GMV"}],
+        }
+
+        self.assertEqual(database_evidence_text(rag_result), "")
+        self.assertEqual(database_evidence_text(None), "")
+
+    def test_database_number_not_flagged_with_extra_evidence(self):
+        rag = {
+            "status": "ok",
+            "results": [
+                {
+                    "source": "metric_dictionary",
+                    "section": "GMV",
+                    "text": "GMV 扣除明细折扣。",
+                }
+            ],
+        }
+
+        result = validate_rag_claim_support(
+            "GMV 是 9943389.71，来自 gmv_valid 指标。",
+            [rag],
+            extra_evidence="9943389.71\ngmv_valid",
+        )
+
+        self.assertTrue(result["supported"])
+        self.assertEqual(result["unsupported_terms"], [])
+
+    def test_wan_unit_conversion_number_is_skipped(self):
+        rag = {
+            "status": "ok",
+            "results": [
+                {
+                    "source": "baseline_metrics",
+                    "section": "三",
+                    "text": "GMV 9,943,389.71",
+                }
+            ],
+        }
+
+        result = validate_rag_claim_support(
+            "GMV 约 994.34 万元。",
+            [rag],
+        )
+
+        self.assertTrue(result["supported"])
+
+    def test_fabricated_number_still_flagged(self):
+        rag = {
+            "status": "ok",
+            "results": [
+                {
+                    "source": "metric_dictionary",
+                    "section": "GMV",
+                    "text": "GMV 扣除明细折扣。",
+                }
+            ],
+        }
+
+        result = validate_rag_claim_support(
+            "GMV 是 999999.99，来自 supplier_rating 字段。",
+            [rag],
+        )
+
+        self.assertFalse(result["supported"])
+        self.assertIn("999999.99", result["unsupported_terms"])
+
+    def test_ground_agent_messages_trusts_baseline_context_numbers(self):
+        tool_result = {
+            "status": "ok",
+            "results": [
+                {
+                    "source": "metric_dictionary",
+                    "section": "2. 订单与退款指标 / 退货率",
+                    "text": "退货率 = 退货订单数 ÷ 有效订单数。",
+                }
+            ],
+        }
+        messages = [
+            SimpleNamespace(type="human", content="整体退货率正常吗？"),
+            SimpleNamespace(
+                type="tool",
+                content=json.dumps(tool_result, ensure_ascii=False),
+            ),
+            SimpleNamespace(
+                type="ai",
+                content="退货率 7.4% 正常，分母是有效订单 2623 单。",
+            ),
+        ]
+
+        # 无 trusted_context：prompt 内置基线数字被判为无证据幻觉，被拦截
+        rejected = ground_agent_messages(messages, lambda prompt: "unused")
+        self.assertIn("不足以支持", rejected)
+
+        # 有 trusted_context：基线数字可信，正常返回
+        accepted = ground_agent_messages(
+            messages,
+            lambda prompt: "unused",
+            trusted_context="有效订单(completed+paid) 2623；退货率 7.4%",
+        )
+        self.assertIn("2623", accepted)
+        self.assertNotIn("不足以支持", accepted)
+
+    def test_ground_agent_messages_still_flags_fabricated_number_with_context(self):
+        tool_result = {
+            "status": "ok",
+            "results": [
+                {
+                    "source": "metric_dictionary",
+                    "section": "2. 订单与退款指标 / 退货率",
+                    "text": "退货率 = 退货订单数 ÷ 有效订单数。",
+                }
+            ],
+        }
+        messages = [
+            SimpleNamespace(type="human", content="整体退货率正常吗？"),
+            SimpleNamespace(
+                type="tool",
+                content=json.dumps(tool_result, ensure_ascii=False),
+            ),
+            SimpleNamespace(
+                type="ai",
+                content="退货率是 23.8%，属于异常偏高。",
+            ),
+        ]
+
+        # 即使有 trusted_context，编造基线外的数字仍被拦截
+        result = ground_agent_messages(
+            messages,
+            lambda prompt: "unused",
+            trusted_context="有效订单(completed+paid) 2623；退货率 7.4%",
+        )
+
+        self.assertIn("不足以支持", result)
+        self.assertIn("23.8", result)
 
 
 if __name__ == "__main__":

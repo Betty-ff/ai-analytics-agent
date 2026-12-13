@@ -27,7 +27,7 @@ Agent 必须遵守：
 当前数据库：
 
 ```text
-E:\dataManagement\dataManagement\02-实习任务\任务01-SQL取数与电商指标体系\ecommerce.db
+E:\dataManagement\workspaces\task01-sql-ecommerce\ecommerce.db
 ```
 
 ## 3. 表关系
@@ -61,14 +61,19 @@ order_items
 
 ### 4.1 订单状态
 
-任务一的有效订单状态为：
+`orders.status` 字段保存了每一笔订单的状态，可查询并统计全部状态值
+（包括 `cancelled`、`completed`、`paid`、`refunded` 等）。按状态分组、
+统计所有状态的订单数都是允许的。
+
+「有效订单状态」只是某些指标（GMV、订单量、客单价等）的**口径过滤条件**：
 
 ```text
 completed
 paid
 ```
 
-计算 GMV、订单量和客单价时，是否过滤有效状态必须遵循指标定义。
+只有当指标定义明确要求「有效订单」时才按上述状态过滤。当用户明确问
+「所有状态」「全部订单」「订单总数」时，**不得擅自过滤状态**。
 
 ### 4.2 订单数量
 

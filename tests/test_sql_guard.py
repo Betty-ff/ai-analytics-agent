@@ -79,6 +79,37 @@ class SQLGuardTests(unittest.TestCase):
 
         self.assertEqual(row_count, 3)
 
+    def test_rejects_system_table_query(self):
+        with self.assertRaisesRegex(SQLGuardError, "系统表"):
+            validate_readonly_sql("SELECT * FROM sqlite_master")
+
+    def test_accepts_cte_without_false_system_table_denial(self):
+        sql = "WITH sample AS (SELECT id FROM items) SELECT id FROM sample"
+
+        normalized = validate_readonly_sql(sql)
+
+        self.assertIn("WITH", normalized)
+
+    def test_auto_limits_query_without_limit(self):
+        result = execute_readonly_query(
+            self.db_path,
+            "SELECT id FROM items ORDER BY id",
+            max_rows=2,
+        )
+
+        self.assertEqual(result["rows"], [(1,), (2,)])
+        self.assertTrue(result["truncated"])
+
+    def test_preserves_existing_limit(self):
+        result = execute_readonly_query(
+            self.db_path,
+            "SELECT id FROM items ORDER BY id LIMIT 1",
+            max_rows=100,
+        )
+
+        self.assertEqual(result["rows"], [(1,)])
+        self.assertFalse(result["truncated"])
+
 
 if __name__ == "__main__":
     unittest.main()

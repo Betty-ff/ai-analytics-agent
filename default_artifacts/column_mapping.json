@@ -1,0 +1,10 @@
+{
+  "order_id": "order_id",
+  "customer_id": "customer_id",
+  "category": "category",
+  "total_amount": "total_amount",
+  "returned": "returned",
+  "order_date": "order_date",
+  "region": "region",
+  "quantity": "quantity"
+}

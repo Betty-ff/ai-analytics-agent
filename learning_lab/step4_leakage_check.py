@@ -11,7 +11,7 @@ from sklearn.model_selection import train_test_split
 from sklearn.metrics import r2_score
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from auto_pipeline import detect_columns, auto_preprocess, profit_is_available
+from analytics.auto_pipeline import detect_columns, auto_preprocess, profit_is_available
 
 CSV = os.path.join(
     os.path.dirname(os.path.dirname(os.path.abspath(__file__))),

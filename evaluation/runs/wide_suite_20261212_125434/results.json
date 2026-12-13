@@ -1,0 +1,544 @@
+{
+  "run_at": "2026-12-12T12:54:34+08:00",
+  "model": "openai:deepseek-flash",
+  "source": "E:\\dataManagement\\workspaces\\task02-ai-analytics-agent\\测试文件\\olist_ecommerce_merged.csv",
+  "source_rows": 35000,
+  "wide_db": "E:\\dataManagement\\workspaces\\task02-ai-analytics-agent\\dynamic_data\\current_wide.db",
+  "summary": {
+    "total": 10,
+    "passed": 10,
+    "pass_rate": 1.0,
+    "metric": {
+      "total": 0,
+      "passed": 0,
+      "pass_rate": 0.0
+    },
+    "free": {
+      "total": 10,
+      "passed": 10,
+      "pass_rate": 1.0
+    }
+  },
+  "results": [
+    {
+      "id": "f01_2017_orders",
+      "type": "free",
+      "question": "2017年的订单数是多少？",
+      "passed": true,
+      "status": "ok",
+      "source": "text_to_sql",
+      "rows": [
+        [
+          14967
+        ]
+      ],
+      "expected": [
+        [
+          14967
+        ]
+      ],
+      "sql": "SELECT COUNT(DISTINCT order_id) AS order_count FROM sales WHERE substr(order_date, 1, 4) = '2017';",
+      "error": null,
+      "attempts": 1,
+      "elapsed_s": 1.44
+    },
+    {
+      "id": "f02_2017_gmv",
+      "type": "free",
+      "question": "2017年的GMV是多少？",
+      "passed": true,
+      "status": "ok",
+      "source": "text_to_sql",
+      "rows": [
+        [
+          2680890.87
+        ]
+      ],
+      "expected": [
+        [
+          2680890.87
+        ]
+      ],
+      "sql": "SELECT ROUND(SUM(total_amount), 2) AS gmv FROM sales WHERE substr(order_date, 1, 4) = '2017';",
+      "error": null,
+      "attempts": 1,
+      "elapsed_s": 0.99
+    },
+    {
+      "id": "f03_top_category",
+      "type": "free",
+      "question": "销售额最高的品类是哪一个？",
+      "passed": true,
+      "status": "ok",
+      "source": "text_to_sql",
+      "rows": [
+        [
+          "bed_bath_table"
+        ]
+      ],
+      "expected": [
+        [
+          "bed_bath_table"
+        ]
+      ],
+      "sql": "SELECT category FROM sales GROUP BY category ORDER BY SUM(total_amount) DESC LIMIT 1;",
+      "error": null,
+      "attempts": 1,
+      "elapsed_s": 1.43
+    },
+    {
+      "id": "f04_top_region",
+      "type": "free",
+      "question": "销售额最高的地区是哪一个？",
+      "passed": true,
+      "status": "ok",
+      "source": "text_to_sql",
+      "rows": [
+        [
+          "SP"
+        ]
+      ],
+      "expected": [
+        [
+          "SP"
+        ]
+      ],
+      "sql": "SELECT region FROM sales GROUP BY region ORDER BY SUM(total_amount) DESC LIMIT 1;",
+      "error": null,
+      "attempts": 1,
+      "elapsed_s": 1.31
+    },
+    {
+      "id": "f05_2018_return_rate",
+      "type": "free",
+      "question": "2018年的退货率是多少？",
+      "passed": true,
+      "status": "ok",
+      "source": "text_to_sql",
+      "rows": [
+        [
+          0.453763104365514
+        ]
+      ],
+      "expected": [
+        [
+          0.45
+        ]
+      ],
+      "sql": "SELECT SUM(returned) * 100.0 / COUNT(*) AS return_rate FROM sales WHERE substr(order_date, 1, 4) = '2018';",
+      "error": null,
+      "attempts": 1,
+      "elapsed_s": 1.48
+    },
+    {
+      "id": "f06_top_region_aov",
+      "type": "free",
+      "question": "客单价最高的地区是哪一个？",
+      "passed": true,
+      "status": "ok",
+      "source": "text_to_sql",
+      "rows": [
+        [
+          "PB"
+        ]
+      ],
+      "expected": [
+        [
+          "PB"
+        ]
+      ],
+      "sql": "SELECT region FROM sales GROUP BY region ORDER BY SUM(total_amount) * 1.0 / COUNT(DISTINCT order_id) DESC LIMIT 1;",
+      "error": null,
+      "attempts": 1,
+      "elapsed_s": 1.43
+    },
+    {
+      "id": "f07_top_category_return",
+      "type": "free",
+      "question": "哪个品类的退货率最高？",
+      "passed": true,
+      "status": "ok",
+      "source": "text_to_sql",
+      "rows": [
+        [
+          "diapers_and_hygiene"
+        ]
+      ],
+      "expected": [
+        [
+          "diapers_and_hygiene"
+        ]
+      ],
+      "sql": "SELECT category FROM sales GROUP BY category ORDER BY SUM(returned) * 100.0 / COUNT(*) DESC LIMIT 1;",
+      "error": null,
+      "attempts": 1,
+      "elapsed_s": 0.9
+    },
+    {
+      "id": "f08_2017_monthly_orders",
+      "type": "free",
+      "question": "2017年每个月的订单数分别是多少？",
+      "passed": true,
+      "status": "ok",
+      "source": "text_to_sql",
+      "rows": [
+        [
+          "2017-01",
+          264
+        ],
+        [
+          "2017-02",
+          624
+        ],
+        [
+          "2017-03",
+          879
+        ],
+        [
+          "2017-04",
+          783
+        ],
+        [
+          "2017-05",
+          1232
+        ],
+        [
+          "2017-06",
+          1094
+        ],
+        [
+          "2017-07",
+          1344
+        ],
+        [
+          "2017-08",
+          1422
+        ],
+        [
+          "2017-09",
+          1445
+        ],
+        [
+          "2017-10",
+          1512
+        ],
+        [
+          "2017-11",
+          2524
+        ],
+        [
+          "2017-12",
+          1844
+        ]
+      ],
+      "expected": [
+        [
+          "2017-01",
+          264
+        ],
+        [
+          "2017-02",
+          624
+        ],
+        [
+          "2017-03",
+          879
+        ],
+        [
+          "2017-04",
+          783
+        ],
+        [
+          "2017-05",
+          1232
+        ],
+        [
+          "2017-06",
+          1094
+        ],
+        [
+          "2017-07",
+          1344
+        ],
+        [
+          "2017-08",
+          1422
+        ],
+        [
+          "2017-09",
+          1445
+        ],
+        [
+          "2017-10",
+          1512
+        ],
+        [
+          "2017-11",
+          2524
+        ],
+        [
+          "2017-12",
+          1844
+        ]
+      ],
+      "sql": "SELECT substr(order_date, 1, 7) AS month, COUNT(DISTINCT order_id) AS order_count FROM sales WHERE substr(order_date, 1, 4) = '2017' GROUP BY month ORDER BY month;",
+      "error": null,
+      "attempts": 1,
+      "elapsed_s": 1.45
+    },
+    {
+      "id": "f09_2017_region_sales",
+      "type": "free",
+      "question": "2017年各地区的销售额分别是多少？",
+      "passed": true,
+      "status": "ok",
+      "source": "text_to_sql",
+      "rows": [
+        [
+          "AC",
+          4135.69
+        ],
+        [
+          "AL",
+          17116.25
+        ],
+        [
+          "AM",
+          4079.98
+        ],
+        [
+          "AP",
+          2063.72
+        ],
+        [
+          "BA",
+          114915.18
+        ],
+        [
+          "CE",
+          43488.67
+        ],
+        [
+          "DF",
+          65830.52
+        ],
+        [
+          "ES",
+          49761.04
+        ],
+        [
+          "GO",
+          78730.87
+        ],
+        [
+          "MA",
+          21476.59
+        ],
+        [
+          "MG",
+          308675.56
+        ],
+        [
+          "MS",
+          24464.22
+        ],
+        [
+          "MT",
+          38903.68
+        ],
+        [
+          "PA",
+          41177.03
+        ],
+        [
+          "PB",
+          20719.64
+        ],
+        [
+          "PE",
+          43270.13
+        ],
+        [
+          "PI",
+          14893.73
+        ],
+        [
+          "PR",
+          135264.43
+        ],
+        [
+          "RJ",
+          361093.74
+        ],
+        [
+          "RN",
+          15817.27
+        ],
+        [
+          "RO",
+          17303.37
+        ],
+        [
+          "RR",
+          325.21
+        ],
+        [
+          "RS",
+          175315.21
+        ],
+        [
+          "SC",
+          108622.34
+        ],
+        [
+          "SE",
+          13031.61
+        ],
+        [
+          "SP",
+          952206.32
+        ],
+        [
+          "TO",
+          8208.87
+        ]
+      ],
+      "expected": [
+        [
+          "SP",
+          952206.32
+        ],
+        [
+          "RJ",
+          361093.74
+        ],
+        [
+          "MG",
+          308675.56
+        ],
+        [
+          "RS",
+          175315.21
+        ],
+        [
+          "PR",
+          135264.43
+        ],
+        [
+          "BA",
+          114915.18
+        ],
+        [
+          "SC",
+          108622.34
+        ],
+        [
+          "GO",
+          78730.87
+        ],
+        [
+          "DF",
+          65830.52
+        ],
+        [
+          "ES",
+          49761.04
+        ],
+        [
+          "CE",
+          43488.67
+        ],
+        [
+          "PE",
+          43270.13
+        ],
+        [
+          "PA",
+          41177.03
+        ],
+        [
+          "MT",
+          38903.68
+        ],
+        [
+          "MS",
+          24464.22
+        ],
+        [
+          "MA",
+          21476.59
+        ],
+        [
+          "PB",
+          20719.64
+        ],
+        [
+          "RO",
+          17303.37
+        ],
+        [
+          "AL",
+          17116.25
+        ],
+        [
+          "RN",
+          15817.27
+        ],
+        [
+          "PI",
+          14893.73
+        ],
+        [
+          "SE",
+          13031.61
+        ],
+        [
+          "TO",
+          8208.87
+        ],
+        [
+          "AC",
+          4135.69
+        ],
+        [
+          "AM",
+          4079.98
+        ],
+        [
+          "AP",
+          2063.72
+        ],
+        [
+          "RR",
+          325.21
+        ]
+      ],
+      "sql": "SELECT region, ROUND(SUM(total_amount), 2) AS total_amount FROM sales WHERE substr(order_date, 1, 4) = '2017' GROUP BY region ORDER BY region;",
+      "error": null,
+      "attempts": 1,
+      "elapsed_s": 1.06
+    },
+    {
+      "id": "f10_orders_over_500",
+      "type": "free",
+      "question": "销售额超过500元的订单有多少笔？",
+      "passed": true,
+      "status": "ok",
+      "source": "text_to_sql",
+      "rows": [
+        [
+          1966
+        ]
+      ],
+      "expected": [
+        [
+          1966
+        ]
+      ],
+      "sql": "SELECT COUNT(*) AS order_count FROM (SELECT order_id FROM sales GROUP BY order_id HAVING SUM(total_amount) > 500);",
+      "error": null,
+      "attempts": 1,
+      "elapsed_s": 1.59
+    }
+  ]
+}

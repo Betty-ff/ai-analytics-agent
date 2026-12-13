@@ -5,7 +5,7 @@ from pathlib import Path
 
 class KnowledgePrefetchRoutingTests(unittest.TestCase):
     def test_matches_high_confidence_data_limit_questions(self):
-        from agent import requires_rag_prefetch
+        from core.agent import requires_rag_prefetch
 
         questions = [
             "这些数据能代表真实企业经营结论吗？",
@@ -20,7 +20,7 @@ class KnowledgePrefetchRoutingTests(unittest.TestCase):
                 self.assertTrue(requires_rag_prefetch(question))
 
     def test_does_not_match_general_business_questions(self):
-        from agent import requires_rag_prefetch
+        from core.agent import requires_rag_prefetch
 
         questions = [
             "订单渠道和客户获客渠道为什么不能混用？",
@@ -34,7 +34,7 @@ class KnowledgePrefetchRoutingTests(unittest.TestCase):
                 self.assertFalse(requires_rag_prefetch(question))
 
     def test_classifies_generalized_limitation_intents(self):
-        from agent import classify_knowledge_intent
+        from core.agent import classify_knowledge_intent
 
         cases = {
             "这些数字是模拟出来的吗，能不能用于正式汇报？": "data_limitation",
@@ -55,7 +55,7 @@ class KnowledgePrefetchRoutingTests(unittest.TestCase):
                 )
 
     def test_classifies_fourth_confirmation_prefetch_failures(self):
-        from agent import classify_knowledge_intent
+        from core.agent import classify_knowledge_intent
 
         cases = {
             "这些订单是模拟器造出来的，能当真实营收对外披露吗？": (
@@ -80,7 +80,7 @@ class KnowledgePrefetchRoutingTests(unittest.TestCase):
                 )
 
     def test_generalized_classifier_keeps_metric_questions_out(self):
-        from agent import classify_knowledge_intent
+        from core.agent import classify_knowledge_intent
 
         questions = [
             "订单渠道收入按什么字段汇总？",
@@ -99,7 +99,7 @@ class KnowledgePrefetchRoutingTests(unittest.TestCase):
                 )
 
     def test_classifies_metric_definition_questions(self):
-        from agent import classify_knowledge_intent
+        from core.agent import classify_knowledge_intent
 
         cases = {
             "有效订单数的状态过滤条件是什么？": "metric_definition",
@@ -117,14 +117,14 @@ class KnowledgePrefetchRoutingTests(unittest.TestCase):
                 )
 
     def test_classifies_all_sixth_normal_questions_by_expected_source(self):
-        from agent import classify_knowledge_intent
+        from core.agent import classify_knowledge_intent
 
         root = Path(__file__).resolve().parents[1]
         cases = json.loads(
             (
                 root
                 / "evaluation"
-                / "rag_sixth_confirmation_questions.json"
+                / "questions" / "rag_sixth_confirmation_questions.json"
             ).read_text(encoding="utf-8")
         )
         source_to_intent = {
@@ -144,7 +144,7 @@ class KnowledgePrefetchRoutingTests(unittest.TestCase):
                 )
 
     def test_prepare_agent_question_uses_metric_alias_query(self):
-        from agent import prepare_agent_question
+        from core.agent import prepare_agent_question
 
         calls = []
         tool_result = {
@@ -177,7 +177,7 @@ class KnowledgePrefetchRoutingTests(unittest.TestCase):
         self.assertEqual(prefetched["results"], tool_result["results"])
 
     def test_prepare_agent_question_prefetches_rag_evidence(self):
-        from agent import prepare_agent_question
+        from core.agent import prepare_agent_question
 
         calls = []
         tool_result = {
@@ -213,7 +213,7 @@ class KnowledgePrefetchRoutingTests(unittest.TestCase):
         self.assertEqual(prefetched["results"], tool_result["results"])
 
     def test_prepare_agent_question_uses_llm_knowledge_plan(self):
-        from agent import prepare_agent_question
+        from core.agent import prepare_agent_question
 
         calls = []
         tool_result = {
@@ -271,7 +271,7 @@ class KnowledgePrefetchRoutingTests(unittest.TestCase):
         )
 
     def test_manual_mode_does_not_call_semantic_fallback(self):
-        from agent import prepare_agent_question
+        from core.agent import prepare_agent_question
 
         def failing_semantic_model(prompt):
             raise AssertionError("默认手工模式不应调用语义模型")
@@ -289,7 +289,7 @@ class KnowledgePrefetchRoutingTests(unittest.TestCase):
         self.assertIsNone(prefetched)
 
     def test_hybrid_mode_uses_semantic_fallback_after_manual_none(self):
-        from agent import prepare_agent_question
+        from core.agent import prepare_agent_question
 
         calls = []
         tool_result = {
@@ -320,7 +320,7 @@ class KnowledgePrefetchRoutingTests(unittest.TestCase):
         self.assertEqual(prefetched["results"], tool_result["results"])
 
     def test_hybrid_mode_skips_semantic_when_manual_already_matches(self):
-        from agent import prepare_agent_question
+        from core.agent import prepare_agent_question
 
         tool_result = {
             "status": "ok",
@@ -350,7 +350,7 @@ class KnowledgePrefetchRoutingTests(unittest.TestCase):
         self.assertEqual(prefetched["results"], tool_result["results"])
 
     def test_run_agent_question_short_circuits_insufficient_evidence(self):
-        from agent import run_agent_question
+        from core.agent import run_agent_question
 
         tool_result = {
             "status": "insufficient_knowledge",
@@ -390,7 +390,7 @@ class KnowledgePrefetchRoutingTests(unittest.TestCase):
 
 class ToolRegistrationTests(unittest.TestCase):
     def test_query_ecommerce_database_is_registered_for_agent(self):
-        from tools import ALL_TOOLS
+        from core.tools import ALL_TOOLS
 
         tool_names = [tool.name for tool in ALL_TOOLS]
 

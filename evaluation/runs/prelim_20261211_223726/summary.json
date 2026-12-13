@@ -1,0 +1,16 @@
+{
+  "run_at": "2026-12-11T22:37:41+08:00",
+  "model": "ollama:qwen2.5:7b",
+  "ollama_model": "qwen2.5:7b",
+  "groups": {
+    "B": {
+      "total": 5,
+      "pass": 5,
+      "fail": 0,
+      "skip": 0
+    }
+  },
+  "total": 5,
+  "passed": 5,
+  "failed": 0
+}

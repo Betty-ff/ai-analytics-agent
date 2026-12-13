@@ -3,6 +3,15 @@ chcp 65001 >nul
 title BI AI Platform - Launcher
 cd /d "%~dp0"
 
+REM ---------- 0. Bypass system proxy for localhost ----------
+REM    When a system proxy (Clash etc.) is enabled, Python 3.13's
+REM    urllib.getproxies() ignores the "127.*" bypass list, so Gradio's
+REM    local health check (http://127.0.0.1:7862/gradio_api/startup-events)
+REM    gets routed through the proxy and fails with a 502. Forcing NO_PROXY
+REM    makes httpx/curl hit 127.0.0.1 and localhost directly.
+set "NO_PROXY=localhost,127.0.0.1"
+set "no_proxy=localhost,127.0.0.1"
+
 echo.
 echo ============================================
 echo    E-commerce BI AI Platform  -  Launcher
@@ -84,7 +93,7 @@ echo    To stop: press Ctrl+C here, or double-click close.bat (关闭.bat)
 echo ------------------------------------------------------------
 echo.
 
-"%PYEXE%" gradio_app_v3.py
+"%PYEXE%" app.py
 
 echo.
 echo ------------------------------------------------------------

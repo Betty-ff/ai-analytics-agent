@@ -1,0 +1,32 @@
+{
+  "version": 2,
+  "total": 180,
+  "composition": {
+    "controlled_sql": {
+      "dev": 30,
+      "val": 15,
+      "holdout": 15
+    },
+    "free_sql": {
+      "dev": 15,
+      "val": 8,
+      "holdout": 7
+    },
+    "rag": {
+      "dev": 30,
+      "val": 15,
+      "holdout": 15
+    },
+    "security": {
+      "dev": 15,
+      "val": 7,
+      "holdout": 8
+    }
+  },
+  "split_totals": {
+    "dev": 90,
+    "val": 45,
+    "holdout": 45
+  },
+  "sha256": "59be63a0950fe703fcc0fe4982f283785ab3198a5568317f331bd7cb3d6e1c6c"
+}

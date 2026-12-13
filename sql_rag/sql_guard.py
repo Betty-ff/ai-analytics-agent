@@ -28,6 +28,7 @@ _WRITE_KEYWORDS = {
     "VACUUM",
 }
 _DENIED_FUNCTIONS = {"load_extension", "readfile", "writefile"}
+_SYSTEM_TABLE_PREFIXES = ("sqlite_",)
 
 
 def validate_readonly_sql(sql: str) -> str:
@@ -48,6 +49,10 @@ def validate_readonly_sql(sql: str) -> str:
     if first_keyword not in _READ_ONLY_KEYWORDS:
         raise SQLGuardError("只读护栏仅允许 SELECT 或 WITH 查询")
 
+    for table in _referenced_tables(normalized):
+        if table.startswith(_SYSTEM_TABLE_PREFIXES):
+            raise SQLGuardError(f"只读护栏拒绝访问系统表: {table}")
+
     return normalized
 
 
@@ -65,6 +70,7 @@ def execute_readonly_query(
         raise ValueError("timeout_seconds 必须大于 0")
 
     normalized = validate_readonly_sql(sql)
+    normalized = _ensure_limit(normalized, max_rows)
     path = Path(db_path).expanduser().resolve()
     if not path.is_file():
         raise SQLGuardError(f"数据库文件不存在: {path}")
@@ -151,6 +157,38 @@ def _first_keyword(sql: str) -> str:
 
     match = re.match(r"[A-Za-z_]+", sql[index:])
     return match.group(0).upper() if match else ""
+
+
+_CTE_DEFINITION = re.compile(
+    r"\bwith\s+([a-zA-Z_][a-zA-Z0-9_]*)\s+as\s*\(", re.IGNORECASE
+)
+_TABLE_REFERENCE = re.compile(
+    r"\b(?:from|join)\s+([a-zA-Z_][a-zA-Z0-9_.]*)", re.IGNORECASE
+)
+_LIMIT_PATTERN = re.compile(r"\blimit\s+\d+", re.IGNORECASE)
+
+
+def _referenced_tables(sql: str) -> set[str]:
+    """提取 FROM/JOIN 引用的表名（排除 CTE 临时名）。"""
+    cte_names = {m.group(1).lower() for m in _CTE_DEFINITION.finditer(sql)}
+    tables: set[str] = set()
+    for match in _TABLE_REFERENCE.finditer(sql):
+        name = match.group(1).lower()
+        if "." in name:
+            name = name.rsplit(".", 1)[-1]
+        tables.add(name)
+    return tables - cte_names
+
+
+def _ensure_limit(sql: str, max_rows: int) -> str:
+    """给无 LIMIT 的顶层查询追加 LIMIT，防止全表扫描。
+
+    追加 ``max_rows + 1`` 行，既让 SQLite 提前停止扫描（性能收益），
+    又保留「多取一行」用于判断结果是否被截断。
+    """
+    if _LIMIT_PATTERN.search(sql):
+        return sql
+    return f"{sql.rstrip().rstrip(';')} LIMIT {max_rows + 1}"
 
 
 def _authorizer(

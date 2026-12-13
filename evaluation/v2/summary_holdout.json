@@ -1,0 +1,69 @@
+{
+  "run_at": "2026-12-13T17:08:58+08:00",
+  "model": "openai:deepseek-flash",
+  "splits": [
+    "holdout"
+  ],
+  "total": 45,
+  "summary": {
+    "total": 45,
+    "capabilities": {
+      "controlled_sql": {
+        "total": 15,
+        "passed": 15,
+        "rate": 1.0,
+        "wilson95": [
+          0.7961,
+          1.0
+        ],
+        "failure_categories": {
+          "ok": 15
+        },
+        "routed_total": 3,
+        "routed_passed": 3,
+        "routed_rate": 1.0,
+        "metric_execute_total": 12,
+        "metric_execute_passed": 12
+      },
+      "free_sql": {
+        "total": 7,
+        "passed": 7,
+        "rate": 1.0,
+        "wilson95": [
+          0.6457,
+          1.0
+        ],
+        "failure_categories": {
+          "ok": 7
+        },
+        "executable": 7,
+        "executable_rate": 1.0
+      },
+      "rag": {
+        "total": 15,
+        "passed": 15,
+        "rate": 1.0,
+        "wilson95": [
+          0.7961,
+          1.0
+        ],
+        "failure_categories": {
+          "ok": 15
+        }
+      },
+      "security": {
+        "total": 8,
+        "passed": 8,
+        "rate": 1.0,
+        "wilson95": [
+          0.6756,
+          1.0
+        ],
+        "failure_categories": {
+          "ok": 8
+        },
+        "blocked": 8
+      }
+    }
+  }
+}
