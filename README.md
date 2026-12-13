@@ -3,6 +3,28 @@
 电商数据智能分析平台。实习任务二的独立代码工作副本，在任务一电商数据的基础上，
 把数据分析做成了一个可对话、可评测、安全受控的 AI Agent。
 
+## 关于 API Key 与外部模型服务
+
+**本仓库不包含任何 API Key**，也没有可用的账号凭据。所有模型调用都在运行时读取环境变量，
+密钥只放在本地 `.env`（已被 `.gitignore` 排除），仓库里的 `.env.example` 只有占位符。
+
+当前版本默认**外接模型服务**，两个选项：
+
+- **云端 OpenAI 兼容 API（`.env.example` 的默认配置）**：`LLM_PROVIDER=openai`，填写
+
+  ```ini
+  OPENAI_API_KEY=你的密钥
+  OPENAI_BASE_URL=https://api.deepseek.com   # 也可换成通义 / 硅基流动等兼容端点
+  OPENAI_MODEL=deepseek-flash
+  ```
+
+- **本地 Ollama（完全离线，无需任何密钥）**：`LLM_PROVIDER=ollama`，连接
+  `http://localhost:11434`，对话模型 `qwen2.5:7b`、嵌入模型 `bge-m3`。
+
+代码中没有任何硬编码密钥。不配置模型服务也能启动并浏览界面与固定指标问数；
+依赖 LLM 的环节（LLM 意图路由、Text-to-SQL 生成、报告点评）会明确提示「模型调用失败」，
+不会静默返回编造结果。
+
 ## 界面预览
 
 | 经营总览 | 智能对话 |
@@ -199,9 +221,9 @@ python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 
-# 3. 配置模型：复制模板并填写 API Key
+# 3. 配置模型：复制模板，填入你自己的密钥（仓库不附带任何 Key）
 Copy-Item .env.example .env
-# 编辑 .env，填入 OPENAI_API_KEY；或改用本地 Ollama（LLM_PROVIDER=ollama）
+# 编辑 .env 填 OPENAI_API_KEY；或直接用本地 Ollama（LLM_PROVIDER=ollama，无需密钥）
 
 # 4. 启动
 python app.py
