@@ -241,3 +241,12 @@ python app.py
 - `baseline_data/` 是内置演示数据的预处理结果与模型，随仓库提交以保证克隆后可直接运行；
   `default_artifacts/`（内置数据集的分析产物）与 `test_images/`（多模态演示小图）同样入库。
 - 每个功能使用独立的小提交，便于查看差异和回退。
+
+## 许可证
+
+本项目采用 [MIT License](LICENSE) 开源。
+
+---
+
+如果这个项目对你有帮助，欢迎 Star ⭐
+
