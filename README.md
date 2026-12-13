@@ -7,11 +7,11 @@
 
 | 经营总览 | 智能对话 |
 |---|---|
-| ![经营总览](<docs/screenshots/01-经营总览.png>) | ![智能对话](<docs/screenshots/06-智能对话-实际问答.png>) |
+| ![经营总览](<screenshots/01-经营总览.png>) | ![智能对话](<screenshots/06-智能对话-实际问答.png>) |
 
 | 数据工作台 | 报告中心 |
 |---|---|
-| ![数据工作台](<docs/screenshots/02-数据工作台.png>) | ![报告中心](<docs/screenshots/04-报告中心.png>) |
+| ![数据工作台](<screenshots/02-数据工作台.png>) | ![报告中心](<screenshots/04-报告中心.png>) |
 
 ## 项目定位
 
@@ -181,14 +181,7 @@ config.py                     全局配置（路径 / LLM / 检索 / AutoML）
 运维与学习
   scripts/                    构建内置产物、环境自检等运维脚本
   learning_lab/               数据管道学习实验（逐步拆解 auto_pipeline）
-docs/                         文档
-  README.md                   文档索引
-  HANDOFF.md                  交付说明与后续任务清单
-  report.md                   评测报告
-  迁移指南.md / 修复记录.md / Bug修复清单.md / 演示脚本.md
-  整体测试大纲.md / 初步测试方案.md / 批量测试_今晚执行计划.md
-  screenshots/                界面截图
-  mockups/                    早期页面设计稿
+screenshots/                  界面预览图（README 展示用）
 test_images/                  多模态分析演示图片
 启动.bat / 关闭.bat            一键启动 / 停止（Windows）
 ```

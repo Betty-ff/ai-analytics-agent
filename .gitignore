@@ -55,3 +55,6 @@ portfolio/build/__pycache__/
 resume/
 portfolio/
 docs/简历与面试准备.md
+
+# 内部文档（本地保存，不随仓库发布）
+docs/
