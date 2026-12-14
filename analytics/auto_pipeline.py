@@ -927,7 +927,7 @@ def pipeline_summary(results: dict) -> str:
                 if cls.get("hint"):
                     lines.append(f"   建议: {cls['hint']}")
 
-    lines.append(f"\n> 💡 现在可以切换到「智能对话」「AutoML」「多模态」标签页使用新数据")
+    lines.append(f"\n> 💡 现在可以切换到「智能对话」「报告中心」使用新数据")
 
     return "\n".join(lines)
 

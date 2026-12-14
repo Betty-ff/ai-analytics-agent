@@ -53,23 +53,24 @@
 - **自然语言问数**：中文问题 → 受控指标 / 组合引擎 / 只读 Text-to-SQL 三层路由。
 - **指标语义层**：固定口径指标 + 「度量 × 维度 × 聚合」组合引擎，SQL 由白名单拼接，模型不直接写 SQL。
 - **RAG 知识检索**：指标口径、Schema 说明、分析报告、数据限制的混合检索（TF-IDF + 向量 + LLM 重排）。
-- **机器学习**：销售预测、退货预测、RFM 客户分群、AutoML 自动建模。
-- **多模态**：图片跨模态分析。
+- **机器学习**：销售预测、退货预测、RFM 客户分群；「数据导入」上传数据后自动对比多个模型、输出最优模型与特征洞察。
+- **多模态（实验脚本）**：`analytics/multimodal_module.py` 提供图片跨模态分析演示，未接入主界面。
 - **安全护栏**：只读 SQL 执行 + 结果表达护栏，防止越权写库和改写枚举值。
 - **评测体系**：Text-to-SQL 与 RAG 双线评测，含留出集 / 盲测防过拟合。
 
 ## 功能总览
 
-### 6 个前端标签页（Gradio）
+### 4 个前端标签页（Gradio）
 
 | 标签页 | 功能 |
 |---|---|
 | 经营总览 | 销售额趋势、品类占比、地区分析、RFM 分群、退货率、特征重要性、利润分析等图表 |
-| 数据导入 | 上传 CSV → 自动预处理 → 自动建模分析，支持动态切换数据源 |
+| 数据导入 | 上传 CSV → 自动预处理 → 自动建模分析（含多模型对比），支持动态切换数据源 |
 | 智能对话 | 与「数智助手」Agent 自然语言对话，自动调用工具回答问题 |
 | 报告中心 | 勾选模块生成 PDF / Markdown 分析报告，可选 AI 生成报告叙事 |
-| AutoML 模型实验室 | 自动训练对比多个模型，输出最优模型与特征洞察 |
-| 多模态分析 | 图片跨模态分析（基于视觉语言模型） |
+
+> AutoML 多模型对比已并入「数据导入」的自动建模流程，不再单独占一个标签页；
+> 多模态分析保留为独立实验脚本（`analytics/multimodal_module.py`），不在界面中展示。
 
 ### 6 个 Agent 工具
 
@@ -89,7 +90,7 @@
 | Agent 编排 | LangChain（Agent + StructuredTool） |
 | LLM | Ollama（`qwen2.5:7b` 默认）/ DeepSeek（OpenAI 兼容，`deepseek-flash`），`.env` 可切换 |
 | 向量 / 嵌入 | `bge-m3`（Ollama），字符 n-gram TF-IDF |
-| 视觉模型 | `llava:7b`（多模态） |
+| 视觉模型 | `llava:7b`（多模态实验脚本使用，未接入主界面） |
 | 前端 | Gradio |
 | 数据库 | SQLite（只读连接） |
 | 机器学习 | LightGBM / XGBoost / K-Means |
@@ -178,7 +179,7 @@ python evaluation/scripts/run_rag_eval.py
 证据落在 `evaluation / tests / docs`。
 
 ```text
-app.py                        Gradio 前端入口（6 标签页）
+app.py                        Gradio 前端入口（4 个页面）
 config.py                     全局配置（路径 / LLM / 检索 / AutoML）
 核心域
   core/agent.py               Agent 编排：意图路由 + 知识预检索 + 结果护栏
