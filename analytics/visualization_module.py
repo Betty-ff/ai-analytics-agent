@@ -75,20 +75,21 @@ COMMON_LAYOUT = dict(
 )
 
 
-def _load_data(data_dir: str = None):
+def _load_data(data_dir: str = None, db_path: str = None):
     """
     加载可视化所需数据
 
     Args:
-        data_dir: 数据目录，默认使用 dynamic_data
+        data_dir: 数据目录，默认使用 config.get_artifacts_dir()
+        db_path: 可选，显式指定业务数据库路径（多租户隔离）
 
     Returns:
         (df, rfm_df, column_map, feature_names, sales_model)
         任一为 None 表示该数据不可用
     """
     if data_dir is None:
-        base = os.path.dirname(os.path.abspath(__file__))
-        data_dir = os.path.join(base, "dynamic_data")
+        import config
+        data_dir = config.get_artifacts_dir()
 
     df = None
     rfm_df = None
@@ -126,7 +127,7 @@ def _load_data(data_dir: str = None):
     if df is not None:
         try:
             from core.governed_data import enrich_governed_order_frame
-            df = enrich_governed_order_frame(df)
+            df = enrich_governed_order_frame(df, db_path=db_path)
         except Exception:
             pass
 
@@ -509,7 +510,7 @@ def rfm_scatter_3d(rfm_df=None, data_dir: str = None) -> go.Figure:
 # ⑤ 退货率分组柱状图
 # ═══════════════════════════════════════════════════════════
 
-def return_rate_chart(df=None, data_dir: str = None) -> go.Figure:
+def return_rate_chart(df=None, data_dir: str = None, db_path: str = None) -> go.Figure:
     """各品类退货率 + 订单数分组图"""
     if df is None:
         df, _, _, _, _ = _load_data(data_dir)
@@ -536,7 +537,7 @@ def return_rate_chart(df=None, data_dir: str = None) -> go.Figure:
     if "is_valid" in df.columns:
         try:
             from core.governed_data import governed_category_return_rates
-            governed_rows = governed_category_return_rates()
+            governed_rows = governed_category_return_rates(db_path=db_path)
         except Exception:
             governed_rows = []
 
@@ -753,12 +754,13 @@ def profit_chart(df=None, data_dir: str = None) -> go.Figure:
 # 综合入口：生成所有图表
 # ═══════════════════════════════════════════════════════════
 
-def generate_all_charts(data_dir: str = None) -> dict:
+def generate_all_charts(data_dir: str = None, db_path: str = None) -> dict:
     """
     生成所有可视化图表
 
     Args:
         data_dir: 数据目录路径
+        db_path: 可选，显式指定业务数据库路径（多租户隔离）
 
     Returns:
         dict: {
@@ -773,7 +775,7 @@ def generate_all_charts(data_dir: str = None) -> dict:
             "has_data": bool,
         }
     """
-    df, rfm_df, _, _, _ = _load_data(data_dir)
+    df, rfm_df, _, _, _ = _load_data(data_dir, db_path=db_path)
     has_data = df is not None and len(df) > 0
 
     def _safe(fn, *args, **kwargs):
@@ -790,7 +792,7 @@ def generate_all_charts(data_dir: str = None) -> dict:
         "category_pie": _safe(category_pie_chart, df=df),
         "region_bar": _safe(region_bar_chart, df=df),
         "rfm_scatter": _safe(rfm_scatter_3d, rfm_df=rfm_df),
-        "return_rate": _safe(return_rate_chart, df=df),
+        "return_rate": _safe(return_rate_chart, df=df, db_path=db_path),
         "feature_importance": _safe(feature_importance_chart, data_dir=data_dir),
         "profit": _safe(profit_chart, df=df),
         "has_data": has_data,
@@ -812,24 +814,27 @@ def export_chart_as_png(fig: go.Figure, filepath: str, width: int = 1200, height
     fig.write_image(filepath, width=width, height=height, scale=scale)
 
 
-def export_all_charts_as_png(data_dir: str = None, output_dir: str = None) -> dict:
+def export_all_charts_as_png(data_dir: str = None, output_dir: str = None, db_path: str = None) -> dict:
     """
     将所有图表导出为 PNG 文件
 
     Args:
         data_dir: 数据目录
-        output_dir: PNG 输出目录（默认 temp）
+        output_dir: PNG 输出目录（默认托管在 storage/logs/ 下）
+        db_path: 可选，显式指定业务数据库路径
 
     Returns:
         dict: {chart_name: png_filepath}
     """
     if output_dir is None:
         import tempfile
-        output_dir = tempfile.mkdtemp(prefix="viz_charts_")
+        import config
+        os.makedirs(config.STORAGE_LOGS_DIR, exist_ok=True)
+        output_dir = tempfile.mkdtemp(prefix="viz_charts_", dir=config.STORAGE_LOGS_DIR)
 
     os.makedirs(output_dir, exist_ok=True)
 
-    charts = generate_all_charts(data_dir)
+    charts = generate_all_charts(data_dir, db_path=db_path)
     png_paths = {}
 
     export_map = {

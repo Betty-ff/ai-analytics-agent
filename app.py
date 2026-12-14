@@ -11,8 +11,10 @@ import json
 import traceback
 import html as _html
 
-# Windows GBK 编码处理
+# Windows GBK 编码处理 & 本地回环绕过系统代理
 sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding='utf-8')
+os.environ.setdefault("NO_PROXY", "localhost,127.0.0.1")
+os.environ.setdefault("no_proxy", "localhost,127.0.0.1")
 
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, '.')
@@ -38,6 +40,420 @@ from ui.ui_icons import icon_svg as ico, icon_vars as _icon_vars
 from core import tools
 import config
 from core import dataset_state
+from core.auth import AuthError, AuthService
+from core.meta_db import MetaDatabase
+from core.tenant_context import TenantContext, TenantStore, compute_report_cache_key
+
+# ═══════════════════════════════════════════════════════════
+# Phase 1 多租户元数据 / 鉴权服务（单例懒加载）
+# ═══════════════════════════════════════════════════════════
+
+_META_DB = None
+_AUTH_SERVICE = None
+_TENANT_STORE = None
+
+
+def _get_tenant_services():
+    global _META_DB, _AUTH_SERVICE, _TENANT_STORE
+    if _META_DB is None:
+        _META_DB = MetaDatabase()
+        _AUTH_SERVICE = AuthService(_META_DB)
+        _TENANT_STORE = TenantStore(_META_DB)
+    return _META_DB, _AUTH_SERVICE, _TENANT_STORE
+
+
+def _require_tenant_ctx(auth_token: str | None, active_dataset_id: str | None = None) -> TenantContext:
+    """每个已登录回调必须通过服务端验签，拒绝裸 workspace_id / user_id。"""
+    _, auth_svc, store = _get_tenant_services()
+    info = auth_svc.authenticate_token(auth_token or "")
+    ctx = TenantContext(
+        user_id=info["user_id"],
+        workspace_id=info["workspace_id"],
+        username=info["username"],
+        role=info["role"],
+        dataset_id=active_dataset_id,
+    )
+    if not active_dataset_id:
+        ds = store.ensure_builtin_dataset(ctx)
+        ctx = TenantContext(
+            user_id=ctx.user_id,
+            workspace_id=ctx.workspace_id,
+            username=ctx.username,
+            role=ctx.role,
+            dataset_id=ds["id"],
+        )
+    return ctx
+
+
+def _auth_login(username: str, password: str):
+    """登录：成功返回 (auth_token, dataset_id, conv_id, status_msg, auth_panel_upd, main_panel_upd, user_label, conv_choices, chat_html, chat_hist)。"""
+    try:
+        _, auth_svc, store = _get_tenant_services()
+        sess = auth_svc.login(username, password)
+        ctx = TenantContext(
+            user_id=sess["user_id"],
+            workspace_id=sess["workspace_id"],
+            username=sess["username"],
+            role=sess["role"],
+        )
+        ds = store.ensure_builtin_dataset(ctx)
+        convs = store.list_conversations(ctx)
+        if convs:
+            active_cid = convs[0]["id"]
+            msgs = store.get_messages(ctx, active_cid)
+            hist = [{"role": m["role"], "content": m["content"]} for m in msgs]
+        else:
+            active_cid = ""
+            hist = []
+        choices = [(c["title"], c["id"]) for c in convs]
+        return (
+            sess["token"],
+            ds["id"],
+            active_cid,
+            "",
+            gr.update(visible=False),
+            gr.update(visible=True),
+            f"当前用户：{sess['username']}",
+            gr.update(choices=choices, value=active_cid or None),
+            _chat_bubbles_html(hist),
+            hist,
+            source_chip(),
+        )
+    except AuthError as exc:
+        return (
+            "", "", "", f"⚠️ {exc}",
+            gr.update(visible=True), gr.update(visible=False),
+            "未登录", gr.update(choices=[], value=None),
+            _chat_bubbles_html([]), [], source_chip(),
+        )
+
+
+def _auth_register(username: str, password: str):
+    try:
+        _, auth_svc, _ = _get_tenant_services()
+        auth_svc.register(username, password)
+        return _auth_login(username, password)
+    except AuthError as exc:
+        return (
+            "", "", "", f"⚠️ {exc}",
+            gr.update(visible=True), gr.update(visible=False),
+            "未登录", gr.update(choices=[], value=None),
+            _chat_bubbles_html([]), [], source_chip(),
+        )
+
+
+def _auth_logout():
+    return (
+        "", "", "", "已退出登录",
+        gr.update(visible=True), gr.update(visible=False),
+        "未登录", gr.update(choices=[], value=None),
+        _chat_bubbles_html([]), [],
+    )
+
+
+def _tenant_chat_step(message, history, auth_token, active_dataset_id, active_conv_id):
+    """多租户持久化对话回调：服务端验签 → 隔离工具查询 → 消息落盘（含 sql_used / tool_trace）。"""
+    question = (message or "").strip()
+    history = list(history or [])
+    if not question:
+        return _chat_bubbles_html(history), history, "", active_conv_id, gr.update()
+    try:
+        ctx = _require_tenant_ctx(auth_token, active_dataset_id)
+        _, _, store = _get_tenant_services()
+        ds = store.get_dataset(ctx, ctx.dataset_id)
+        cid = active_conv_id
+        if not cid:
+            conv = store.create_conversation(ctx, title=question[:24], dataset_id=ds["id"])
+            cid = conv["id"]
+        is_dynamic = ds["schema_pack"] != "builtin"
+        metrics_path = config.WIDE_METRICS_PATH if is_dynamic else config.SQL_METRICS_PATH
+        result = run_agent_question(
+            question,
+            history=history,
+            db_path=ds["db_path"],
+            artifacts_dir=ds["artifacts_dir"],
+            is_dynamic=is_dynamic,
+            metrics_path=metrics_path,
+            schema_pack=ds["schema_pack"],
+            version_key=ds["version_hash"],
+        )
+        answer = result.get("answer") or ""
+        if not answer and result.get("messages"):
+            answer = str(result["messages"][-1].content)
+        store.append_message(ctx, cid, role="user", content=question)
+        store.append_message(
+            ctx,
+            cid,
+            role="assistant",
+            content=answer,
+            sql_used=result.get("sql_used"),
+            tool_trace=result.get("tool_trace"),
+        )
+        history.append({"role": "user", "content": question})
+        history.append({"role": "assistant", "content": answer})
+        convs = store.list_conversations(ctx)
+        choices = [(c["title"], c["id"]) for c in convs]
+        return _chat_bubbles_html(history), history, "", cid, gr.update(choices=choices, value=cid)
+    except AuthError as exc:
+        return _chat_bubbles_html(history + [{"role": "assistant", "content": f"登录已失效：{exc}"}]), history, "", active_conv_id, gr.update()
+    except Exception as exc:
+        return _chat_bubbles_html(history + [{"role": "assistant", "content": f"请求失败：{exc}"}]), history, "", active_conv_id, gr.update()
+
+
+def _tenant_load_conv(conv_id, auth_token, active_dataset_id):
+    if not conv_id:
+        return _chat_bubbles_html([]), [], ""
+    try:
+        ctx = _require_tenant_ctx(auth_token, active_dataset_id)
+        _, _, store = _get_tenant_services()
+        msgs = store.get_messages(ctx, conv_id)
+        hist = [{"role": m["role"], "content": m["content"]} for m in msgs]
+        return _chat_bubbles_html(hist), hist, conv_id
+    except Exception as exc:
+        return _chat_bubbles_html([{"role": "assistant", "content": f"加载会话失败：{exc}"}]), [], ""
+
+
+def _format_conv_choices(convs):
+    choices = []
+    for c in convs:
+        label = c["title"] or "新对话"
+        if c.get("updated_at"):
+            label = f"{label} · {c['updated_at']}"
+        choices.append((label, c["id"]))
+    return choices
+
+
+def _tenant_new_conv(auth_token, active_dataset_id):
+    try:
+        ctx = _require_tenant_ctx(auth_token, active_dataset_id)
+        _, _, store = _get_tenant_services()
+        conv = store.create_conversation(ctx, title="新对话", dataset_id=ctx.dataset_id, reuse_empty=True)
+        convs = store.list_conversations(ctx)
+        choices = _format_conv_choices(convs)
+        cap = int(getattr(config, "MAX_CONVERSATIONS_PER_USER", 50))
+        note = f"当前 {len(convs)} / {cap} 个会话"
+        if conv.get("reused"):
+            note += " · 已复用当前空对话"
+        return _chat_bubbles_html([]), [], conv["id"], gr.update(choices=choices, value=conv["id"]), note
+    except ValueError as exc:
+        return _chat_bubbles_html([]), [], "", gr.update(), f"⚠️ {exc}"
+    except Exception:
+        return _chat_bubbles_html([]), [], "", gr.update(), ""
+
+
+def _tenant_rename_conv(new_title, conv_id, auth_token, active_dataset_id):
+    try:
+        ctx = _require_tenant_ctx(auth_token, active_dataset_id)
+        _, _, store = _get_tenant_services()
+        if not conv_id:
+            return gr.update(), "⚠️ 请先选择一个会话"
+        store.rename_conversation(ctx, conv_id, new_title)
+        convs = store.list_conversations(ctx)
+        cap = int(getattr(config, "MAX_CONVERSATIONS_PER_USER", 50))
+        return gr.update(choices=_format_conv_choices(convs), value=conv_id), f"已重命名 · 当前 {len(convs)} / {cap} 个会话"
+    except Exception as exc:
+        return gr.update(), f"⚠️ {exc}"
+
+
+def _tenant_delete_conv(conv_id, auth_token, active_dataset_id):
+    try:
+        ctx = _require_tenant_ctx(auth_token, active_dataset_id)
+        _, _, store = _get_tenant_services()
+        if not conv_id:
+            return _chat_bubbles_html([]), [], "", gr.update(), "⚠️ 请先选择一个会话"
+        store.delete_conversation(ctx, conv_id)
+        convs = store.list_conversations(ctx)
+        cap = int(getattr(config, "MAX_CONVERSATIONS_PER_USER", 50))
+        if convs:
+            next_cid = convs[0]["id"]
+            msgs = store.get_messages(ctx, next_cid)
+            hist = [{"role": m["role"], "content": m["content"]} for m in msgs]
+            return (
+                _chat_bubbles_html(hist), hist, next_cid,
+                gr.update(choices=_format_conv_choices(convs), value=next_cid),
+                f"已删除 · 当前 {len(convs)} / {cap} 个会话",
+            )
+        return (
+            _chat_bubbles_html([]), [], "",
+            gr.update(choices=[], value=None),
+            f"已删除 · 当前 0 / {cap} 个会话",
+        )
+    except Exception as exc:
+        return _chat_bubbles_html([]), [], "", gr.update(), f"⚠️ {exc}"
+
+
+def _load_account_panel(auth_token, active_dataset_id):
+    """刷新用户中心：个人资料、工作空间配额用量、安全审计日志与管理员用户列表。"""
+    try:
+        ctx = _require_tenant_ctx(auth_token, active_dataset_id)
+        _, auth_svc, store = _get_tenant_services()
+        profile = auth_svc.get_profile(ctx.user_id)
+        usage = store.get_workspace_usage(ctx)
+        logs = store.list_my_audit_logs(ctx, limit=25)
+        usage_md = (
+            f"- **角色**：{'管理员' if profile['role'] == 'admin' else '普通成员'}\n"
+            f"- **注册时间**：`{profile['created_at'][:19]}`\n"
+            f"- **最近登录**：`{profile['last_login_at'][:19] or '首次登录'}`\n"
+            f"- **活跃数据集**：{usage['dataset_count']} 个\n"
+            f"- **活跃会话**：{usage['conversation_count']} / {usage['conversation_limit']} 个\n"
+            f"- **已缓存报告**：{usage['report_count']} 份\n"
+            f"- **工作空间磁盘占用**：{usage['storage_mb']} MB"
+        )
+        log_rows = [[r["time"], r["action"], r["detail"]] for r in logs]
+        is_admin = profile["role"] == "admin"
+        admin_rows = []
+        if is_admin:
+            users = auth_svc.admin_list_users(ctx.user_id)
+            admin_rows = [
+                [u["user_id"], u["username"], u["display_name"], u["role"], "启用" if u["is_active"] else "停用", u["last_login_at"][:19]]
+                for u in users
+            ]
+        return (
+            profile["display_name"],
+            profile["email"],
+            usage_md,
+            log_rows,
+            gr.update(visible=is_admin),
+            admin_rows,
+            "",
+        )
+    except Exception as exc:
+        return "", "", f"⚠️ 加载失败：{exc}", [], gr.update(visible=False), [], ""
+
+
+def _save_profile_step(display_name, email, auth_token):
+    try:
+        ctx = _require_tenant_ctx(auth_token)
+        _, auth_svc, _ = _get_tenant_services()
+        prof = auth_svc.update_profile(ctx.user_id, display_name=display_name, email=email)
+        return f"✅ 资料已更新：{prof['display_name']}", f"当前用户：{prof['display_name']}"
+    except Exception as exc:
+        return f"⚠️ {exc}", gr.update()
+
+
+def _change_password_step(old_pw, new_pw, confirm_pw, auth_token):
+    if new_pw != confirm_pw:
+        return auth_token, "⚠️ 两次输入的新密码不一致", "", "", ""
+    try:
+        ctx = _require_tenant_ctx(auth_token)
+        _, auth_svc, _ = _get_tenant_services()
+        res = auth_svc.change_password(ctx.user_id, old_pw, new_pw)
+        return res["token"], "✅ 密码已修改，其他设备的旧登录态已全部失效", "", "", ""
+    except Exception as exc:
+        return auth_token, f"⚠️ {exc}", "", "", ""
+
+
+def _revoke_all_step(auth_token):
+    try:
+        ctx = _require_tenant_ctx(auth_token)
+        _, auth_svc, _ = _get_tenant_services()
+        auth_svc.revoke_all_sessions(ctx.user_id)
+        return "", "已强制下线所有设备，请重新登录", gr.update(visible=True), gr.update(visible=False)
+    except Exception as exc:
+        return auth_token, f"⚠️ {exc}", gr.update(), gr.update()
+
+
+def _admin_toggle_user_step(target_uid, enable_flag, auth_token):
+    try:
+        ctx = _require_tenant_ctx(auth_token)
+        _, auth_svc, _ = _get_tenant_services()
+        auth_svc.admin_set_active(ctx.user_id, (target_uid or "").strip(), bool(enable_flag))
+        users = auth_svc.admin_list_users(ctx.user_id)
+        rows = [
+            [u["user_id"], u["username"], u["display_name"], u["role"], "启用" if u["is_active"] else "停用", u["last_login_at"][:19]]
+            for u in users
+        ]
+        return rows, "✅ 账号状态已更新，目标账号旧令牌已失效"
+    except Exception as exc:
+        return gr.update(), f"⚠️ {exc}"
+
+
+def _admin_reset_pw_step(target_uid, temp_pw, auth_token):
+    try:
+        ctx = _require_tenant_ctx(auth_token)
+        _, auth_svc, _ = _get_tenant_services()
+        auth_svc.admin_reset_password(ctx.user_id, (target_uid or "").strip(), temp_pw)
+        return "✅ 已重置临时密码并强制目标账号重新登录", ""
+    except Exception as exc:
+        return f"⚠️ {exc}", ""
+
+
+def _tenant_generate_report(
+    include_overview, include_customer, include_sales,
+    include_models, include_features, include_insights,
+    use_llm, force_refresh, auth_token, active_dataset_id,
+):
+    """多租户报告生成：支持 cache_key 命中缓存、持久化到 storage/workspaces/ 与失败清理。"""
+    section_flags = {
+        "overview": include_overview,
+        "customer": include_customer,
+        "sales": include_sales,
+        "models": include_models,
+        "features": include_features,
+        "insights": include_insights,
+    }
+    selected = [k for k, v in section_flags.items() if v]
+    if not selected:
+        return (
+            '<div style="padding:24px;"><div class="notice is-error">'
+            + ico("alert", "#b91c1c", 15)
+            + '<span>请至少选择一个报告章节后再生成报告。</span></div></div>',
+            None, None, "未选择章节",
+        )
+    if not auth_token:
+        return generate_report(
+            include_overview, include_customer, include_sales,
+            include_models, include_features, include_insights, use_llm,
+        )
+    try:
+        ctx = _require_tenant_ctx(auth_token, active_dataset_id)
+        _, _, store = _get_tenant_services()
+        ds = store.get_dataset(ctx, ctx.dataset_id)
+        cache_key = compute_report_cache_key(
+            dataset_version_hash=ds["version_hash"],
+            sections=selected,
+            use_llm=bool(use_llm),
+        )
+        if not force_refresh:
+            cached = store.find_cached_report(ctx, cache_key)
+            if cached is not None:
+                html_content = ""
+                if cached.get("html_path") and os.path.exists(cached["html_path"]):
+                    html_content = open(cached["html_path"], "r", encoding="utf-8").read()
+                status = f"命中历史缓存（生成于 {cached['created_at']}）"
+                return html_content, cached.get("pdf_path"), cached.get("md_path"), status
+
+        import uuid
+        report_id = uuid.uuid4().hex
+        out_dir = str(ctx.report_dir(report_id, root=store.tenant_root))
+        progress_lines = []
+        result = generate_full_report(
+            data_dir=ds["artifacts_dir"],
+            output_dir=out_dir,
+            sections=selected,
+            use_llm=use_llm,
+            progress_callback=progress_lines.append,
+            db_path=ds["db_path"],
+        )
+        store.save_report_record(
+            ctx,
+            dataset_id=ds["id"],
+            sections=selected,
+            use_llm=bool(use_llm),
+            cache_key=cache_key,
+            pdf_path=result.get("pdf_path"),
+            md_path=result.get("markdown_path"),
+            html_path=result.get("html_path"),
+        )
+        store.record_audit(ctx, "report.generate", {"dataset_id": ds["id"], "cache_key": cache_key})
+        progress_text = "\n".join(progress_lines)
+        status = f"报告生成完成 · {pd.Timestamp.now().strftime('%H:%M:%S')}\n\n```\n{progress_text}\n```"
+        return result["html"], result.get("pdf_path"), result.get("markdown_path"), status
+    except Exception as exc:
+        return (
+            f'<div style="padding:24px;"><div class="notice is-error">{_html.escape(str(exc))}</div></div>',
+            None, None, f"失败: {exc}",
+        )
 
 # ═══════════════════════════════════════════════════════════
 # 全局状态
@@ -56,7 +472,8 @@ QUICK_QUESTIONS = [
 
 def source_chip():
     """顶栏「当前数据源」chip 的 HTML。"""
-    return f'<span class="source-chip">{_current_data_label}</span>'
+    safe_label = _html.escape(str(_current_data_label or ""))
+    return f'<span class="source-chip" title="{safe_label}"><span class="source-chip-text">{safe_label}</span></span>'
 
 
 # ═══════════════════════════════════════════════════════════
@@ -118,14 +535,15 @@ def _chat_md(text):
 
 
 def _chat_bubbles_html(history):
-    """对话历史 → 气泡 HTML（对齐原型 .bubble 结构）。"""
+    """对话历史 → 气泡 HTML。"""
     history = list(history or [])
     if not history:
         return (
             '<div class="chat-body">'
             '<div class="bubble bot"><div class="avatar">AI</div>'
-            '<div class="msg">你好，我是数据分析助手。用自然语言提问即可，例如：'
-            '<b>本月 GMV 与环比</b>、<b>退货率最高的品类</b>、<b>Top 10 高价值客户</b>。</div></div>'
+            '<div class="msg">你好，我是数据分析助手。直接用自然语言提问即可，例如：'
+            '<strong>本月 GMV 与环比</strong>、<strong>退货率最高的品类</strong>、'
+            '<strong>高价值客户占比</strong>。回答会自动基于当前激活的数据集生成。</div></div>'
             '</div>'
         )
     parts = []
@@ -205,9 +623,41 @@ ROLE_LABELS = {
     "total_amount": "销售额", "category": "品类", "returned": "是否退货",
     "region": "地区", "quantity": "数量", "product_id": "商品ID",
     "payment_method": "支付方式", "customer_gender": "客户性别",
-    "shipping_cost": "运费", "cost_price": "成本价", "profit_margin": "利润率",
+    "shipping_fee": "运费", "cost_price": "成本价", "profit_margin": "利润率",
 }
 LABEL_ROLES = {v: k for k, v in ROLE_LABELS.items()}
+# 映射校验时同时接受中文标准字段名和英文角色名（如 order_date）。
+ROLE_ALIASES = {**LABEL_ROLES, **{k: k for k in ROLE_LABELS}}
+REQUIRED_ROLES = ("order_date", "total_amount")
+STANDARD_FIELD_GUIDE = (
+    "可选标准字段：" + "、".join(
+        ("*" if role in REQUIRED_ROLES else "") + label
+        for role, label in ROLE_LABELS.items()
+    ) + "（* 为必填，留空表示不映射）"
+)
+
+
+def _role_from_label(text):
+    """把用户填写的中文标准字段名/英文角色名解析成角色键，无法识别返回 None。"""
+    value = str(text).strip() if text is not None else ""
+    if not value or value.lower() == "nan":
+        return None
+    return ROLE_ALIASES.get(value)
+
+
+def _mapping_summary(mapping, columns=None):
+    """生成映射表的摘要行：已识别列数 + 未映射提示 + 必填字段状态。"""
+    n = len([v for v in mapping.values() if v])
+    summary = f"已识别 {n} 个关键列"
+    if columns is not None:
+        unused = [c for c in columns if c not in set(v for v in mapping.values() if v)]
+        if unused:
+            summary += f" · 未映射 {len(unused)} 列将作为特征保留"
+    required = " · ".join(
+        f"{ROLE_LABELS[role]} {'✅ ' + mapping[role] if mapping.get(role) else '❌ 未指定'}"
+        for role in REQUIRED_ROLES
+    )
+    return f"{summary} ｜ 必填字段：{required}"
 
 
 def _dataset_info_html(file_name=None, rows=None, cols=None, updated=None, source="上传数据集"):
@@ -266,8 +716,11 @@ def _map_rows(df, mapping):
     rows = []
     for c in df.columns:
         role = col_role.get(c)
-        rows.append([str(c), ROLE_LABELS.get(role, "") if role else "",
-                     "已映射" if role else "未映射"])
+        if role:
+            status = "必填 · 已映射" if role in REQUIRED_ROLES else "可选 · 已映射"
+        else:
+            status = "未映射"
+        rows.append([str(c), ROLE_LABELS.get(role, "") if role else "", status])
     return rows
 
 
@@ -295,9 +748,9 @@ def _parse_mapping(table, columns):
         std = str(row[1]).strip() if row[1] is not None else ""
         if not std or not raw or std.lower() == "nan":
             continue
-        role = LABEL_ROLES.get(std)
+        role = _role_from_label(std)
         if role is None:
-            problems.append(f"「{std}」不是可识别的标准字段")
+            problems.append(f"「{std}」不是可识别的标准字段（{STANDARD_FIELD_GUIDE}）")
             continue
         if raw not in columns:
             problems.append(f"原始列「{raw}」不在文件中")
@@ -326,7 +779,7 @@ def _initial_dataset_state():
         source = "内置电商数据" if mode == "builtin" else "上传数据集"
         info = _dataset_info_html(name, total, len(df.columns),
                                   pd.Timestamp.now().strftime("%Y-%m-%d %H:%M"), source)
-        return rows, info, _quality_stats_html(df), f"已识别 {len([v for v in mapping.values() if v])} 个关键列"
+        return rows, info, _quality_stats_html(df), _mapping_summary(mapping, list(df.columns))
     except Exception:
         return [], _dataset_info_html(), _quality_stats_html(None), ""
 
@@ -343,13 +796,7 @@ def on_file_upload(file):
         info = _dataset_info_html(os.path.basename(file.name), total_rows, len(df.columns),
                                   pd.Timestamp.now().strftime("%Y-%m-%d %H:%M"), "上传数据集")
         stats = _quality_stats_html(df)
-        n = len([v for v in mapping.values() if v])
-        unused = [c for c in df.columns if c not in set(v for v in mapping.values() if v)]
-        summary = f"已识别 {n} 个关键列"
-        if unused:
-            summary += f" · 未映射 {len(unused)} 列将作为特征保留"
-        if not mapping.get("order_date") or not mapping.get("total_amount"):
-            summary += " · ⚠️ 请手动填写必填字段"
+        summary = _mapping_summary(mapping, list(df.columns))
         return rows, info, stats, summary
     except Exception as e:
         return [], _dataset_info_html(), _quality_stats_html(None), f"读取失败: {e}"
@@ -364,15 +811,21 @@ def apply_mapping(file, table):
         return table, f"读取失败: {e}"
     rows = _table_to_lists(table)
     mapping, err = _parse_mapping(rows, df.columns)
-    if err:
-        return rows, f"⚠️ {err}"
-    known = set(mapping.values())
     new_rows = []
     for row in rows:
         raw = str(row[0]).strip() if row and row[0] is not None else ""
-        new_rows.append([raw, row[1] if len(row) > 1 else "",
-                         "已映射" if raw in known else "未映射"])
-    return new_rows, f"✅ 映射已应用：{len(mapping)} 个标准字段"
+        std = row[1] if len(row) > 1 else ""
+        role = _role_from_label(std)
+        if role is None:
+            status = "❌ 无法识别" if str(std).strip() not in ("", "nan") else "未映射"
+        elif raw not in df.columns:
+            status = "❌ 原始列不存在"
+        else:
+            status = "必填 · 已映射" if role in REQUIRED_ROLES else "可选 · 已映射"
+        new_rows.append([raw, std, status])
+    if err:
+        return new_rows, f"⚠️ {err}"
+    return new_rows, f"✅ 映射已应用：{len(mapping)} 个标准字段（必填字段已齐）"
 
 
 def run_from_table(file, table):
@@ -390,17 +843,29 @@ def run_from_table(file, table):
         mapping.get("order_id"), mapping.get("customer_id"),
         mapping.get("total_amount"), mapping.get("order_date"),
         mapping.get("category"), mapping.get("returned"),
+        extra_mapping=mapping,
     )
 
 
+def reload_mapping(file):
+    """「重新载入」：按当前上传的文件重新识别字段，不切换数据源。"""
+    if file is not None:
+        rows, info, stats, summary = on_file_upload(file)
+        return rows, info, stats, summary, ""
+    rows, info, stats, summary = _initial_dataset_state()
+    return rows, info, stats, summary, ""
+
+
 def reset_all():
+    """「恢复内置数据」：切回内置数据集，并清空已上传文件控件与映射提示。"""
     out = reset_data()
     rows, info, stats, summary = _initial_dataset_state()
-    return (out[0], out[1], out[2], info, stats, rows, summary)
+    return (out[0], out[1], out[2], info, stats, rows, summary, None, "")
 
 
 def run_pipeline(file, order_id, customer_id, amount_col, date_col,
-                 category_col, returned_col, time_budget=AUTOML_TIME_BUDGET):
+                 category_col, returned_col, time_budget=AUTOML_TIME_BUDGET,
+                 extra_mapping=None):
     global _current_data_label
 
     if file is None:
@@ -412,6 +877,11 @@ def run_pipeline(file, order_id, customer_id, amount_col, date_col,
         return "请至少指定「订单日期」列", "", source_chip()
 
     overrides = {}
+    # 界面字段映射里所有标准字段都传给管道（地区 / 数量 / 商品ID / 支付方式 /
+    # 性别 / 运费 / 成本价 / 利润率等），不只前面六个必填/常用字段。
+    for role, col in (extra_mapping or {}).items():
+        if col and str(col).strip():
+            overrides[role] = str(col).strip()
     if order_id and order_id.strip():
         overrides["order_id"] = order_id.strip()
     if customer_id and customer_id.strip():
@@ -594,8 +1064,14 @@ def generate_report(include_overview, include_customer, include_sales,
     selected = [k for k, v in section_flags.items() if v]
 
     if not selected:
-        return ("<div style='color:#ea4335;padding:40px;text-align:center;'>请至少选择一个报告章节</div>",
-                None, None, "未选择章节")
+        return (
+            '<div style="padding:24px;"><div class="notice is-error">'
+            + ico("alert", "#b91c1c", 15)
+            + '<span>请至少选择一个报告章节后再生成报告。</span></div></div>',
+            None,
+            None,
+            "未选择章节",
+        )
 
     progress_lines = []
 
@@ -620,319 +1096,72 @@ def generate_report(include_overview, include_customer, include_sales,
         return html_preview, pdf_path, md_path, status
 
     except Exception as e:
-        error_html = f"""<div style="color:#ea4335;padding:40px;text-align:center;">
-        <h3>报告生成失败</h3>
-        <p>{e}</p>
-        <pre style="text-align:left;font-size:11px;">{traceback.format_exc()}</pre>
-        </div>"""
+        error_html = (
+            '<div style="padding:24px;">'
+            '<div class="notice is-error">'
+            + ico("alert", "#b91c1c", 15)
+            + f'<div><strong>报告生成失败</strong><div style="margin-top:4px;">{_html.escape(str(e))}</div></div>'
+            + '</div>'
+            + f'<pre style="margin-top:12px;padding:12px;background:#f8fafc;border:1px solid #e5e7eb;'
+            + f'border-radius:8px;font-size:11.5px;overflow-x:auto;color:#334155;">{_html.escape(traceback.format_exc())}</pre>'
+            + '</div>'
+        )
         return error_html, None, None, f"失败: {e}"
 
 
 # ═══════════════════════════════════════════════════════════
-# CSS 主题（从 v2 继承 + 扩展）
+# 主题、外部样式与客户端交互脚本加载
 # ═══════════════════════════════════════════════════════════
 
-CSS_THEME = """
-:root {
-""" + _icon_vars() + """
-    /* ── 设计令牌（与全站原型一致）── */
-    --bg:#f3f5fb; --card:#ffffff; --ink:#0f172a; --ink-2:#475569; --muted:#94a3b8;
-    --line:#e8edf5; --brand:#2563eb; --brand-2:#7c3aed; --green:#10b981;
-    --red:#ef4444; --amber:#f59e0b; --cyan:#06b6d4;
-    --shadow:0 1px 2px rgba(16,24,40,.04),0 10px 30px -18px rgba(16,24,40,.22);
-    --radius:16px;
-    --ease-out:cubic-bezier(0.23,1,0.32,1);
-    --ease-in-out:cubic-bezier(0.77,0,0.175,1);
+_UI_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "ui")
 
-    /* ── Gradio 兼容令牌 ── */
-    --font-sans:'Segoe UI','Microsoft YaHei','PingFang SC','Helvetica Neue',Arial,sans-serif;
-    --font-mono:'Cascadia Code',Consolas,monospace;
-    --color-primary:#2563eb; --color-primary-hover:#1d4ed8; --color-primary-soft:#eef3ff;
-    --color-secondary:#7c3aed; --color-accent:#f59e0b;
-    --color-background:#f3f5fb; --color-surface:#ffffff; --color-surface-sunken:#f6f8fc;
-    --color-foreground:#0f172a; --color-foreground-strong:#0f172a;
-    --color-muted:#f1f4fa; --color-muted-foreground:#475569;
-    --color-border:#e8edf5; --color-border-strong:#d7dfec;
-    --color-destructive:#ef4444; --color-ring:#2563eb;
-    --space-1:4px; --space-2:8px; --space-3:12px; --space-4:16px;
-    --space-5:20px; --space-6:24px; --space-7:32px;
-    --radius-sm:8px; --radius-md:10px; --radius-lg:14px; --radius-pill:999px;
-    --shadow-sm:0 1px 2px rgba(16,24,40,.05);
-    --shadow-md:0 10px 24px -14px rgba(16,24,40,.20);
-    --shadow-lg:0 18px 40px -20px rgba(16,24,40,.28);
-    --duration-fast:150ms; --duration-base:180ms;
-    --ease:var(--ease-out);
-    --sidebar-width:234px; --header-height:58px;
-}
 
-* { box-sizing: border-box; }
-body {
-    margin: 0 !important;
-    background:
-      radial-gradient(1200px 500px at 8% -10%, #e8eeff 0%, rgba(232,238,255,0) 55%),
-      radial-gradient(900px 500px at 100% 0%, #f3e9ff 0%, rgba(243,233,255,0) 50%),
-      var(--bg) !important;
-    font-family: var(--font-sans);
-    color: var(--ink);
-    -webkit-font-smoothing: antialiased;
-}
-.gradio-container {
-    max-width: none !important; margin: 0 !important; padding: 0 !important;
-    font-family: var(--font-sans) !important; font-size: 14px !important;
-    color: var(--ink) !important; background: transparent !important;
-}
-.gradio-container .contain { padding: 0 !important; }
-.gradio-container .main { padding: 0 !important; }
-footer { display: none !important; }
-.gradio-container :focus-visible { outline: 2px solid var(--brand) !important; outline-offset: 2px !important; }
+def _load_ui_asset(filename):
+    path = os.path.join(_UI_DIR, filename)
+    with open(path, "r", encoding="utf-8") as f:
+        return f.read()
 
-/* ── 外壳：左栏 + 主区 ── */
-.app-shell { gap: 0 !important; align-items: stretch !important; min-height: 100vh !important; flex-wrap: nowrap !important; }
-.nav-col {
-    flex: 0 0 var(--sidebar-width) !important; width: var(--sidebar-width) !important;
-    max-width: var(--sidebar-width) !important; min-width: var(--sidebar-width) !important;
-    background: rgba(255,255,255,.86) !important; backdrop-filter: saturate(160%) blur(14px);
-    border-right: 1px solid var(--line) !important; border-radius: 0 !important;
-    padding: 18px 13px 16px !important; gap: 4px !important;
-    position: sticky !important; top: 0 !important; height: 100vh !important;
-    align-self: flex-start !important; display: flex !important; flex-direction: column !important;
-}
-.brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 15px; padding: 4px 8px 14px; color: var(--ink); }
-.brand .logo {
-    width: 30px; height: 30px; border-radius: 9px; flex: 0 0 30px;
-    background: linear-gradient(135deg, var(--brand), var(--brand-2));
-    display: grid; place-items: center; color: #fff;
-    box-shadow: 0 6px 14px -6px rgba(37,99,235,.7);
-}
-.brand .logo svg { width: 16px; height: 16px; }
-button.nav-btn {
-    width: 100% !important; text-align: left !important;
-    background: transparent !important; border: 0 !important; box-shadow: none !important;
-    color: var(--ink-2) !important; font-size: 13.5px !important; font-weight: 600 !important;
-    padding: 10px 12px !important; border-radius: 11px !important; margin: 1px 0 !important;
-    transition: background 150ms var(--ease-out), color 150ms var(--ease-out), box-shadow 150ms var(--ease-out) !important;
-}
-@media (hover:hover) and (pointer:fine) {
-    button.nav-btn:hover { background: #eef3ff !important; color: #1d4ed8 !important; }
-}
-button.nav-btn.selected {
-    background: linear-gradient(135deg, #e8efff, #f1e9ff) !important; color: #1d4ed8 !important;
-    box-shadow: inset 0 0 0 1px #dbe6ff !important;
-}
-.sidebar-foot { margin-top: auto; padding: 10px 12px 0; border-top: 1px solid var(--line); font-size: 11px; color: var(--muted); line-height: 1.7; }
 
-.main-col { flex: 1 1 auto !important; min-width: 0 !important; padding: 0 !important; gap: 0 !important; }
-.topbar {
-    display: flex !important; align-items: center !important; gap: 14px !important;
-    padding: 14px 30px !important; margin-bottom: 0 !important;
-    background: rgba(255,255,255,.80) !important; backdrop-filter: saturate(160%) blur(14px);
-    border: 0 !important; border-bottom: 1px solid var(--line) !important; border-radius: 0 !important;
-    box-shadow: none !important; position: sticky !important; top: 0 !important; z-index: 20 !important;
-    min-height: var(--header-height); white-space: nowrap; overflow: visible !important;
-}
-.topbar > * { flex: 0 0 auto !important; width: auto !important; min-width: 0 !important; }
-.topbar .spacer { flex: 1 1 auto !important; }
-.page-title { font-size: 16px !important; font-weight: 800 !important; color: var(--ink) !important; letter-spacing: .2px; padding: 0 !important; border: 0 !important; margin: 0 !important; }
-.topbar-label { font-size: 12.5px; color: var(--muted); }
-.source-chip {
-    display: inline-flex; align-items: center; gap: 7px; padding: 7px 13px; border-radius: 999px;
-    background: #eef3ff; border: 1px solid #dce6ff; color: #1d4ed8;
-    font-size: 12.5px; font-weight: 700; white-space: nowrap;
-}
-.source-chip::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 3px rgba(16,185,129,.16); }
-.topbar-note { font-size: 12px !important; color: var(--muted) !important; white-space: nowrap; padding-left: 0 !important; border-left: 0 !important; margin: 0 !important; }
+CSS_THEME = ":root {\n" + _icon_vars() + "\n}\n\n" + _load_ui_asset("theme.css")
+CLIENT_UX_JS = _load_ui_asset("client_ux.js")
 
-/* ── 页面内容 ── */
-.page { padding: 20px 24px 48px !important; }
-.page-hint { font-size: 13px; color: var(--ink-2); margin: 4px 0 16px !important; line-height: 1.8; }
-.card-header { font-size: 14px; font-weight: 700; color: var(--ink); display: flex; align-items: center; gap: 8px; margin-bottom: 10px; padding-bottom: 0; border-bottom: 0; }
-.card-header::before { content: ""; width: 9px; height: 9px; border-radius: 3px; background: var(--brand); flex: 0 0 9px; }
-.card-header svg { width: 15px; height: 15px; }
-.step-badge { display: inline-block; padding: 2px 9px; border-radius: 999px; background: rgba(37,99,235,.10); color: var(--brand); font-size: 11px; font-weight: 700; }
-.cap-tag { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 11.5px; background: #eef3ff; color: #1d4ed8; margin: 2px; font-weight: 600; }
-.card { background: var(--card) !important; border: 1px solid var(--line) !important; border-radius: var(--radius) !important; box-shadow: var(--shadow) !important; padding: 16px 18px !important; margin-bottom: 16px !important; }
-
-/* ── 按钮 ── */
-button.primary {
-    background: linear-gradient(135deg, var(--brand), #1d4ed8) !important; border: 0 !important;
-    color: #fff !important; font-weight: 700 !important; font-size: 13px !important;
-    padding: 9px 16px !important; border-radius: 10px !important;
-    box-shadow: 0 8px 18px -10px rgba(37,99,235,.9) !important;
-    transition: transform 160ms var(--ease-out), box-shadow 160ms var(--ease-out) !important;
-}
-@media (hover:hover) and (pointer:fine) {
-    button.primary:hover:not(:disabled) { transform: translateY(-1px) !important; box-shadow: 0 12px 22px -10px rgba(37,99,235,.95) !important; }
-}
-button.primary:active:not(:disabled) { transform: scale(.97) !important; }
-button.secondary { background: #fff !important; border: 1px solid var(--line) !important; color: var(--ink-2) !important; font-weight: 600 !important; border-radius: 10px !important; }
-@media (hover:hover) and (pointer:fine) {
-    button.secondary:hover:not(:disabled) { border-color: #c7d5f0 !important; color: var(--brand) !important; background: #fbfdff !important; }
-}
-button.primary:disabled, button.secondary:disabled { opacity: .55 !important; cursor: not-allowed !important; transform: none !important; }
-
-/* 线性图标按钮 */
-button.ic-refresh, button.ic-play, button.ic-reset, button.ic-search { display: inline-flex !important; align-items: center !important; gap: 7px !important; }
-button.ic-refresh::before, button.ic-play::before, button.ic-reset::before, button.ic-search::before { content: ""; display: inline-block; width: 1em; height: 1em; background-color: currentColor; }
-button.ic-play::before { -webkit-mask: var(--ic-play) no-repeat center/contain; mask: var(--ic-play) no-repeat center/contain; }
-button.ic-refresh::before { -webkit-mask: var(--ic-refresh) no-repeat center/contain; mask: var(--ic-refresh) no-repeat center/contain; }
-button.ic-reset::before { -webkit-mask: var(--ic-reset) no-repeat center/contain; mask: var(--ic-reset) no-repeat center/contain; }
-button.ic-search::before { -webkit-mask: var(--ic-search) no-repeat center/contain; mask: var(--ic-search) no-repeat center/contain; }
-.gradio-container .ic-calendar label span::before, .gradio-container .ic-coin label span::before { content: ""; display: inline-block; width: 1em; height: 1em; margin-right: 6px; vertical-align: -.15em; background-color: var(--muted); }
-.gradio-container .ic-calendar label span::before { -webkit-mask: var(--ic-calendar) no-repeat center/contain; mask: var(--ic-calendar) no-repeat center/contain; }
-.gradio-container .ic-coin label span::before { -webkit-mask: var(--ic-coin) no-repeat center/contain; mask: var(--ic-coin) no-repeat center/contain; }
-
-/* ── 输入 / 上传 / 面板 ── */
-.gradio-container input[type="text"], .gradio-container input[type="number"], .gradio-container textarea, .gradio-container select {
-    border-radius: 10px !important; border: 1px solid var(--line) !important; background: #fbfdff !important;
-    font-size: 13px !important; color: var(--ink) !important;
-    transition: border-color 150ms var(--ease-out), box-shadow 150ms var(--ease-out) !important;
-}
-.gradio-container input[type="text"]:focus, .gradio-container input[type="number"]:focus, .gradio-container textarea:focus, .gradio-container select:focus {
-    border-color: #b9ccf4 !important; box-shadow: 0 0 0 3px rgba(37,99,235,.10) !important; outline: none !important;
-}
-.gradio-container label { font-size: 12px !important; font-weight: 700 !important; color: var(--ink-2) !important; }
-.file-preview { border: 2px dashed #c9d6ef !important; background: linear-gradient(180deg, #fbfdff, #f3f7ff) !important; border-radius: 14px !important; }
-.output-panel, .report-preview { background: #fbfdff !important; border: 1px solid var(--line) !important; border-radius: 14px !important; padding: 16px !important; }
-.report-preview { min-height: 460px; max-height: 700px; overflow-y: auto; }
-.report-preview img { max-width: 100% !important; height: auto !important; }
-.output-panel { max-height: 620px; overflow-y: auto; }
-hr { border: none !important; border-top: 1px solid var(--line) !important; margin: 20px 0 !important; }
-
-/* ── 对话 ── */
-.chatbot { border-radius: 14px !important; border: 1px solid var(--line) !important; background: #fbfdff !important; min-height: 480px !important; }
-button.quick-btn { width: 100% !important; text-align: left !important; background: #fbfdff !important; border: 1px solid var(--line) !important; color: var(--ink-2) !important; border-radius: 10px !important; font-weight: 600 !important; font-size: 12.5px !important; padding: 9px 12px !important; }
-@media (hover:hover) and (pointer:fine) {
-    button.quick-btn:hover { border-color: #b9ccf4 !important; color: var(--brand) !important; background: #f2f7ff !important; }
-}
-
-/* 滚动条 */
-* { scrollbar-width: thin; scrollbar-color: #cbd5e1 transparent; }
-*::-webkit-scrollbar { width: 10px; height: 10px; }
-*::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; border: 3px solid transparent; background-clip: content-box; }
-*::-webkit-scrollbar-track { background: transparent; }
-
-/* 响应式 */
-@media (max-width: 1100px) {
-    .nav-col { flex: 0 0 200px !important; width: 200px !important; max-width: 200px !important; min-width: 200px !important; }
-}
-@media (max-width: 768px) {
-    .app-shell { flex-direction: column !important; }
-    .nav-col { position: static !important; width: 100% !important; max-width: 100% !important; min-width: 100% !important; height: auto !important; flex: 0 0 auto !important; flex-direction: row !important; flex-wrap: wrap !important; align-items: center !important; gap: 6px !important; padding: 12px !important; border-right: 0 !important; border-bottom: 1px solid var(--line) !important; }
-    .nav-col .brand, .nav-col .sidebar-foot { display: none !important; }
-    button.nav-btn { width: auto !important; white-space: nowrap !important; }
-    .topbar { flex-wrap: wrap !important; white-space: normal !important; padding: 12px 16px !important; }
-    .page-title { font-size: 15px !important; }
-    .page { padding: 16px !important; }
-}
-@media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
-}
-
-/* ── 页面内部卡片 ── */
-.card-panel {
-    background: var(--card) !important;
-    border: 1px solid var(--line) !important;
-    border-radius: var(--radius) !important;
-    padding: 18px 20px !important;
-    box-shadow: var(--shadow);
-}
-.card-panel .card-header { margin: 0 0 12px; }
-.card-panel .card-header:not(:first-child) { margin-top: 16px; }
-.card-note { color: var(--muted); font-size: 12px; margin-top: 8px; }
-.card-sub { font-size: 12px; color: var(--muted); font-weight: 400; margin-left: 6px; }
-.card-panel .chatbot, .card-panel .output-panel, .card-panel .report-preview { box-shadow: none; }
-/* ── 数据工作台：左右等高布局 ── */
-.stack { gap: 14px !important; }
-.panel-scroll {
-    max-height: 560px; overflow-y: auto; padding-right: 6px;
-}
-.panel-scroll::-webkit-scrollbar { width: 6px; }
-.panel-scroll::-webkit-scrollbar-thumb { background: #d7dfec; border-radius: 6px; }
-/* ── 步骤2 卡片与左列等高 ── */
-.data-row { align-items: stretch !important; }
-.data-row > div { align-self: stretch; }
-.col-steps2 { display: flex; flex-direction: column; height: 100%; }
-.col-steps2 .panel-scroll { flex: 1 1 auto; max-height: none; min-height: 260px; }
-/* ── 报告中心 ── */
-.report-row { align-items: flex-start !important; }
-.col-report-preview .report-preview { min-height: 520px; max-height: 780px; }
-.card-divider { height: 1px; background: var(--line); margin: 14px 0 10px; }
-
-/* ── 数据导入（对齐原型） ── */
-.page-sub { font-size: 13px; color: var(--muted); margin: 2px 0 16px; }
-.two-col { display: grid; grid-template-columns: 1.4fr 1fr; gap: 16px; margin-bottom: 16px; align-items: stretch; }
-.two-col > .card { margin-bottom: 0 !important; height: 100%; }
-.upload-hint { text-align: center; color: var(--ink-2); font-size: 13px; margin: 4px 0 8px; }
-.upload-hint small { display: block; color: var(--muted); font-size: 11.5px; margin-top: 4px; }
-.upload-file { border: 2px dashed #c9d6ef !important; border-radius: 14px !important;
-  background: linear-gradient(180deg, #fbfdff, #f3f7ff) !important; min-height: 150px; padding: 8px !important; }
-.upload-file .wrap { min-height: 120px; }
-.upload-file label { background: transparent !important; }
-.dataset-card .ds-row { display: flex; justify-content: space-between; padding: 9px 0;
-  border-bottom: 1px dashed #eef2f8; font-size: 12.5px; }
-.dataset-card .ds-row:last-child { border-bottom: 0; }
-.dataset-card .ds-row span:first-child { color: var(--muted); }
-.dataset-card .ds-row span:last-child { font-weight: 700; }
-.stat-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 16px; }
-.stat { background: var(--card); border: 1px solid var(--line); border-radius: 14px;
-  padding: 15px 16px; box-shadow: var(--shadow-sm); }
-.stat .k { font-size: 12px; color: var(--ink-2); font-weight: 600; }
-.stat .v { font-size: 21px; font-weight: 800; margin-top: 7px; font-variant-numeric: tabular-nums; }
-.stat .s { font-size: 11px; color: var(--muted); margin-top: 4px; }
-.tag { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 600; margin-left: 6px; }
-.tag.ok { background: #e8f8f1; color: #0b8a5f; }
-.tag.warn { background: #fff5e6; color: #b26a00; }
-.tag.no { background: #fdecec; color: #c0392b; }
-.mapping-table { font-size: 12.5px; }
-.map-actions { gap: 10px; margin-top: 12px; }
-
-/* ── 智能问数（对齐原型） ── */
-.chat-wrap { display: grid !important; grid-template-columns: minmax(0, 1fr) 300px; gap: 16px; align-items: start; }
-.chat-panel { min-height: 420px; }
-.chat-head { justify-content: space-between; }
-.chat-head .chat-note { margin-left: auto; font-size: 12px; color: var(--muted); font-weight: 400; }
-.chat-body { display: flex; flex-direction: column; gap: 14px; min-height: 280px; max-height: 470px;
-  overflow-y: auto; padding: 6px 2px 12px; }
-.chat-body::-webkit-scrollbar { width: 6px; }
-.chat-body::-webkit-scrollbar-thumb { background: #d7dfec; border-radius: 6px; }
-.bubble { display: flex; gap: 10px; max-width: 88%; }
-.bubble .avatar { width: 30px; height: 30px; border-radius: 9px; flex: 0 0 30px; display: grid;
-  place-items: center; font-size: 12px; font-weight: 700; }
-.bubble.user { margin-left: auto; flex-direction: row-reverse; }
-.bubble.user .avatar { background: linear-gradient(135deg, var(--brand), var(--brand-2)); color: #fff; }
-.bubble.bot .avatar { background: #eef3ff; color: #1d4ed8; }
-.bubble .msg { background: #f4f7fc; border: 1px solid var(--line); border-radius: 13px;
-  padding: 10px 13px; font-size: 13px; line-height: 1.65; color: var(--ink); word-break: break-word; }
-.bubble.user .msg { background: linear-gradient(135deg, #e7f0ff, #d9e7ff); color: #17356b; border-color: #c9dcff; }
-.bubble.bot .msg b { color: #1d4ed8; }
-.bubble .msg p { margin: 0 0 6px; }
-.bubble .msg p:last-child { margin-bottom: 0; }
-.bubble .msg ul, .bubble .msg ol { margin: 4px 0 6px 18px; padding: 0; }
-.bubble .msg li { margin: 2px 0; }
-.bubble .msg code { background: rgba(15,23,42,.06); border-radius: 5px; padding: 1px 5px; font-size: 12px; }
-.bubble .msg table { border-collapse: collapse; margin: 6px 0; font-size: 12px; }
-.bubble .msg th, .bubble .msg td { border: 1px solid var(--line); padding: 4px 8px; }
-.bubble .msg img { display: block; max-width: 100% !important; max-height: 300px !important;
-  width: auto !important; height: auto !important; object-fit: contain; margin: 10px auto;
-  border: 1px solid var(--line); border-radius: 10px; background: #fff; }
-.chat-input { gap: 10px; padding-top: 12px; border-top: 1px solid var(--line); align-items: center; }
-.chat-input .chat-text textarea, .chat-input .chat-text input {
-  padding: 10px 13px !important; border-radius: 11px !important; border: 1px solid var(--line) !important;
-  background: #fbfdff !important; font-size: 13px !important; }
-.chat-input .chat-send { min-width: 84px; }
-.side-note { font-size: 11px; color: var(--muted); margin-top: 10px; line-height: 1.6; }
-button.quick-clear { margin-top: 10px !important; width: 100% !important; font-size: 12px !important; }
-"""
+APP_THEME = gr.themes.Base(
+    primary_hue=gr.themes.colors.blue,
+    secondary_hue=gr.themes.colors.slate,
+    neutral_hue=gr.themes.colors.slate,
+    radius_size=gr.themes.sizes.radius_md,
+).set(
+    body_background_fill="#f6f7f9",
+    body_text_color="#0f172a",
+    body_text_color_subdued="#64748b",
+    background_fill_primary="#ffffff",
+    background_fill_secondary="#f9fafb",
+    border_color_primary="#e5e7eb",
+    border_color_accent="#1d4ed8",
+    border_color_accent_subdued="#bfdbfe",
+    color_accent="#1d4ed8",
+    color_accent_soft="#eff6ff",
+    link_text_color="#1d4ed8",
+    link_text_color_hover="#1e40af",
+    code_background_fill="#f1f5f9",
+)
 
 
 # ═══════════════════════════════════════════════════════════
 # 界面构建
 # ═══════════════════════════════════════════════════════════
 
-PAGE_KEYS = ["overview", "data", "chat", "reports"]
+PAGE_KEYS = ["overview", "data", "chat", "reports", "account"]
 PAGE_LABELS = {
     "overview": "经营总览", "data": "数据导入", "chat": "智能对话",
-    "reports": "报告中心",
+    "reports": "报告中心", "account": "用户中心",
+}
+NAV_ICON_CLASSES = {
+    "overview": "nav-overview",
+    "data": "nav-data",
+    "chat": "nav-chat",
+    "reports": "nav-reports",
+    "account": "nav-account",
 }
 
 
@@ -941,8 +1170,9 @@ def switch_page(target):
     title = f'<div class="page-title">{PAGE_LABELS[target]}</div>'
     btn_updates = []
     for key in PAGE_KEYS:
+        cls = f"nav-btn {NAV_ICON_CLASSES[key]}" + (" selected" if key == target else "")
         btn_updates.append(gr.update(variant="primary" if key == target else "secondary",
-                                     elem_classes="nav-btn" + (" selected" if key == target else "")))
+                                     elem_classes=cls))
     page_updates = [gr.update(visible=(key == target)) for key in PAGE_KEYS]
     return [title] + btn_updates + page_updates
 
@@ -953,159 +1183,343 @@ def build_ui():
     _init_rows, _init_info, _init_stats, _init_summary = _initial_dataset_state()
 
     with gr.Blocks(title="电商数据分析平台") as app:
-        with gr.Row(elem_classes="app-shell"):
-            # ══ 左侧栏 ══
-            with gr.Column(scale=0, min_width=0, elem_classes="nav-col"):
-                gr.HTML('<div class="brand"><span class="logo">' + ico("chart", "#ffffff", 16) +
-                        '</span><span>电商数据分析平台</span></div>')
-                nav_buttons = {}
-                for key in ("overview", "data", "chat", "reports"):
-                    nav_buttons[key] = gr.Button(
-                        PAGE_LABELS[key], variant="primary" if key == "overview" else "secondary",
-                        elem_classes="nav-btn" + (" selected" if key == "overview" else ""),
-                    )
-                gr.HTML('<div class="sidebar-foot">本地运行 · 数据不出端<br>ECharts · Gradio 6</div>')
+        auth_token_state = gr.State("")
+        active_dataset_state = gr.State("")
+        active_conv_state = gr.State("")
 
-            # ══ 主内容区 ══
+        # ── 登录 / 注册门禁（Phase 1：Gradio + 鉴权层先行） ──
+        with gr.Column(visible=True, elem_classes="auth-gate") as auth_panel:
+            gr.HTML('<div style="text-align:center;margin-top:48px;"><h2>电商数据分析平台</h2><p style="color:#64748b;">请登录或注册账号以进入独立工作空间</p></div>')
+            with gr.Row():
+                with gr.Column(scale=1):
+                    pass
+                with gr.Column(scale=2, elem_classes="card-panel"):
+                    auth_username = gr.Textbox(label="用户名", placeholder="至少 3 位字符")
+                    auth_password = gr.Textbox(label="密码", type="password", placeholder="至少 6 位字符")
+                    with gr.Row():
+                        login_btn = gr.Button("登录", variant="primary", elem_classes="primary")
+                        register_btn = gr.Button("注册并登录", variant="secondary", elem_classes="secondary")
+                    auth_status = gr.Markdown("")
+                with gr.Column(scale=1):
+                    pass
+
+        with gr.Row(visible=False, elem_classes="app-shell") as main_shell:
+            # ══ 左侧导航栏（固定 100vh：顶栏固定 / 中间可滚 / 底栏贴底；移动端为抽屉）══
+            with gr.Column(scale=0, min_width=0, elem_classes="nav-col"):
+                gr.HTML(
+                    '<div class="nav-brand-bar">'
+                    '<div class="brand"><span class="logo">' + ico("chart", "#ffffff", 15) +
+                    '</span><span class="brand-text">电商数据分析平台</span></div>'
+                    '<button type="button" class="mobile-nav-close" data-agy-nav-close aria-label="关闭导航菜单">'
+                    + ico("close", "currentColor", 16) + '</button>'
+                    '</div>',
+                    elem_classes="nav-head-wrap",
+                )
+                nav_buttons = {}
+                with gr.Column(elem_classes="nav-scroll"):
+                    gr.HTML('<div class="nav-group-label first">分析洞察</div>')
+                    for key in ("overview", "chat", "reports"):
+                        cls = f"nav-btn {NAV_ICON_CLASSES[key]}" + (" selected" if key == "overview" else "")
+                        nav_buttons[key] = gr.Button(
+                            PAGE_LABELS[key],
+                            variant="primary" if key == "overview" else "secondary",
+                            elem_classes=cls,
+                        )
+                    gr.HTML('<div class="nav-group-label">数据管理</div>')
+                    nav_buttons["data"] = gr.Button(
+                        PAGE_LABELS["data"],
+                        variant="secondary",
+                        elem_classes=f"nav-btn {NAV_ICON_CLASSES['data']}",
+                    )
+                    gr.HTML('<div class="nav-group-label">账号与安全</div>')
+                    nav_buttons["account"] = gr.Button(
+                        PAGE_LABELS["account"],
+                        variant="secondary",
+                        elem_classes=f"nav-btn {NAV_ICON_CLASSES['account']}",
+                    )
+                gr.HTML(
+                    '<div class="sidebar-foot">'
+                    '<div class="foot-row"><span class="foot-dot" aria-hidden="true"></span><span>本地运行 · 数据不出端</span></div>'
+                    '</div>',
+                    elem_classes="nav-foot-wrap",
+                )
+
+            # ══ 主内容区（顶栏固定 + 右侧内容独立滚动）══
             with gr.Column(scale=1, elem_classes="main-col"):
                 with gr.Row(elem_classes="topbar"):
+                    gr.HTML(
+                        '<button type="button" class="mobile-nav-toggle" data-agy-nav-toggle '
+                        'aria-label="打开导航菜单" aria-expanded="false">'
+                        + ico("menu", "currentColor", 18) + '</button>'
+                    )
                     page_title = gr.HTML('<div class="page-title">经营总览</div>')
                     gr.HTML('<span class="spacer"></span>')
                     gr.HTML('<span class="topbar-label">当前数据源</span>')
                     header_source = gr.HTML(source_chip())
-                    gr.HTML('<span class="topbar-note">本地运行 · 数据不出端</span>')
+                    user_badge = gr.Markdown("未登录", elem_classes="topbar-label")
+                    logout_btn = gr.Button("退出", variant="secondary", scale=0, elem_classes="secondary")
 
-                # ── 经营总览（ECharts 看板）──
-                with gr.Column(visible=True, elem_classes="page") as page_overview:
-                    with gr.Row():
-                        ov_refresh = gr.Button("刷新图表", variant="secondary", scale=0,
-                                               elem_classes="ic-refresh")
-                    ov_dashboard = gr.HTML(
-                        value=_initial,
-                        html_template=OVD_MARKUP,
-                        css_template=OVD_CSS,
-                        js_on_load=OVD_JS,
-                        apply_default_css=False,
-                        container=False,
-                        padding=False,
-                        elem_classes="ovd-component",
-                    )
-
-                # ── 数据工作台 ──
-                with gr.Column(visible=False, elem_classes="page") as page_data:
-                    gr.HTML('<div class="page-sub">上传 CSV，自动识别字段并映射到标准模型；仅「下单日期」与「销售额」为必填字段。</div>')
-                    with gr.Row(elem_classes="two-col"):
-                        with gr.Column(scale=14, elem_classes="card"):
-                            gr.HTML('<div class="card-header">' + ico("upload", "#10b981", 15) +
-                                    '上传数据文件<span class="card-sub">支持 .csv</span></div>')
-                            gr.HTML('<div class="upload-hint">拖拽文件到此处，或点击选择'
-                                    '<small>单文件 ≤ 50 MB · 自动识别 UTF-8 / GBK 编码</small></div>')
-                            file_input = gr.File(file_types=[".csv"], type="filepath",
-                                                 show_label=False, elem_classes="upload-file")
-                        with gr.Column(scale=10, elem_classes="card dataset-card"):
-                            gr.HTML('<div class="card-header">' + ico("layers", "#0f172a", 15) +
-                                    '当前数据集<span class="tag ok">已载入</span></div>')
-                            dataset_info = gr.HTML(_init_info)
-                    quality_stats = gr.HTML(_init_stats)
-                    with gr.Column(elem_classes="card"):
-                        gr.HTML('<div class="card-header">' + ico("doc", "#0f172a", 15) +
-                                '字段映射<span class="card-sub">原始列 → 标准字段（可编辑）</span></div>')
-                        map_summary = gr.Markdown(_init_summary)
-                        mapping_table = gr.Dataframe(
-                            value=_init_rows,
-                            headers=["原始列名", "标准字段", "状态"],
-                            datatype=["str", "str", "str"],
-                            interactive=True, wrap=True, show_label=False,
-                            elem_classes="mapping-table",
-                        )
-                        with gr.Row(elem_classes="map-actions"):
-                            apply_btn = gr.Button("应用映射", variant="secondary", elem_classes="secondary", scale=0)
-                            reset_btn = gr.Button("重新载入", variant="secondary", elem_classes="secondary", scale=0)
-                        map_status = gr.Markdown("")
-                    with gr.Column(elem_classes="card"):
-                        gr.HTML('<div class="card-header">' + ico("play", "#1e40af", 15) +
-                                '生成分析结果<span class="card-sub">清洗 · RFM 分群 · 训练预测模型，约 1 分钟</span></div>')
-                        with gr.Row():
-                            run_btn = gr.Button("生成分析结果", variant="primary", elem_classes="primary ic-play", scale=2)
-                        pipeline_status = gr.Markdown("")
-                    with gr.Column(elem_classes="card"):
-                        gr.HTML('<div class="card-header">' + ico("chart", "#0f172a", 15) + '分析结果与日志</div>')
-                        pipeline_output = gr.Markdown(
-                            "<div style='color:#64748b;padding:20px;text-align:center;'>生成分析结果后，这里显示产出摘要与执行日志</div>",
-                            elem_classes="output-panel",
-                        )
-
-                with gr.Column(visible=False, elem_classes="page") as page_chat:
-                    gr.HTML('<div class="page-sub">用自然语言提问，自动生成 SQL / 分析结果；基于当前数据集</div>')
-                    with gr.Row(elem_classes="chat-wrap"):
-                        with gr.Column(elem_classes="card-panel chat-panel"):
-                            gr.HTML('<div class="card-header chat-head">对话'
-                                    '<span class="chat-note">数据就绪 · 基于当前数据集</span></div>')
-                            chat_state = gr.State([])
-                            chat_view = gr.HTML(
-                                _chat_bubbles_html([]),
-                                elem_classes="chat-view",
-                                container=False, padding=False, js_on_load=CHAT_JS,
+                with gr.Column(elem_classes="main-scroll"):
+                    # ── 经营总览（ECharts 看板）──
+                    with gr.Column(visible=True, elem_classes="page page-overview") as page_overview:
+                        with gr.Row(elem_classes="ov-toolbar"):
+                            gr.HTML(
+                                '<div class="ov-toolbar-left">'
+                                '<span class="ov-toolbar-sub">实时同步当前激活数据集，点击右侧可重新汇总</span>'
+                                '</div>'
                             )
-                            with gr.Row(elem_classes="chat-input"):
-                                msg_input = gr.Textbox(
-                                    placeholder="输入问题，例如：本月 GMV 是多少？",
-                                    show_label=False, container=False, scale=8,
-                                    elem_classes="chat-text",
+                            ov_refresh = gr.Button(
+                                "刷新图表", variant="secondary", scale=0,
+                                elem_classes="secondary ic-refresh ov-refresh-btn",
+                            )
+                        ov_dashboard = gr.HTML(
+                            value=_initial,
+                            html_template=OVD_MARKUP,
+                            css_template=OVD_CSS,
+                            js_on_load=OVD_JS,
+                            apply_default_css=False,
+                            container=False,
+                            padding=False,
+                            elem_classes="ovd-component",
+                        )
+
+                    # ── 数据导入（三步递进工作台）──
+                    with gr.Column(visible=False, elem_classes="page page-data") as page_data:
+                        gr.HTML('<div class="page-sub">上传 CSV 后自动体检并匹配标准字段；确认「下单日期」与「销售额」后即可全站切换分析。</div>')
+                        with gr.Row(elem_classes="two-col"):
+                            with gr.Column(scale=14, elem_classes="card"):
+                                gr.HTML(
+                                    '<div class="card-header"><span class="step-pill">01</span>'
+                                    + ico("upload", "currentColor", 15)
+                                    + '上传数据文件<span class="card-sub">支持 .csv · ≤ 50 MB · 自动识别 UTF-8 / GBK</span></div>'
                                 )
-                                send_btn = gr.Button("发送", variant="primary", scale=1,
-                                                     elem_classes="chat-send")
-                            gr.HTML('<div class="side-note">对话会携带上下文，回答由本地智能体生成，数据不出本机。</div>')
-                        with gr.Column(elem_classes="card-panel chat-side"):
-                            gr.HTML('<div class="card-header">快捷提问</div>')
-                            q1 = gr.Button(QUICK_QUESTIONS[0], elem_classes="quick-btn")
-                            q2 = gr.Button(QUICK_QUESTIONS[1], elem_classes="quick-btn")
-                            q3 = gr.Button(QUICK_QUESTIONS[2], elem_classes="quick-btn")
-                            q4 = gr.Button(QUICK_QUESTIONS[3], elem_classes="quick-btn")
-                            q5 = gr.Button(QUICK_QUESTIONS[4], elem_classes="quick-btn")
-                            clear_btn = gr.Button("清空对话", variant="secondary", elem_classes="quick-clear")
-
-                # ── 报告中心 ──
-                with gr.Column(visible=False, elem_classes="page") as page_reports:
-                    gr.HTML('<div class="page-hint">选择章节后一键生成综合分析报告，输出 PDF（优先）/ Markdown / HTML，报告绑定当前数据集。</div>')
-                    with gr.Row(elem_classes="report-row"):
-                        with gr.Column(scale=1, elem_classes="stack"):
-                            with gr.Column(elem_classes="card-panel"):
-                                gr.HTML('<div class="card-header">' + ico("doc", "#0f172a", 15) +
-                                        '报告章节 <span class="card-sub">至少选择一项</span></div>')
-                                with gr.Row():
-                                    chk_overview = gr.Checkbox(label="数据概览", value=True)
-                                    chk_customer = gr.Checkbox(label="客户分析 (RFM)", value=True)
-                                with gr.Row():
-                                    chk_sales = gr.Checkbox(label="销售分析", value=True)
-                                    chk_models = gr.Checkbox(label="模型结果", value=True)
-                                with gr.Row():
-                                    chk_features = gr.Checkbox(label="特征洞察", value=True)
-                                    chk_insights = gr.Checkbox(label="AI 业务建议", value=True)
-                                gr.HTML('<div class="card-divider"></div>')
-                                chk_use_llm = gr.Checkbox(label="使用 AI 生成报告叙事", value=True)
-                                report_btn = gr.Button("生成报告", variant="primary", elem_classes="primary ic-play")
-                                report_status = gr.Markdown("")
-                            with gr.Column(elem_classes="card-panel"):
-                                gr.HTML('<div class="card-header">' + ico("download", "#0f172a", 15) +
-                                        '下载文件 <span class="card-sub">生成后出现</span></div>')
-                                report_pdf = gr.File(label="PDF 报告")
-                                report_md = gr.File(label="Markdown 源文件")
-                        with gr.Column(scale=2, elem_classes="card-panel col-report-preview"):
-                            gr.HTML('<div class="card-header">' + ico("eye", "#0f172a", 15) +
-                                    '报告预览 <span class="card-sub">生成后可在卡片内滚动查看</span></div>')
-                            report_preview = gr.HTML(
-                                '<div style="color:#64748b;padding:40px;text-align:center;">' +
-                                '<div style="margin-bottom:14px;">' + ico("doc", "#94a3b8", 44) + '</div>' +
-                                '点击左侧「生成报告」按钮开始</div>',
-                                elem_classes="report-preview",
+                                file_input = gr.File(file_types=[".csv"], type="filepath",
+                                                     show_label=False, elem_classes="upload-file")
+                            with gr.Column(scale=10, elem_classes="card dataset-card"):
+                                gr.HTML(
+                                    '<div class="card-header">'
+                                    + ico("layers", "currentColor", 15)
+                                    + '当前数据集<span class="tag ok">已载入</span></div>'
+                                )
+                                dataset_info = gr.HTML(_init_info)
+                        quality_stats = gr.HTML(_init_stats)
+                        with gr.Column(elem_classes="card"):
+                            gr.HTML(
+                                '<div class="card-header"><span class="step-pill">02</span>'
+                                + ico("sliders", "currentColor", 15)
+                                + '字段映射核验<span class="card-sub">双击「标准字段」列可修改</span></div>'
                             )
+                            gr.HTML('<div class="map-guide">' + STANDARD_FIELD_GUIDE + '</div>')
+                            map_summary = gr.Markdown(_init_summary, elem_classes="map-summary-box")
+                            mapping_table = gr.Dataframe(
+                                value=_init_rows,
+                                headers=["原始列名", "标准字段", "状态"],
+                                datatype=["str", "str", "str"],
+                                interactive=True, wrap=True, show_label=False,
+                                elem_classes="mapping-table",
+                            )
+                            with gr.Row(elem_classes="map-actions"):
+                                apply_btn = gr.Button("应用映射", variant="secondary", elem_classes="secondary ic-check", scale=0)
+                                reset_btn = gr.Button("重新载入", variant="secondary", elem_classes="secondary ic-reset", scale=0)
+                                restore_btn = gr.Button("恢复内置数据", variant="secondary", elem_classes="secondary btn-danger-subtle", scale=0)
+                            map_status = gr.Markdown("")
+                        with gr.Column(elem_classes="card"):
+                            gr.HTML(
+                                '<div class="card-header"><span class="step-pill">03</span>'
+                                + ico("play", "currentColor", 15)
+                                + '生成分析结果<span class="card-sub">执行数据清洗、RFM 客户分群与 AutoML 预测，约需 1 分钟</span></div>'
+                            )
+                            with gr.Row(elem_classes="run-bar"):
+                                run_btn = gr.Button("生成分析结果", variant="primary", elem_classes="primary ic-play", scale=0)
+                            pipeline_status = gr.Markdown("")
+                            gr.HTML('<div class="card-divider"></div>')
+                            pipeline_output = gr.Markdown(
+                                '<div class="empty-state">'
+                                '<div class="empty-state-icon">' + ico("chart", "currentColor", 20) + '</div>'
+                                '<div class="empty-state-title">尚未生成新的分析结果</div>'
+                                '<div class="empty-state-desc">上传 CSV 并确认字段映射后，点击上方「生成分析结果」查看模型摘要与执行日志。</div>'
+                                '</div>',
+                                elem_classes="output-panel",
+                            )
+
+                    # ── 智能对话 ──
+                    with gr.Column(visible=False, elem_classes="page page-chat") as page_chat:
+                        gr.HTML('<div class="page-sub">使用自然语言查询核心指标、拆解退货与客群原因，或触发销量预测；基于当前激活数据集。</div>')
+                        with gr.Row(elem_classes="chat-wrap"):
+                            with gr.Column(elem_classes="card-panel chat-panel"):
+                                gr.HTML(
+                                    '<div class="card-header chat-head">'
+                                    + ico("chat", "currentColor", 15)
+                                    + f'智能问数<span class="chat-note">历史永久保存 · 模型记忆最近 {int(getattr(config, "MAX_HISTORY_TURNS", 6))} 轮</span></div>'
+                                )
+                                chat_state = gr.State([])
+                                with gr.Row():
+                                    conv_selector = gr.Dropdown(
+                                        label="历史会话", choices=[], value=None,
+                                        interactive=True, scale=4, container=False,
+                                    )
+                                    new_conv_btn = gr.Button("新建对话", variant="secondary", scale=1, elem_classes="secondary")
+                                    del_conv_btn = gr.Button("删除", variant="secondary", scale=0, elem_classes="secondary btn-danger-subtle")
+                                with gr.Row():
+                                    rename_input = gr.Textbox(
+                                        placeholder="输入新会话标题后点「重命名」",
+                                        show_label=False, container=False, scale=4,
+                                    )
+                                    rename_conv_btn = gr.Button("重命名", variant="secondary", scale=1, elem_classes="secondary")
+                                    conv_quota_note = gr.Markdown("", elem_classes="side-note")
+                                chat_view = gr.HTML(
+                                    _chat_bubbles_html([]),
+                                    elem_classes="chat-view",
+                                    container=False, padding=False, js_on_load=CHAT_JS,
+                                )
+                                with gr.Row(elem_classes="chat-input"):
+                                    msg_input = gr.Textbox(
+                                        placeholder="输入问题，按 Enter 发送，例如：本月 GMV 是多少？",
+                                        show_label=False, container=False, scale=8,
+                                        elem_classes="chat-text",
+                                    )
+                                    send_btn = gr.Button("发送", variant="primary", scale=1,
+                                                         elem_classes="primary ic-send chat-send")
+                                gr.HTML('<div class="side-note">回答基于只读 SQL 与分析工具生成，数据全程保留在本地。</div>')
+                            with gr.Column(elem_classes="card-panel chat-side"):
+                                gr.HTML(
+                                    '<div class="card-header">'
+                                    + ico("search", "currentColor", 15)
+                                    + '快捷提问<span class="card-sub">点击直接发送</span></div>'
+                                )
+                                gr.HTML(
+                                    '<div class="prompt-search-wrap">'
+                                    '<span class="prompt-search-icon">' + ico("search", "currentColor", 13) + '</span>'
+                                    '<input type="search" class="prompt-search" data-agy-prompt-search '
+                                    'placeholder="筛选快捷问题…" aria-label="筛选快捷问题" />'
+                                    '<button type="button" class="prompt-search-clear" data-agy-prompt-clear aria-label="清空筛选">'
+                                    + ico("close", "currentColor", 13) + '</button>'
+                                    '</div>'
+                                    '<div class="prompt-search-empty" data-agy-prompt-empty>没有匹配的快捷问题，可直接在左侧输入</div>'
+                                )
+                                q1 = gr.Button(QUICK_QUESTIONS[0], elem_classes="quick-btn")
+                                q2 = gr.Button(QUICK_QUESTIONS[1], elem_classes="quick-btn")
+                                q3 = gr.Button(QUICK_QUESTIONS[2], elem_classes="quick-btn")
+                                q4 = gr.Button(QUICK_QUESTIONS[3], elem_classes="quick-btn")
+                                q5 = gr.Button(QUICK_QUESTIONS[4], elem_classes="quick-btn")
+                                gr.HTML('<div class="card-divider"></div>')
+                                clear_btn = gr.Button(
+                                    "清空对话", variant="secondary",
+                                    elem_classes="secondary btn-danger-subtle ic-trash quick-clear",
+                                )
+
+                    # ── 报告中心 ──
+                    with gr.Column(visible=False, elem_classes="page page-reports") as page_reports:
+                        gr.HTML('<div class="page-sub">勾选章节后一键生成综合分析报告，支持在线目录阅览及 PDF / Markdown 导出。</div>')
+                        with gr.Row(elem_classes="report-row"):
+                            with gr.Column(scale=1, elem_classes="stack"):
+                                with gr.Column(elem_classes="card-panel report-checks"):
+                                    gr.HTML(
+                                        '<div class="card-header">'
+                                        + ico("report", "currentColor", 15)
+                                        + '报告章节<span class="card-sub">至少选择一项</span></div>'
+                                    )
+                                    with gr.Column(elem_classes="report-checks-grid"):
+                                        with gr.Row(elem_classes="report-check-row"):
+                                            chk_overview = gr.Checkbox(label="数据概览", value=True, container=False)
+                                            chk_customer = gr.Checkbox(label="客户分析 (RFM)", value=True, container=False)
+                                        with gr.Row(elem_classes="report-check-row"):
+                                            chk_sales = gr.Checkbox(label="销售分析", value=True, container=False)
+                                            chk_models = gr.Checkbox(label="模型结果", value=True, container=False)
+                                        with gr.Row(elem_classes="report-check-row"):
+                                            chk_features = gr.Checkbox(label="特征洞察", value=True, container=False)
+                                            chk_insights = gr.Checkbox(label="AI 业务建议", value=True, container=False)
+                                    gr.HTML('<div class="card-divider"></div>')
+                                    chk_use_llm = gr.Checkbox(
+                                        label="使用 AI 生成报告叙事", value=True,
+                                        container=False,
+                                        elem_classes="report-llm-toggle",
+                                    )
+                                    chk_force_refresh = gr.Checkbox(
+                                        label="强制重新生成（忽略缓存）", value=False,
+                                        container=False,
+                                    )
+                                    report_btn = gr.Button("生成报告", variant="primary", elem_classes="primary ic-play")
+                                    with gr.Accordion("执行日志", open=False, elem_classes="report-log-accordion"):
+                                        report_status = gr.Markdown("点击「生成报告」后在此查看进度日志。")
+                                with gr.Column(elem_classes="card-panel report-downloads-card"):
+                                    gr.HTML(
+                                        '<div class="card-header">'
+                                        + ico("download", "currentColor", 15)
+                                        + '下载文件<span class="card-sub">生成后可下载</span></div>'
+                                    )
+                                    report_pdf = gr.File(
+                                        label="PDF 报告", height=74,
+                                        elem_classes="report-download-file",
+                                    )
+                                    report_md = gr.File(
+                                        label="Markdown 源文件", height=74,
+                                        elem_classes="report-download-file",
+                                    )
+                            with gr.Column(scale=2, elem_classes="card-panel col-report-preview"):
+                                gr.HTML(
+                                    '<div class="card-header">'
+                                    + ico("eye", "currentColor", 15)
+                                    + '报告预览<span class="card-sub">生成后可通过顶部目录快速跳转章节</span></div>'
+                                )
+                                report_preview = gr.HTML(
+                                    '<div class="empty-state">'
+                                    '<div class="empty-state-icon">' + ico("report", "currentColor", 22) + '</div>'
+                                    '<div class="empty-state-title">尚未生成报告</div>'
+                                    '<div class="empty-state-desc">在左侧选择需要包含的分析章节并点击「生成报告」，即可在此阅览完整排版与图表。</div>'
+                                    '</div>',
+                                    elem_classes="report-preview",
+                                )
+
+                    # ── 用户中心（个人资料 / 改密与强退 / 用量 / 审计 / 管理员管理）──
+                    with gr.Column(visible=False, elem_classes="page page-account") as page_account:
+                        gr.HTML('<div class="page-sub">管理个人资料、密码安全、会话配额与操作审计记录。</div>')
+                        with gr.Row():
+                            with gr.Column(scale=1, elem_classes="card-panel"):
+                                gr.HTML('<div class="card-header">个人资料</div>')
+                                acc_display_name = gr.Textbox(label="显示名 / 姓名")
+                                acc_email = gr.Textbox(label="邮箱（选填）")
+                                acc_save_btn = gr.Button("保存资料", variant="primary", elem_classes="primary")
+                                acc_profile_status = gr.Markdown("")
+                                gr.HTML('<div class="card-divider"></div>')
+                                gr.HTML('<div class="card-header">工作空间与配额</div>')
+                                acc_usage_md = gr.Markdown("请先点击刷新查看用量。")
+                                acc_refresh_btn = gr.Button("刷新账号信息", variant="secondary", elem_classes="secondary")
+                            with gr.Column(scale=1, elem_classes="card-panel"):
+                                gr.HTML('<div class="card-header">账号安全</div>')
+                                acc_old_pw = gr.Textbox(label="原密码", type="password")
+                                acc_new_pw = gr.Textbox(label="新密码（≥8位，含字母与数字）", type="password")
+                                acc_confirm_pw = gr.Textbox(label="确认新密码", type="password")
+                                with gr.Row():
+                                    acc_pw_btn = gr.Button("修改密码", variant="primary", elem_classes="primary")
+                                    acc_revoke_btn = gr.Button("退出所有设备", variant="secondary", elem_classes="secondary btn-danger-subtle")
+                                acc_sec_status = gr.Markdown("")
+                        with gr.Column(elem_classes="card-panel"):
+                            gr.HTML('<div class="card-header">最近操作审计日志（脱敏）</div>')
+                            acc_audit_table = gr.Dataframe(
+                                headers=["时间", "操作", "详情"],
+                                interactive=False,
+                                wrap=True,
+                            )
+                        with gr.Accordion("管理员专区：团队账号管理", open=False, visible=False) as acc_admin_panel:
+                            acc_users_table = gr.Dataframe(
+                                headers=["用户ID", "用户名", "显示名", "角色", "状态", "最近登录"],
+                                interactive=False,
+                            )
+                            with gr.Row():
+                                adm_target_uid = gr.Textbox(label="目标用户ID", scale=2)
+                                adm_temp_pw = gr.Textbox(label="临时密码（重置时填写）", type="password", scale=2)
+                            with gr.Row():
+                                adm_disable_btn = gr.Button("停用账号", variant="secondary", elem_classes="secondary btn-danger-subtle")
+                                adm_enable_btn = gr.Button("启用账号", variant="secondary", elem_classes="secondary")
+                                adm_reset_btn = gr.Button("重置密码", variant="primary", elem_classes="primary")
+                            adm_status = gr.Markdown("")
 
         # ══ 事件绑定（统一放在组件定义之后）══
         overview_outputs = [ov_dashboard]
         page_map = {
             "overview": page_overview, "data": page_data, "chat": page_chat,
-            "reports": page_reports,
+            "reports": page_reports, "account": page_account,
         }
         for key, btn in nav_buttons.items():
             btn.click(
@@ -1127,23 +1541,122 @@ def build_ui():
             [mapping_table, dataset_info, quality_stats, map_summary],
         )
         reset_btn.click(
+            reload_mapping, [file_input],
+            [mapping_table, dataset_info, quality_stats, map_summary, map_status],
+        )
+        restore_btn.click(
             reset_all, None,
             [pipeline_output, pipeline_status, header_source,
-             dataset_info, quality_stats, mapping_table, map_summary],
+             dataset_info, quality_stats, mapping_table, map_summary,
+             file_input, map_status],
         ).then(refresh_visualization, None, overview_outputs)
         ov_refresh.click(refresh_visualization, None, overview_outputs)
 
-        send_btn.click(chat_step, [msg_input, chat_state], [chat_view, chat_state, msg_input])
-        msg_input.submit(chat_step, [msg_input, chat_state], [chat_view, chat_state, msg_input])
+        login_outputs = [
+            auth_token_state, active_dataset_state, active_conv_state,
+            auth_status, auth_panel, main_shell, user_badge,
+            conv_selector, chat_view, chat_state, header_source,
+        ]
+        login_btn.click(_auth_login, [auth_username, auth_password], login_outputs)
+        register_btn.click(_auth_register, [auth_username, auth_password], login_outputs)
+        logout_btn.click(
+            _auth_logout, None,
+            [
+                auth_token_state, active_dataset_state, active_conv_state,
+                auth_status, auth_panel, main_shell, user_badge,
+                conv_selector, chat_view, chat_state,
+            ],
+        )
+
+        conv_selector.change(
+            _tenant_load_conv,
+            [conv_selector, auth_token_state, active_dataset_state],
+            [chat_view, chat_state, active_conv_state],
+        )
+        new_conv_btn.click(
+            _tenant_new_conv,
+            [auth_token_state, active_dataset_state],
+            [chat_view, chat_state, active_conv_state, conv_selector, conv_quota_note],
+        )
+        rename_conv_btn.click(
+            _tenant_rename_conv,
+            [rename_input, active_conv_state, auth_token_state, active_dataset_state],
+            [conv_selector, conv_quota_note],
+        )
+        del_conv_btn.click(
+            _tenant_delete_conv,
+            [active_conv_state, auth_token_state, active_dataset_state],
+            [chat_view, chat_state, active_conv_state, conv_selector, conv_quota_note],
+        )
+
+        # 用户中心事件绑定
+        acc_outputs = [
+            acc_display_name, acc_email, acc_usage_md, acc_audit_table,
+            acc_admin_panel, acc_users_table, adm_status,
+        ]
+        nav_buttons["account"].click(
+            _load_account_panel,
+            [auth_token_state, active_dataset_state],
+            acc_outputs,
+        )
+        acc_refresh_btn.click(
+            _load_account_panel,
+            [auth_token_state, active_dataset_state],
+            acc_outputs,
+        )
+        acc_save_btn.click(
+            _save_profile_step,
+            [acc_display_name, acc_email, auth_token_state],
+            [acc_profile_status, user_badge],
+        )
+        acc_pw_btn.click(
+            _change_password_step,
+            [acc_old_pw, acc_new_pw, acc_confirm_pw, auth_token_state],
+            [auth_token_state, acc_sec_status, acc_old_pw, acc_new_pw, acc_confirm_pw],
+        )
+        acc_revoke_btn.click(
+            _revoke_all_step,
+            [auth_token_state],
+            [auth_token_state, auth_status, auth_panel, main_shell],
+        )
+        adm_disable_btn.click(
+            lambda uid, tok: _admin_toggle_user_step(uid, False, tok),
+            [adm_target_uid, auth_token_state],
+            [acc_users_table, adm_status],
+        )
+        adm_enable_btn.click(
+            lambda uid, tok: _admin_toggle_user_step(uid, True, tok),
+            [adm_target_uid, auth_token_state],
+            [acc_users_table, adm_status],
+        )
+        adm_reset_btn.click(
+            _admin_reset_pw_step,
+            [adm_target_uid, adm_temp_pw, auth_token_state],
+            [adm_status, adm_temp_pw],
+        )
+
+        send_btn.click(
+            _tenant_chat_step,
+            [msg_input, chat_state, auth_token_state, active_dataset_state, active_conv_state],
+            [chat_view, chat_state, msg_input, active_conv_state, conv_selector],
+        )
+        msg_input.submit(
+            _tenant_chat_step,
+            [msg_input, chat_state, auth_token_state, active_dataset_state, active_conv_state],
+            [chat_view, chat_state, msg_input, active_conv_state, conv_selector],
+        )
         clear_btn.click(clear_chat_step, None, [chat_view, chat_state, msg_input])
         for _btn, _q in zip([q1, q2, q3, q4, q5], QUICK_QUESTIONS):
-            _btn.click(lambda _history, _question=_q: chat_step(_question, _history),
-                       [chat_state], [chat_view, chat_state, msg_input])
+            _btn.click(
+                lambda _history, _tok, _ds, _cid, _question=_q: _tenant_chat_step(_question, _history, _tok, _ds, _cid),
+                [chat_state, auth_token_state, active_dataset_state, active_conv_state],
+                [chat_view, chat_state, msg_input, active_conv_state, conv_selector],
+            )
 
         report_btn.click(
-            generate_report,
+            _tenant_generate_report,
             [chk_overview, chk_customer, chk_sales, chk_models, chk_features,
-             chk_insights, chk_use_llm],
+             chk_insights, chk_use_llm, chk_force_refresh, auth_token_state, active_dataset_state],
             [report_preview, report_pdf, report_md, report_status],
         )
 
@@ -1161,5 +1674,7 @@ if __name__ == "__main__":
         server_port=7862,
         inbrowser=False,
         share=False,
+        theme=APP_THEME,
         css=CSS_THEME,
+        js=CLIENT_UX_JS,
     )
