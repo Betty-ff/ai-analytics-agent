@@ -221,3 +221,28 @@ def basis_label(metrics: Sequence[Mapping[str, Any]] | None = None) -> str:
 def footnote(metrics: Sequence[Mapping[str, Any]] | None = None) -> str:
     _, wide, _ = _context(metrics)
     return _FOOTNOTES["wide" if wide else "builtin"]
+
+
+def build_overview_payload_for_dataset(
+    db_path: str | Path,
+    metrics_path: str | Path,
+    artifacts_dir: str | Path,
+) -> dict:
+    """为指定租户/数据集生成独立的经营总览口径载荷，不依赖全局 config 状态。"""
+    import json
+    from analytics.visualization_module import generate_all_charts
+
+    resolved_metrics = Path(metrics_path)
+    metrics = json.loads(resolved_metrics.read_text(encoding="utf-8"))
+    kpis = governed_kpis(metrics=metrics, db_path=db_path)
+    charts_gov = governed_charts(metrics=metrics, db_path=db_path)
+    plotly_charts = generate_all_charts(data_dir=str(artifacts_dir), db_path=str(db_path))
+    is_wide = resolved_metrics.name == "wide_metrics.json"
+    return {
+        "kpis": kpis,
+        "governed_charts": charts_gov,
+        "plotly_charts": plotly_charts,
+        "basis_label": basis_label(wide=is_wide),
+        "footnote": footnote(wide=is_wide),
+        "is_wide": is_wide,
+    }

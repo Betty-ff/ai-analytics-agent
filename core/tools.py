@@ -36,9 +36,9 @@ _df_sample = None
 _last_rfm_summary = None  # 缓存 RFM 摘要供 Agent 引用
 
 
-def _ensure_loaded():
-    """惰性加载模型和数据（使用 config 中的当前路径）"""
-    global _sales_model, _return_model, _feature_names, _rfm_data, _df_sample, _last_rfm_summary
+def _ensure_sales_loaded():
+    """按需加载销售预测模型与特征名（缺失的退货模型不阻塞销售类工具）。"""
+    global _sales_model, _feature_names
 
     if _sales_model is None:
         path = config.SALES_MODEL_PATH
@@ -46,17 +46,16 @@ def _ensure_loaded():
             raise FileNotFoundError(f"未找到销售预测模型: {path}")
         _sales_model = joblib.load(path)
 
-    if _return_model is None:
-        path = config.RETURN_MODEL_PATH
-        if not os.path.exists(path):
-            raise FileNotFoundError(f"未找到退货预测模型: {path}")
-        _return_model = joblib.load(path)
-
     if _feature_names is None:
         path = config.FEATURE_NAMES_PATH
         if not os.path.exists(path):
             raise FileNotFoundError(f"未找到特征名称: {path}")
         _feature_names = joblib.load(path)
+
+
+def _ensure_rfm_loaded():
+    """按需加载客户分群结果。"""
+    global _rfm_data, _last_rfm_summary
 
     if _rfm_data is None:
         path = config.CUSTOMER_SEGMENTS_PATH
@@ -64,6 +63,11 @@ def _ensure_loaded():
             _rfm_data = pd.read_csv(path)
             if _last_rfm_summary is None:
                 _last_rfm_summary = _build_rfm_summary(_rfm_data)
+
+
+def _ensure_sample_loaded():
+    """按需加载清洗后的样本数据（用于预测演示 / 退货统计）。"""
+    global _df_sample
 
     if _df_sample is None:
         path = config.CLEANED_DATA_PATH
@@ -74,6 +78,13 @@ def _ensure_loaded():
             if 'returned' in df.columns and df['returned'].dtype == 'object':
                 df['returned'] = df['returned'].map({'Yes': 1, 'No': 0})
             _df_sample = df
+
+
+def _ensure_loaded():
+    """兼容旧调用：加载全部当前可用产物，缺失的返回模型不报错。"""
+    _ensure_sales_loaded()
+    _ensure_rfm_loaded()
+    _ensure_sample_loaded()
 
 
 def reload_from_dir(data_dir: str = None, reset: bool = False):
@@ -144,7 +155,8 @@ def predict_sales(description: str = "") -> str:
     返回格式：样本序号 + 预测销售额 + 实际销售额（如有）。
     """
     try:
-        _ensure_loaded()
+        _ensure_sales_loaded()
+        _ensure_sample_loaded()
         if _df_sample is None:
             return "[错误] 未找到清洗后的数据文件，无法取样预测"
 
@@ -190,7 +202,7 @@ def customer_segmentation(query: str = "") -> str:
     - "high" / "高价值"：只看高价值客户
     """
     try:
-        _ensure_loaded()
+        _ensure_rfm_loaded()
         if _rfm_data is None:
             return "[错误] 未找到客户分群数据"
 
@@ -239,7 +251,11 @@ def return_prediction(description: str = "") -> str:
     无需参数。
     """
     try:
-        _ensure_loaded()
+        _ensure_sample_loaded()
+        if _df_sample is None or 'returned' not in _df_sample.columns:
+            return ("[提示] 当前数据集不包含退货字段（returned），"
+                    "无法统计退货率或做退货预测；请先用 query_ecommerce_database "
+                    "查询当前数据集中存在的字段与指标。")
 
         lines = ["## 📦 退货情况分析\n"]
 
@@ -282,7 +298,12 @@ def diagnose_returns(description: str = "") -> str:
     需要系统化退货分析的场景。无需参数。
     """
     try:
-        result = run_returns_diagnosis(config.ECOMMERCE_DB_PATH)
+        if config.is_using_dynamic():
+            return ("# 退货诊断\n\n当前数据源为用户上传数据集（宽表 sales），"
+                    "四步退货诊断流程仅支持内置五表数据。请改用 "
+                    "query_ecommerce_database 查询当前数据集的字段与退货相关指标；"
+                    "若当前数据集缺少退货字段，请如实说明。")
+        result = run_returns_diagnosis(config.get_active_db_path())
         return format_diagnosis_markdown(result, "退货诊断")
     except Exception as e:
         return f"# 退货诊断\n\n诊断失败：{str(e)}"
@@ -302,7 +323,12 @@ def diagnose_gmv(description: str = "") -> str:
     需要系统化销售分析的场景。无需参数。
     """
     try:
-        result = run_gmv_diagnosis(config.ECOMMERCE_DB_PATH)
+        if config.is_using_dynamic():
+            return ("# GMV 诊断\n\n当前数据源为用户上传数据集（宽表 sales），"
+                    "四步 GMV 诊断流程仅支持内置五表数据。请改用 "
+                    "query_ecommerce_database 查询当前数据集的 GMV、品类/地区分布与月度趋势，"
+                    "再基于查询结果给出解读。")
+        result = run_gmv_diagnosis(config.get_active_db_path())
         return format_diagnosis_markdown(result, "GMV 诊断")
     except Exception as e:
         return f"# GMV 诊断\n\n诊断失败：{str(e)}"
@@ -322,7 +348,7 @@ def feature_importance(query: str = "10") -> str:
     - query: 显示前 N 个重要特征，如 "5" 或 "10"（默认 10）
     """
     try:
-        _ensure_loaded()
+        _ensure_sales_loaded()
 
         top_n = int(query) if query and query.isdigit() else 10
         top_n = min(top_n, 30)
@@ -370,10 +396,24 @@ _sql_measures = json.loads(
 _sql_dimensions = json.loads(
     Path(config.SQL_DIMENSIONS_PATH).read_text(encoding="utf-8")
 )
-_sql_model_callable = create_ollama_model_callable(
-    temperature=0.0,
-    num_predict=512,
-)
+def _lazy_sql_model_callable(prompt: str) -> str:
+    """延迟解析活跃 LLM 配置，避免导入期急切实例化远程客户端。"""
+    callable_fn = create_ollama_model_callable(
+        temperature=0.0,
+        num_predict=512,
+    )
+    return callable_fn(prompt)
+
+
+def _lazy_reranker_callable(query_text: str, candidates: list):
+    """延迟初始化 LLM 重排器。"""
+    reranker = create_llm_reranker()
+    if reranker is None:
+        return candidates
+    return reranker(query_text, candidates)
+
+
+_sql_model_callable = _lazy_sql_model_callable
 
 # 受控指标动态加载：切换数据源后 get_active_metrics_path 指向宽表版指标，
 # 这里按路径缓存、按需重读，实现「换数据不换口径」。
@@ -399,8 +439,8 @@ def _get_sql_schema_context() -> str:
         try:
             return build_schema_context(config.get_active_db_path(), "sales")
         except Exception:
-            # Schema 探测失败时退回静态 Schema，真正的 SQL 错误由工具返回。
-            return _static_schema_context
+            # 绝不能退回内置五表 Schema，否则模型会按内置表结构生成错误 SQL。
+            return "（当前上传数据集的表结构读取失败，请先用 SELECT name FROM sqlite_master 确认表结构）"
     return _static_schema_context
 
 
@@ -462,6 +502,17 @@ ALL_TOOLS = [
     search_metric_knowledge,
 ]
 
+# 上传数据集（宽表 sales）模式下的工具集：
+# 只保留针对当前数据集的查询/ML 工具；五表诊断工具（diagnose_*）与内置知识库
+# （search_metric_knowledge）的数据范围是内置示例数据，动态模式下不能暴露给模型。
+DYNAMIC_TOOLS = [
+    predict_sales,
+    customer_segmentation,
+    return_prediction,
+    feature_importance,
+    query_ecommerce_database,
+]
+
 TOOL_DESCRIPTIONS = {
     "predict_sales": "预测订单销售额，基于用户/商品特征",
     "customer_segmentation": "RFM 客户分群：高价值、潜力、一般、流失风险",
@@ -476,3 +527,101 @@ TOOL_DESCRIPTIONS = {
         "检索指标口径、Schema 说明、分析报告和数据限制，并返回来源"
     ),
 }
+
+
+_SCOPED_TOOLS_LOCK = None
+_SCOPED_TOOLS_CACHE = None
+_SCOPED_TOOLS_MAX_CACHE = 32
+
+
+def build_tools_for_dataset(
+    *,
+    db_path: str | Path,
+    artifacts_dir: str | Path,
+    is_dynamic: bool,
+    metrics_path: str | Path | None = None,
+    schema_pack: str = "builtin",
+    version_key: str = "",
+) -> list:
+    """为指定租户/数据集构建独立闭包的工具集（线程安全 LRU 缓存）。
+
+    绝不读写全局 ``config._using_dynamic`` 或模块级 ``_sales_model``。
+    """
+    import threading
+    from collections import OrderedDict
+
+    global _SCOPED_TOOLS_LOCK, _SCOPED_TOOLS_CACHE
+    if _SCOPED_TOOLS_LOCK is None:
+        _SCOPED_TOOLS_LOCK = threading.Lock()
+    if _SCOPED_TOOLS_CACHE is None:
+        _SCOPED_TOOLS_CACHE = OrderedDict()
+
+    resolved_db = str(Path(db_path).resolve())
+    resolved_art = str(Path(artifacts_dir).resolve())
+    resolved_metrics = str(
+        Path(
+            metrics_path
+            or (config.WIDE_METRICS_PATH if is_dynamic else config.SQL_METRICS_PATH)
+        ).resolve()
+    )
+    if not version_key:
+        try:
+            version_key = str(Path(resolved_db).stat().st_mtime_ns)
+        except OSError:
+            version_key = "0"
+
+    cache_key = (resolved_db, resolved_art, bool(is_dynamic), resolved_metrics, schema_pack, version_key)
+    with _SCOPED_TOOLS_LOCK:
+        cached = _SCOPED_TOOLS_CACHE.get(cache_key)
+        if cached is not None:
+            _SCOPED_TOOLS_CACHE.move_to_end(cache_key)
+            return list(cached)
+
+    scoped_metrics = json.loads(Path(resolved_metrics).read_text(encoding="utf-8"))
+
+    def _get_scoped_db_path() -> str:
+        return resolved_db
+
+    def _get_scoped_metrics():
+        return scoped_metrics
+
+    def _get_scoped_schema() -> str:
+        if is_dynamic:
+            try:
+                return build_schema_context(resolved_db, "sales")
+            except Exception:
+                return "（当前上传数据集的表结构读取失败，请先用 SELECT name FROM sqlite_master 确认表结构）"
+        return _static_schema_context
+
+    def _get_scoped_measures():
+        return None if is_dynamic else _sql_measures
+
+    def _get_scoped_dimensions():
+        return None if is_dynamic else _sql_dimensions
+
+    scoped_sql_tool = create_sql_query_tool(
+        _get_scoped_db_path,
+        _get_scoped_schema,
+        _sql_model_callable,
+        metrics=_get_scoped_metrics,
+        measures=_get_scoped_measures,
+        dimensions=_get_scoped_dimensions,
+    )
+
+    tools_list = [
+        predict_sales,
+        customer_segmentation,
+        return_prediction,
+        feature_importance,
+        scoped_sql_tool,
+    ]
+    if not is_dynamic:
+        tools_list.extend([diagnose_returns, diagnose_gmv, search_metric_knowledge])
+
+    with _SCOPED_TOOLS_LOCK:
+        _SCOPED_TOOLS_CACHE[cache_key] = list(tools_list)
+        _SCOPED_TOOLS_CACHE.move_to_end(cache_key)
+        while len(_SCOPED_TOOLS_CACHE) > _SCOPED_TOOLS_MAX_CACHE:
+            _SCOPED_TOOLS_CACHE.popitem(last=False)
+
+    return list(tools_list)

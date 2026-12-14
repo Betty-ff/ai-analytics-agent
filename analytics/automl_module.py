@@ -6,7 +6,12 @@ AutoML 模块 — 使用 FLAML 自动训练并对比多模型
 import os
 import pandas as pd
 import numpy as np
-from config import CLEANED_DATA_PATH, AUTOML_TIME_BUDGET
+from config import CLEANED_DATA_PATH, AUTOML_TIME_BUDGET, STORAGE_LOGS_DIR
+
+
+def _automl_log_path(filename: str) -> str:
+    os.makedirs(STORAGE_LOGS_DIR, exist_ok=True)
+    return os.path.join(STORAGE_LOGS_DIR, filename)
 
 
 def load_data(data_path: str = None):
@@ -72,7 +77,7 @@ def run_automl_classification(time_budget=AUTOML_TIME_BUDGET, df=None, data_path
         "time_budget": time_budget,
         "metric": "roc_auc",
         "task": "classification",
-        "log_file_name": "automl_classification.log",
+        "log_file_name": _automl_log_path("automl_classification.log"),
         "seed": 42,
         "n_jobs": -1,
     }
@@ -125,7 +130,7 @@ def run_automl_regression(time_budget=AUTOML_TIME_BUDGET, df=None, data_path=Non
         "time_budget": time_budget,
         "metric": "r2",
         "task": "regression",
-        "log_file_name": "automl_regression.log",
+        "log_file_name": _automl_log_path("automl_regression.log"),
         "seed": 42,
         "n_jobs": -1,
     }

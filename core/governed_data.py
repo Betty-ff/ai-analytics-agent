@@ -43,7 +43,10 @@ def _order_metrics(db_path: str | Path) -> pd.DataFrame:
 
 def governed_category_return_rates(db_path: str | Path | None = None) -> list[dict]:
     """按品类计算有效订单退货率，与 `category_return_rate` 指标同口径。"""
-    active = Path(db_path or config.get_active_db_path())
+    active = Path(db_path or config.get_active_db_path()).resolve()
+    builtin = Path(config.ECOMMERCE_DB_PATH).resolve()
+    if active != builtin:
+        return []
     query = """
         SELECT
             p.category AS category,
@@ -66,7 +69,10 @@ def governed_category_return_rates(db_path: str | Path | None = None) -> list[di
     return rows
 
 
-def enrich_governed_order_frame(df: pd.DataFrame | None) -> pd.DataFrame | None:
+def enrich_governed_order_frame(
+    df: pd.DataFrame | None,
+    db_path: str | Path | None = None,
+) -> pd.DataFrame | None:
     """返回带 `is_valid` 的订单明细；条件不满足时原样返回。"""
     if df is None or len(df) == 0 or "order_id" not in df.columns:
         return df
@@ -75,7 +81,7 @@ def enrich_governed_order_frame(df: pd.DataFrame | None) -> pd.DataFrame | None:
         return df
 
     try:
-        active = Path(config.get_active_db_path()).resolve()
+        active = Path(db_path or config.get_active_db_path()).resolve()
         builtin = Path(config.ECOMMERCE_DB_PATH).resolve()
         if active != builtin:
             return df

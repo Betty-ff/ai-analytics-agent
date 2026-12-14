@@ -8,9 +8,9 @@ from dataclasses import replace
 from pathlib import Path
 
 from langchain.agents import create_agent
+import config
 from config import (
     AGENT_TEMPERATURE,
-    ECOMMERCE_DB_PATH,
     INTENT_ROUTER_MODE,
     KNOWLEDGE_ROUTER_MODE,
     KNOWLEDGE_PLAN_MIN_CONFIDENCE,
@@ -37,7 +37,8 @@ from sql_rag.semantic_intent import (
     classify_semantic_intent,
     select_hybrid_intent,
 )
-from core.tools import ALL_TOOLS, search_metric_knowledge
+from core.tools import ALL_TOOLS, DYNAMIC_TOOLS, search_metric_knowledge
+from sql_rag.schema_introspection import build_schema_context
 
 _METRIC_ALIASES = json.loads(
     Path(SQL_METRIC_ALIASES_PATH).read_text(encoding="utf-8")
@@ -55,7 +56,7 @@ BASELINE_ANCHORS = (
 
 # 多轮对话历史预处理参数：历史仅用于理解指代，涉及数据必须每轮重查。
 # 剥离 base64 图（防撑爆 context）+ 截断单条长度 + 限制保留的最近轮数。
-MAX_HISTORY_TURNS = 4
+MAX_HISTORY_TURNS = getattr(config, "MAX_HISTORY_TURNS", 6)
 MAX_HISTORY_CHARS = 2000
 
 # ═══════════════════════════════════════════════════
@@ -95,6 +96,48 @@ SYSTEM_PROMPT = """你是一名电商数据分析平台的 AI 智能助手，名
 16. 涉及「趋势 / 月度 / 时间变化 / 走势」的问题时，罗列数据后必须继续分析：① 说明整体趋势方向（上升/下降/平稳）；② 指出峰值、谷值及明显异常的月份；③ 若末月数据显著低于其他月份（如不足平时的三分之一），须提醒可能为数据截断或不完整。禁止只罗列数字、不做任何解读。
 17. 多轮对话时，历史对话仅用于理解指代和上下文（如追问「那 Pet 品类呢」中的「Pet」指上一轮提到的品类）。涉及具体数据时必须重新调用对应工具查询，不得直接复用历史回答中的数字。
 18. 用户问题若未指明要查询的指标或分析对象（如「帮我分析一下」「最近数据怎么样」「有什么发现」），先简短追问澄清关键信息（要查什么指标、什么时间范围、什么对象），一次聚焦 1-2 个最关键缺失点，不要盲目猜一个指标就查数；若问题已含明确指标或对象（如「销售情况」「退货」「GMV」已有明确口径），则直接处理，不要为澄清而澄清。""".replace("{BASELINE_ANCHORS}", BASELINE_ANCHORS)
+
+DYNAMIC_SYSTEM_PROMPT_TEMPLATE = """你是一名电商数据分析平台的 AI 智能助手，名字叫「数智助手」。
+
+当前数据源：用户上传并已重新分析的电商数据集（SQLite 宽表 sales）。所有事实、指标与数字必须以当前数据集为准，绝对禁止使用内置示例数据的任何数字、品类或基线。
+
+当前数据表结构：
+{schema}
+
+可用工具：
+- query_ecommerce_database: 查询当前上传数据集。订单、客户、商品、金额、分类、地区、趋势和分组统计问题必须优先使用该工具
+- predict_sales: 预测订单销售额
+- customer_segmentation: 查看客户 RFM 分群
+- return_prediction: 退货率分析（仅当当前数据集包含退货字段 returned 时可用）
+- feature_importance: 查看对销售额影响最大的特征
+
+工作规则：
+1. 涉及数据事实、指标、金额、订单、客户、商品、分类、地区或分组统计时，必须调用 query_ecommerce_database，不得凭记忆回答
+2. 指标查询命中受控指标时，以工具返回的 metric_layer 结果为准，不要自行编写 SQL
+3. 只有指标层返回 UNSUPPORTED 时，工具才会使用只读 Text-to-SQL
+4. 调用 query_ecommerce_database 时，question 参数必须传用户原始中文问题，不得改写为 SQL
+5. 工具返回的英文枚举值必须原样保留，不得自行翻译或替换
+6. 指标定义或口径问题以 query_ecommerce_database 返回的指标说明及实际查询结果为准
+7. 预测、分群和特征重要性问题调用对应专用工具；工具返回不适用或未找到时如实说明，不得改用内置示例数据
+8. 用户问多个问题时逐一回答，每个问题调用对应工具；每次调用一个工具，观察结果后继续
+9. 用中文输出，必须包含工具返回的具体数字，不得编造数据
+10. 如果工具返回 error、unsupported 或数据限制，必须如实说明
+11. 不要引用内置示例数据的基线（例如订单 3000、GMV 994 万、退货率 7.4% 或 Pet 等内置品类），也不要追加与当前数据集无关的基线对比
+12. 当前数据集没有的字段或指标（例如缺少 returned 列时的退货率）必须明确说明当前数据集不包含该字段，不得用其它数据代替
+13. 涉及趋势/月度问题时，罗列数据后说明整体趋势方向并指出峰值、谷值或异常月份；若末月数据明显不完整须提醒
+14. 多轮对话时，历史仅用于理解指代；涉及具体数据必须重新调用对应工具查询，不得复用历史回答中的数字
+15. 问题未指明要查询的指标或对象时先简短追问澄清；已有明确指标或对象时直接处理
+"""
+
+
+def build_dynamic_system_prompt() -> str:
+    """上传数据集模式：只暴露当前数据集的 Schema，不注入内置基线知识。"""
+    try:
+        schema = build_schema_context(config.get_active_db_path(), "sales")
+    except Exception:
+        schema = "（表结构读取失败，请先用 SELECT name FROM sqlite_master 确认表结构）"
+    return DYNAMIC_SYSTEM_PROMPT_TEMPLATE.replace("{schema}", schema)
+
 
 def _normalized_question(question: str) -> str:
     return re.sub(r"\s+", "", (question or "").casefold())
@@ -505,17 +548,52 @@ def _trace_result(result: tuple, *, return_trace: bool) -> tuple:
 # 创建 Agent
 # ═══════════════════════════════════════════════════
 
-def create_my_agent():
-    """创建 Agent 实例"""
+def create_my_agent(
+    *,
+    db_path: str | Path | None = None,
+    artifacts_dir: str | Path | None = None,
+    is_dynamic: bool | None = None,
+    metrics_path: str | Path | None = None,
+    schema_pack: str = "builtin",
+    version_key: str = "",
+):
+    """创建 Agent 实例（传入 db_path/artifacts_dir/is_dynamic 时走租户隔离工具集）。"""
+    from core.tools import build_tools_for_dataset
+
     llm = create_chat_model(
         temperature=AGENT_TEMPERATURE,
         max_tokens=4096,
     )
 
+    use_scoped = db_path is not None or artifacts_dir is not None or is_dynamic is not None
+    if use_scoped:
+        scoped_dynamic = bool(is_dynamic)
+        scoped_db = str(db_path or config.get_active_db_path())
+        scoped_art = str(artifacts_dir or config.get_artifacts_dir())
+        tools = build_tools_for_dataset(
+            db_path=scoped_db,
+            artifacts_dir=scoped_art,
+            is_dynamic=scoped_dynamic,
+            metrics_path=metrics_path,
+            schema_pack=schema_pack,
+            version_key=version_key,
+        )
+        system_prompt = (
+            DYNAMIC_SYSTEM_PROMPT_TEMPLATE.format(schema=build_schema_context(scoped_db, "sales"))
+            if scoped_dynamic
+            else SYSTEM_PROMPT
+        )
+    elif config.is_using_dynamic():
+        tools = DYNAMIC_TOOLS
+        system_prompt = build_dynamic_system_prompt()
+    else:
+        tools = ALL_TOOLS
+        system_prompt = SYSTEM_PROMPT
+
     agent = create_agent(
         model=llm,
-        tools=ALL_TOOLS,
-        system_prompt=SYSTEM_PROMPT,
+        tools=tools,
+        system_prompt=system_prompt,
     )
 
     return agent
@@ -599,7 +677,7 @@ def finalize_answer(messages, rag_tool_results=None):
         messages,
         guard_model,
         rag_tool_results=rag_tool_results,
-        trusted_context=BASELINE_ANCHORS,
+        trusted_context="" if config.is_using_dynamic() else BASELINE_ANCHORS,
     )
     if _looks_like_raw_dump(answer):
         answer = _naturalize_answer(answer, guard_model)
@@ -680,17 +758,46 @@ def _append_diagnosis_charts(answer: str, messages) -> str:
     （幂等、毫秒级），保证图与报告文字数字一致。失败时静默降级为纯文字。
     """
     kind = _diagnosis_kind(messages)
-    if not kind:
+    if not kind or config.is_using_dynamic():
         return answer
     try:
         run = run_returns_diagnosis if kind == "returns" else run_gmv_diagnosis
-        result = run(ECOMMERCE_DB_PATH, advice_callable=lambda p: "")
+        result = run(config.get_active_db_path(), advice_callable=lambda p: "")
         charts_md = charts_as_markdown(result)
         if charts_md:
             return f"{answer}\n\n{charts_md}"
     except Exception:
         pass
     return answer
+
+
+def _extract_tool_trace(messages) -> tuple[str | None, list[dict]]:
+    """从消息序列提取 tool_trace 与最近执行的 SQL 语句，供持久化存储与溯源展示。"""
+    sql_used: str | None = None
+    trace: list[dict] = []
+    for msg in messages or []:
+        mtype = getattr(msg, "type", None) or (msg.get("type") if isinstance(msg, dict) else None)
+        if mtype != "tool":
+            continue
+        name = getattr(msg, "name", None) or (msg.get("name") if isinstance(msg, dict) else "")
+        content = getattr(msg, "content", None)
+        if content is None and isinstance(msg, dict):
+            content = msg.get("content", "")
+        text = str(content or "")
+        entry = {"tool": name, "preview": text[:400]}
+        try:
+            parsed = json.loads(text)
+            if isinstance(parsed, dict) and parsed.get("sql"):
+                sql_used = str(parsed["sql"])
+                entry["sql"] = sql_used
+        except Exception:
+            if "SELECT " in text.upper():
+                m = re.search(r"(SELECT\s+.+?)(?:;|\n\n|$)", text, flags=re.IGNORECASE | re.DOTALL)
+                if m:
+                    sql_used = m.group(1).strip()
+                    entry["sql"] = sql_used
+        trace.append(entry)
+    return sql_used, trace
 
 
 def run_agent_question(
@@ -700,6 +807,12 @@ def run_agent_question(
     knowledge_tool=search_metric_knowledge,
     intent_router: str | None = None,
     history: list | None = None,
+    db_path: str | Path | None = None,
+    artifacts_dir: str | Path | None = None,
+    is_dynamic: bool | None = None,
+    metrics_path: str | Path | None = None,
+    schema_pack: str = "builtin",
+    version_key: str = "",
 ) -> dict:
     """Run one question through prefetch routing and the Agent.
 
@@ -707,12 +820,26 @@ def run_agent_question(
     "content": str}``），仅用于理解指代，注入前会剥离图、截断、限轮数。
     """
     router_mode = intent_router or INTENT_ROUTER_MODE
-    prepared_question, prefetched_result, plan = prepare_agent_question(
-        question,
-        knowledge_tool=knowledge_tool,
-        intent_router=router_mode,
-        return_trace=True,
-    )
+    effective_dynamic = config.is_using_dynamic() if is_dynamic is None else bool(is_dynamic)
+    if effective_dynamic:
+        # 上传数据集模式：内置知识库描述的是内置示例数据，不能作为当前数据的
+        # 证据来源，也不能触发「知识不足」短路回答。直接交给 Agent 查当前库。
+        prepared_question, prefetched_result = question, None
+        plan = KnowledgePlan(
+            use_knowledge=False,
+            use_database=True,
+            knowledge_query=question,
+            confidence=1.0,
+            reason="dynamic_dataset: builtin knowledge disabled",
+            router_source="dynamic_dataset",
+        )
+    else:
+        prepared_question, prefetched_result, plan = prepare_agent_question(
+            question,
+            knowledge_tool=knowledge_tool,
+            intent_router=router_mode,
+            return_trace=True,
+        )
     if is_insufficient_evidence(prefetched_result):
         answer = format_insufficient_evidence_answer(
             prefetched_result
@@ -729,8 +856,17 @@ def run_agent_question(
             "router_source": plan.router_source,
             "knowledge_plan": plan.to_dict(),
             "short_circuited": True,
+            "sql_used": None,
+            "tool_trace": [],
         }
-    active_agent = agent or create_my_agent()
+    active_agent = agent or create_my_agent(
+        db_path=db_path,
+        artifacts_dir=artifacts_dir,
+        is_dynamic=is_dynamic,
+        metrics_path=metrics_path,
+        schema_pack=schema_pack,
+        version_key=version_key,
+    )
     history_messages = _prepare_history(history)
     result = active_agent.invoke(
         {"messages": [
@@ -744,7 +880,9 @@ def run_agent_question(
         messages,
         rag_tool_results=rag_tool_results,
     )
-    answer = _append_diagnosis_charts(answer, messages)
+    if not effective_dynamic:
+        answer = _append_diagnosis_charts(answer, messages)
+    sql_used, tool_trace = _extract_tool_trace(messages)
     return {
         "messages": messages,
         "answer": answer,
@@ -753,6 +891,8 @@ def run_agent_question(
         "router_source": plan.router_source,
         "knowledge_plan": plan.to_dict(),
         "short_circuited": False,
+        "sql_used": sql_used,
+        "tool_trace": tool_trace,
     }
 
 

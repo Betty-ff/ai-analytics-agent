@@ -93,8 +93,20 @@ def _resolve_default_data_dir() -> str:
 _DEFAULT_DATA_DIR = _resolve_default_data_dir()
 _DEFAULT_CLEANED_DIR = _DEFAULT_DATA_DIR
 
-# 上传新 CSV 后使用的动态数据目录
-DYNAMIC_DATA_DIR = os.path.join(BASE_DIR, "dynamic_data")
+# ── 运行态统一可写存储根目录（Step 1 收敛） ────────
+STORAGE_ROOT = os.environ.get(
+    "STORAGE_ROOT",
+    os.path.join(BASE_DIR, "storage"),
+)
+META_DB_PATH = os.environ.get(
+    "META_DB_PATH",
+    os.path.join(STORAGE_ROOT, "meta", "app_meta.db"),
+)
+TENANT_WORKSPACES_ROOT = os.path.join(STORAGE_ROOT, "workspaces")
+STORAGE_LOGS_DIR = os.path.join(STORAGE_ROOT, "logs")
+
+# 上传新 CSV 后使用的动态数据目录（兼容单机回退模式，收敛至 storage/dynamic）
+DYNAMIC_DATA_DIR = os.path.join(STORAGE_ROOT, "dynamic")
 
 # 当前活跃路径（可被 set_dynamic_data_dir 切换）
 SALES_MODEL_PATH = os.path.join(_DEFAULT_DATA_DIR, "sales_predictor.pkl")
@@ -199,30 +211,108 @@ def restore_dataset_snapshot(snapshot: dict) -> None:
         reset_to_default()
 
 
-# ── LLM Provider（ollama / openai） ──────────────
+# ── LLM Provider（ollama / openai / vllm） ──────────────
 # ollama = 本地 Ollama；openai = 外部 OpenAI 兼容接口（DeepSeek / 通义 / 硅基流动等）
+# vllm = 本地 vLLM OpenAI 兼容端点（/v1，不注入 DeepSeek 专属 thinking 字段）
+from dataclasses import dataclass
+
 LLM_PROVIDER = os.environ.get("LLM_PROVIDER", "ollama").strip().lower()
 
 OLLAMA_BASE_URL = os.environ.get("OLLAMA_BASE_URL", "http://localhost:11434")
 OPENAI_API_KEY = os.environ.get("OPENAI_API_KEY", "")
 OPENAI_BASE_URL = os.environ.get("OPENAI_BASE_URL", "https://api.deepseek.com")
+VLLM_BASE_URL = os.environ.get("VLLM_BASE_URL", "http://localhost:8000/v1")
+VLLM_MODEL = os.environ.get("VLLM_MODEL", "Qwen/Qwen2.5-7B-Instruct")
 
 # DeepSeek 新版模型默认开启思考模式，思考模式下工具调用会返回 400，需显式关闭
 OPENAI_DISABLE_THINKING = os.environ.get(
     "OPENAI_DISABLE_THINKING", "1"
 ).strip().lower() in {"1", "true", "yes", "on"}
 
+LLM_TIMEOUT_SECONDS = float(os.environ.get("LLM_TIMEOUT_SECONDS", "60.0"))
+LLM_MAX_RETRIES = int(os.environ.get("LLM_MAX_RETRIES", "2"))
+
 # 当前活跃模型名：按 provider 决定默认值，可被 .env 显式覆盖
 if LLM_PROVIDER == "openai":
     LLM_MODEL = os.environ.get("OPENAI_MODEL", "deepseek-flash")
+elif LLM_PROVIDER == "vllm":
+    LLM_MODEL = VLLM_MODEL
 else:
     LLM_MODEL = os.environ.get("OLLAMA_MODEL", "qwen2.5:7b")
+
+
+@dataclass(frozen=True)
+class LLMConfig:
+    """动态解析的 LLM 运行配置，供外部 API 与后续本地部署统一使用。"""
+
+    provider: str
+    model: str
+    base_url: str
+    api_key: str
+    disable_thinking: bool
+    timeout_seconds: float
+    max_retries: int
+
+
+def get_llm_config(
+    *,
+    provider: str | None = None,
+    model: str | None = None,
+    base_url: str | None = None,
+    api_key: str | None = None,
+    disable_thinking: bool | None = None,
+    timeout_seconds: float | None = None,
+    max_retries: int | None = None,
+) -> LLMConfig:
+    """从当前环境变量动态读取 LLMConfig，支持参数级覆盖。"""
+    resolved_provider = (provider or os.environ.get("LLM_PROVIDER", "ollama")).strip().lower()
+    if resolved_provider == "openai":
+        resolved_model = model or os.environ.get("OPENAI_MODEL", "deepseek-flash")
+        resolved_base = base_url or os.environ.get("OPENAI_BASE_URL", "https://api.deepseek.com")
+        resolved_key = api_key if api_key is not None else os.environ.get("OPENAI_API_KEY", "")
+    elif resolved_provider == "vllm":
+        resolved_model = model or os.environ.get("VLLM_MODEL", "Qwen/Qwen2.5-7B-Instruct")
+        resolved_base = base_url or os.environ.get("VLLM_BASE_URL", "http://localhost:8000/v1")
+        resolved_key = api_key if api_key is not None else os.environ.get("VLLM_API_KEY", "EMPTY")
+    else:
+        resolved_model = model or os.environ.get("OLLAMA_MODEL", "qwen2.5:7b")
+        resolved_base = base_url or os.environ.get("OLLAMA_BASE_URL", "http://localhost:11434")
+        resolved_key = api_key if api_key is not None else ""
+
+    if disable_thinking is None:
+        resolved_disable = os.environ.get("OPENAI_DISABLE_THINKING", "1").strip().lower() in {
+            "1", "true", "yes", "on",
+        }
+    else:
+        resolved_disable = bool(disable_thinking)
+
+    resolved_timeout = float(
+        timeout_seconds if timeout_seconds is not None else os.environ.get("LLM_TIMEOUT_SECONDS", "60.0")
+    )
+    resolved_retries = int(
+        max_retries if max_retries is not None else os.environ.get("LLM_MAX_RETRIES", "2")
+    )
+    return LLMConfig(
+        provider=resolved_provider,
+        model=resolved_model,
+        base_url=resolved_base,
+        api_key=resolved_key,
+        disable_thinking=resolved_disable,
+        timeout_seconds=resolved_timeout,
+        max_retries=resolved_retries,
+    )
 
 VLM_MODEL = "llava:7b"             # 多模态视觉模型（阶段 B 再切，本轮不动）
 
 # ── Agent ─────────────────────────────────────────
 AGENT_TEMPERATURE = 0.1           # 低温度保证稳定输出
 AGENT_MAX_ITERATIONS = 5          # 最多推理轮数
+
+# ── 企业级会话与配额配置 ──────────────────────────
+MAX_CONVERSATIONS_PER_USER = int(os.environ.get("MAX_CONVERSATIONS_PER_USER", "50"))
+MAX_MESSAGES_PER_CONVERSATION = int(os.environ.get("MAX_MESSAGES_PER_CONVERSATION", "200"))
+MAX_HISTORY_TURNS = int(os.environ.get("MAX_HISTORY_TURNS", "6"))
+CHAT_HISTORY_RETENTION_DAYS = int(os.environ.get("CHAT_HISTORY_RETENTION_DAYS", "0"))  # 0=永久保留
 INTENT_ROUTER_MODE = os.environ.get(
     "INTENT_ROUTER_MODE",
     "manual",
@@ -307,4 +397,4 @@ def reset_builtin_data_source() -> None:
 
 # 宽表数据源的默认落库位置与指标文件（需求 A）
 WIDE_METRICS_PATH = os.path.join(BASE_DIR, "knowledge", "wide_metrics.json")
-WIDE_DB_PATH = os.path.join(BASE_DIR, "dynamic_data", "current_wide.db")
+WIDE_DB_PATH = os.path.join(DYNAMIC_DATA_DIR, "current_wide.db")

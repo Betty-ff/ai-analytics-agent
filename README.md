@@ -72,7 +72,7 @@
 > AutoML 多模型对比已并入「数据导入」的自动建模流程，不再单独占一个标签页；
 > 多模态分析保留为独立实验脚本（`analytics/multimodal_module.py`），不在界面中展示。
 
-### 6 个 Agent 工具
+### 8 个 Agent 工具
 
 | 工具 | 职责 |
 |---|---|
@@ -81,6 +81,8 @@
 | `predict_sales` | 销售金额预测（LightGBM 回归） |
 | `customer_segmentation` | RFM 客户分群（K-Means，高价值 / 潜力 / 一般 / 流失风险） |
 | `return_prediction` | 退货预测与各品类退货率统计 |
+| `diagnose_returns` | 退货诊断四步工作流：概览 → 对比 → 归因 → 建议 |
+| `diagnose_gmv` | GMV 诊断四步工作流：概览 → 对比 → 归因 → 建议 |
 | `feature_importance` | 销售预测模型的特征重要性排名 |
 
 ## 技术栈
@@ -216,7 +218,7 @@ app.py                        Gradio 前端入口（4 个页面）
 config.py                     全局配置（路径 / LLM / 检索 / AutoML）
 核心域
   core/agent.py               Agent 编排：意图路由 + 知识预检索 + 结果护栏
-  core/tools.py               6 个 Agent 工具注册 + 数据源动态切换
+  core/tools.py               8 个 Agent 工具注册 + 数据源动态切换
   core/dataset_state.py       数据源切换的快照 / 回滚
   core/governed_data.py       受口径约束的数据访问（报告与图表共用）
 分析能力

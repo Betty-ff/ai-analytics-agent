@@ -48,10 +48,10 @@ COLUMN_PATTERNS = {
     ],
     "region": [
         "region", "地区", "city", "省份", "location", "城市", "area",
-        "收货地区", "地址", "province", "state",
+        "收货地区", "地址", "province", "state", "country",
     ],
     "quantity": [
-        "quantity", "数量", "qty", "件数", "count", "num", "购买数量",
+        "quantity", "数量", "qty", "件数", "num", "购买数量",
         "销售数量", "units",
     ],
     "product_id": [
@@ -125,6 +125,14 @@ SUBSTR_MIN_LEN = 5
 _TOKEN_SPLIT = re.compile(r"[^0-9a-z\u4e00-\u9fff]+")
 
 
+def _compact(text):
+    """去掉空格 / 下划线 / 连字符等分隔符并转小写，用于跨写法比较列名。
+
+    例如 "Order Date" / "order_date" / "OrderDate" 都归一成 "orderdate"。
+    """
+    return _TOKEN_SPLIT.sub("", str(text).lower())
+
+
 def match_score(col_lower, kw_lower, kw_index):
     """
     给「一个列名」和「一个关键词」的匹配程度打分，分数越高越可信。
@@ -135,25 +143,29 @@ def match_score(col_lower, kw_lower, kw_index):
       - 再相同，关键词越长（越具体）越优先
 
     分档：
-      100 = 完全相等            price      vs price
+      100 = 完全相等（忽略大小写与空格/下划线等分隔符）
+              price vs price；Order Date vs order_date
        80 = 关键词是列名里的一个「词」 cost   vs shipping_cost
        40 = 关键词是列名的子串  （仅限长度 >= SUBSTR_MIN_LEN）
         0 = 不匹配
     """
-    # 第 1 档：完全相等，最可信
-    if col_lower == kw_lower:
-        return (100, -kw_index, len(kw_lower))
+    col_compact = _compact(col_lower)
+    kw_compact = _compact(kw_lower)
+
+    # 第 1 档：完全相等，最可信（Order Date / order_date / OrderDate 等价）
+    if col_lower == kw_lower or (col_compact and col_compact == kw_compact):
+        return (100, -kw_index, len(kw_compact))
 
     # 第 2 档：按分隔符切开后，关键词等于其中某一个词
-    tokens = [t for t in _TOKEN_SPLIT.split(col_lower) if t]
-    if len(kw_lower) >= SUBSTR_MIN_LEN and kw_lower in tokens:
-        return (80, -kw_index, len(kw_lower))
+    tokens = [_compact(t) for t in _TOKEN_SPLIT.split(col_lower) if t]
+    if len(kw_compact) >= SUBSTR_MIN_LEN and kw_compact in tokens:
+        return (80, -kw_index, len(kw_compact))
 
     # 第 3 档：子串包含（只放「关键词 ⊂ 列名」这一个方向）
-    if len(kw_lower) >= SUBSTR_MIN_LEN and kw_lower in col_lower:
-        return (40, -kw_index, len(kw_lower))
+    if len(kw_compact) >= SUBSTR_MIN_LEN and kw_compact in col_compact:
+        return (40, -kw_index, len(kw_compact))
 
-    return (0, -kw_index, len(kw_lower))
+    return (0, -kw_index, len(kw_compact))
 
 
 def detect_columns(df: pd.DataFrame) -> dict:
@@ -428,6 +440,17 @@ def compute_rfm(df: pd.DataFrame, column_map: dict) -> pd.DataFrame:
 # 模型训练
 # ═══════════════════════════════════════════════════════════
 
+_AUTOML_FIT_LOCK = None
+
+
+def _get_automl_fit_lock():
+    import threading
+    global _AUTOML_FIT_LOCK
+    if _AUTOML_FIT_LOCK is None:
+        _AUTOML_FIT_LOCK = threading.Lock()
+    return _AUTOML_FIT_LOCK
+
+
 def train_automl_models(df: pd.DataFrame, column_map: dict,
                          time_budget: int = 60,
                          output_dir: str = None) -> dict:
@@ -529,15 +552,16 @@ def train_automl_models(df: pd.DataFrame, column_map: dict,
                     X_test, y_test = X_train, y_train
 
             automl = AutoML()
-            automl.fit(
-                X_train=X_train, y_train=y_train,
-                time_budget=time_budget,
-                metric="r2",
-                task="regression",
-                seed=42,
-                n_jobs=1,
-                verbose=0,
-            )
+            with _get_automl_fit_lock():
+                automl.fit(
+                    X_train=X_train, y_train=y_train,
+                    time_budget=time_budget,
+                    metric="r2",
+                    task="regression",
+                    seed=42,
+                    n_jobs=1,
+                    verbose=0,
+                )
 
             y_pred = automl.predict(X_test)
             r2 = r2_score(y_test, y_pred)
@@ -620,15 +644,16 @@ def train_automl_models(df: pd.DataFrame, column_map: dict,
                           f"(少数类 {min_class})")
 
             automl = AutoML()
-            automl.fit(
-                X_train=X_train, y_train=y_train,
-                time_budget=time_budget,
-                metric="roc_auc",
-                task="classification",
-                seed=42,
-                n_jobs=1,
-                verbose=0,
-            )
+            with _get_automl_fit_lock():
+                automl.fit(
+                    X_train=X_train, y_train=y_train,
+                    time_budget=time_budget,
+                    metric="roc_auc",
+                    task="classification",
+                    seed=42,
+                    n_jobs=1,
+                    verbose=0,
+                )
 
             y_pred = automl.predict(X_test)
             acc = accuracy_score(y_test, y_pred)
@@ -713,7 +738,10 @@ def train_automl_models(df: pd.DataFrame, column_map: dict,
 
 def run_full_pipeline(csv_path: str, output_dir: str = None,
                        time_budget: int = 60,
-                       progress_callback=None) -> dict:
+                       progress_callback=None,
+                       *,
+                       column_overrides: dict | None = None,
+                       activate_wide: bool = True) -> dict:
     """
     上传 CSV → 全流程自动运行
 
@@ -722,12 +750,15 @@ def run_full_pipeline(csv_path: str, output_dir: str = None,
         output_dir: 输出目录（保存模型、清洗数据、分群结果）
         time_budget: AutoML 时间预算
         progress_callback: 可选，进度回调函数 (msg: str) -> None
+        column_overrides: 可选，显式列名映射覆盖（替代线程不安全的猴子补丁）
+        activate_wide: False 时仅在 output_dir 构建 current_wide.db，不污染全局 config
 
     Returns:
         dict: {detection, preprocessing, rfm, models, output_dir, cleaned_path}
     """
     if output_dir is None:
-        output_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "dynamic_data")
+        import config
+        output_dir = config.DYNAMIC_DATA_DIR
 
     os.makedirs(output_dir, exist_ok=True)
 
@@ -751,6 +782,10 @@ def run_full_pipeline(csv_path: str, output_dir: str = None,
     # Step 1: 列名检测
     log("🔍 自动识别列名...")
     column_map = detect_columns(df)
+    if column_overrides:
+        for role, col in column_overrides.items():
+            if col is None or col in df.columns:
+                column_map[role] = col
 
     # Step 2: 预处理
     log("🧹 数据预处理...")
@@ -790,12 +825,18 @@ def run_full_pipeline(csv_path: str, output_dir: str = None,
 
     # Step 6: 标准化成宽表 + 切换问数数据源（需求 A：换电商数据继续问数）
     wide_rows = 0
+    wide_db_path = os.path.join(output_dir, "current_wide.db")
     try:
-        from sql_rag.data_standardizer import activate_wide_data_source
-        std_df, _ = activate_wide_data_source(
-            df, os.path.join(output_dir, "current_wide.db"),
-            column_map=column_map,
-        )
+        if activate_wide:
+            from sql_rag.data_standardizer import activate_wide_data_source
+            std_df, _ = activate_wide_data_source(
+                df, wide_db_path,
+                column_map=column_map,
+            )
+        else:
+            from sql_rag.data_standardizer import standardize_dataframe, build_wide_db
+            std_df, _ = standardize_dataframe(df, column_map=column_map)
+            build_wide_db(std_df, wide_db_path)
         wide_rows = len(std_df)
         log(f"  ✅ 问数宽表已就绪（{wide_rows} 行），可在「智能对话」自然语言问数")
     except Exception as exc:
