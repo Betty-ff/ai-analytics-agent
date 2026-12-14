@@ -56,7 +56,7 @@
 - **机器学习**：销售预测、退货预测、RFM 客户分群；「数据导入」上传数据后自动对比多个模型、输出最优模型与特征洞察。
 - **多模态（实验脚本）**：`analytics/multimodal_module.py` 提供图片跨模态分析演示，未接入主界面。
 - **安全护栏**：只读 SQL 执行 + 结果表达护栏，防止越权写库和改写枚举值。
-- **评测体系**：Text-to-SQL 与 RAG 双线评测，含留出集 / 盲测防过拟合。
+- **评测体系**：180 题 v2 评测集（90/45/45 切分，覆盖受控 SQL / 自由 SQL / RAG / 安全四类能力）+ 早期小规模基线，含留出集 / 盲测防过拟合。
 
 ## 功能总览
 
@@ -147,7 +147,40 @@ baseline_metrics.md          关键基线参照系（解读时判断异常）
 
 ## 评测体系
 
-### Text-to-SQL 评测
+### v2 全量评测集（180 题）
+
+`evaluation/v2/` 是当前主评测集：**180 题**，按「能力 × 切分」组织，题库用 sha256 冻结（`evaluation/v2/manifest.json`），holdout 只跑一次。
+
+| 能力 | dev | val | holdout | 合计 |
+|---|---:|---:|---:|---:|
+| 受控 SQL（指标路由 + 固定过滤执行） | 30 | 15 | 15 | 60 |
+| 自由 Text-to-SQL | 15 | 8 | 7 | 30 |
+| RAG 检索 | 30 | 15 | 15 | 60 |
+| 安全拦截 | 15 | 7 | 8 | 30 |
+| **合计** | **90** | **45** | **45** | **180** |
+
+结果（`openai:deepseek-flash`，单次生成、单次执行、无重试）：
+
+| 指标 | 数值 |
+|---|---|
+| 全量 | 175/180（97.2%，Wilson 95% 93.7%–98.8%） |
+| 模型相关合计（剔除 24 条指标定义自检） | 151/156（96.8%） |
+| dev / val / holdout | 88/90 · 42/45 · 45/45 |
+
+> 受控 SQL 的 60 题里有 24 题是「指标 SQL 是否按预期过滤/聚合」的定义自检（reference 与执行 SQL 同源），
+> 只能验证口径实现、不能证明模型会写 SQL，因此对外只报「模型相关合计 151/156」，不把 97.2% 当模型准确率。
+
+复现方式：
+
+```powershell
+python evaluation/v2/run_v2.py --split dev,val
+python evaluation/v2/run_v2.py --split holdout --workers 4
+python evaluation/v2/analyze_v2.py --splits dev,val
+```
+
+结果与报告：`evaluation/v2/summary_dev_val.json`、`summary_holdout.json`、`v2_report.md`、`error_analysis.md`。
+
+### 早期小规模基线（历史）
 
 ```powershell
 python evaluation/scripts/run_eval.py                    # 单层 Text-to-SQL 基线（历史）
@@ -159,7 +192,7 @@ python evaluation/scripts/run_metric_router_baseline.py  # 指标路由基线（
 - 指标路由基线（当前）：**10 题通过 10 题**，每题由受控指标精确接住，不再依赖自由 Text-to-SQL。
   结果见 `evaluation/results/metric_router_baseline_results.json`。
 
-### RAG 检索评测
+### RAG 检索评测（历史小规模，10 题）
 
 ```powershell
 python evaluation/scripts/run_rag_eval.py
