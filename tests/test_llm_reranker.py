@@ -1,7 +1,7 @@
 import unittest
 
-from sql_rag.knowledge_base import SearchResult
-from sql_rag.llm_reranker import LocalLLMReranker
+from app.sql_rag.knowledge_base import SearchResult
+from app.sql_rag.llm_reranker import LocalLLMReranker
 
 
 class LocalLLMRerankerTests(unittest.TestCase):

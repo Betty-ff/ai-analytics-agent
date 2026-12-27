@@ -1,7 +1,7 @@
 import unittest
 
-from sql_rag.knowledge_base import split_markdown_document
-from sql_rag.section_catalog import (
+from app.sql_rag.knowledge_base import split_markdown_document
+from app.sql_rag.section_catalog import (
     build_section_catalog,
     score_section_metadata,
 )

@@ -8,6 +8,7 @@ class LegacySectionRulesTests(unittest.TestCase):
         path = (
             Path(__file__).resolve().parents[1]
             / "knowledge"
+            / "builtin"
             / "section_retrieval_rules.json"
         )
         payload = json.loads(path.read_text(encoding="utf-8"))

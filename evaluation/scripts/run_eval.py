@@ -12,13 +12,13 @@ ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from sql_rag.evaluation import run_evaluation
-from sql_rag.metric_router import run_metric_question_with_router
-from sql_rag.metrics import run_metric_question
-from sql_rag.ollama_model import create_ollama_model_callable
-from sql_rag.two_stage import run_text_to_sql_two_stage
+from app.sql_rag.evaluation import run_evaluation
+from app.sql_rag.metric_router import run_metric_question_with_router
+from app.sql_rag.metrics import run_metric_question
+from app.sql_rag.ollama_model import create_ollama_model_callable
+from app.sql_rag.two_stage import run_text_to_sql_two_stage
 
-import config
+from app import config
 
 
 def main() -> int:
@@ -31,7 +31,7 @@ def main() -> int:
     parser.add_argument(
         "--schema",
         type=Path,
-        default=ROOT / "knowledge" / "schema_card.md",
+        default=ROOT / "knowledge" / "builtin" / "schema_card.md",
     )
     parser.add_argument(
         "--db",
@@ -55,7 +55,7 @@ def main() -> int:
     parser.add_argument(
         "--metrics",
         type=Path,
-        default=ROOT / "knowledge" / "metrics.json",
+        default=ROOT / "knowledge" / "builtin" / "metrics.json",
     )
     args = parser.parse_args()
 

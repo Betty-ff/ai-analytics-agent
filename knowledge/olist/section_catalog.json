@@ -1,0 +1,20 @@
+{
+  "schema_pack": "olist",
+  "sections": [
+    {
+      "source": "schema_card",
+      "section": "9 张核心表",
+      "keywords": ["表结构", "olist", "schema", "订单", "支付", "评价", "卖家"]
+    },
+    {
+      "source": "schema_card",
+      "section": "高危 JOIN 扇出陷阱",
+      "keywords": ["扇出", "fanout", "payment_value", "price", "cte", "customer_unique_id"]
+    },
+    {
+      "source": "data_limitations",
+      "section": "Olist 9 表基准数据口径与限制说明",
+      "keywords": ["限制", "口径", "毛利", "成本", "delivered", "葡萄牙语"]
+    }
+  ]
+}

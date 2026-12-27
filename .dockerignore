@@ -1,0 +1,17 @@
+.git
+.venv
+__pycache__
+*.pyc
+.env
+.env.local
+storage/
+dynamic_data/
+test_data/
+docs/
+frontend/node_modules/
+frontend/dist/
+evaluation/questions/
+evaluation/v2/
+evaluation/fixtures/
+evaluation/results/
+evaluation/runs/

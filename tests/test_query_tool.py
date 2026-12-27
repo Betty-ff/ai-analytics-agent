@@ -3,8 +3,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from sql_rag.query_tool import run_approved_sql
-from sql_rag.sql_guard import SQLGuardError
+from app.sql_rag.query_tool import run_approved_sql
+from app.sql_rag.sql_guard import SQLGuardError
 
 
 class ApprovedQueryToolTests(unittest.TestCase):

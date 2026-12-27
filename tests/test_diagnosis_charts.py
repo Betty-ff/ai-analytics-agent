@@ -2,16 +2,16 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from core.agent import _append_diagnosis_charts, _diagnosis_kind
-from sql_rag.diagnosis import run_gmv_diagnosis, run_returns_diagnosis
-from sql_rag.diagnosis_charts import (
+from app.core.agent import _append_diagnosis_charts, _diagnosis_kind
+from app.sql_rag.diagnosis import run_gmv_diagnosis, run_returns_diagnosis
+from app.sql_rag.diagnosis_charts import (
     charts_as_markdown,
     render_chart,
     render_diagnosis_charts,
     strip_chart_images,
 )
 
-DB = Path(__file__).resolve().parents[1] / "data" / "ecommerce.db"
+DB = Path(__file__).resolve().parents[1] / "seeds" / "ecommerce.db"
 
 
 class _FakeMsg:
@@ -93,7 +93,7 @@ class ChartsAsMarkdownTests(unittest.TestCase):
         result = run_returns_diagnosis(DB, advice_callable=lambda p: "x")
         # 图片字节由 Kaleido/Chrome 导出，属于外部运行时依赖；单测只验证
         # markdown 组装逻辑，避免测试机 Chrome 不可用时误报。
-        with patch("sql_rag.diagnosis_charts._figure_to_base64_png", return_value="AAAA"):
+        with patch("app.sql_rag.diagnosis_charts._figure_to_base64_png", return_value="AAAA"):
             md = charts_as_markdown(result)
         self.assertEqual(md.count("data:image/png;base64,"), 3)
         self.assertTrue(md.startswith("!["))
@@ -116,7 +116,7 @@ class AgentChartInjectionTests(unittest.TestCase):
 
     def test_append_diagnosis_charts_embeds_images(self):
         answer = "退货诊断完成。"
-        with patch("sql_rag.diagnosis_charts._figure_to_base64_png", return_value="AAAA"):
+        with patch("app.sql_rag.diagnosis_charts._figure_to_base64_png", return_value="AAAA"):
             out = _append_diagnosis_charts(answer, [_FakeMsg("diagnose_returns")])
         self.assertIn(answer, out)
         self.assertEqual(out.count("data:image/png;base64,"), 3)
@@ -145,7 +145,7 @@ class StripChartImagesTests(unittest.TestCase):
 
     def test_strips_real_chart_markdown(self):
         result = run_returns_diagnosis(DB, advice_callable=lambda p: "x")
-        with patch("sql_rag.diagnosis_charts._figure_to_base64_png", return_value="AAAA"):
+        with patch("app.sql_rag.diagnosis_charts._figure_to_base64_png", return_value="AAAA"):
             md = charts_as_markdown(result)
         stripped = strip_chart_images(f"# 退货诊断\n\n正文内容\n\n{md}")
         self.assertNotIn("data:image", stripped)

@@ -2,7 +2,7 @@ import json
 import unittest
 from types import SimpleNamespace
 
-from sql_rag.response_guard import (
+from app.sql_rag.response_guard import (
     append_rag_sources,
     database_evidence_text,
     ensure_grounded_answer,

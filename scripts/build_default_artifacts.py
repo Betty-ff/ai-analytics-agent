@@ -21,8 +21,8 @@ BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if BASE_DIR not in sys.path:
     sys.path.insert(0, BASE_DIR)
 
-import config  # noqa: E402
-from analytics.auto_pipeline import run_full_pipeline  # noqa: E402
+from app import config  # noqa: E402
+from app.analytics.auto_pipeline import run_full_pipeline  # noqa: E402
 
 ORDER_QUERY = """
 SELECT

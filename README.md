@@ -40,11 +40,11 @@
 
 | 经营总览 | 智能对话 |
 |---|---|
-| ![经营总览](<screenshots/01-经营总览.png>) | ![智能对话](<screenshots/06-智能对话-实际问答.png>) |
+| ![经营总览](<docs/screenshots/01-经营总览.png>) | ![智能对话](<docs/screenshots/06-智能对话-实际问答.png>) |
 
 | 数据导入与字段映射 | 报告中心 |
 |---|---|
-| ![数据导入](<screenshots/02-数据导入.png>) | ![报告中心](<screenshots/04-报告中心.png>) |
+| ![数据导入](<docs/screenshots/02-数据导入.png>) | ![报告中心](<docs/screenshots/04-报告中心.png>) |
 
 ## 项目定位
 
@@ -232,13 +232,13 @@ config.py                     全局配置（路径 / LLM / 检索 / AutoML）
   ui/ui_icons.py              内联 SVG 图标
   ui/overview_dashboard.py    ECharts 看板装配
 问数与检索
-  sql_rag/                    三层路由、只读 SQL 护栏、混合检索、证据校验
+  app/sql_rag/                三层路由、只读 SQL 护栏、混合检索、证据校验
+  app/api/ & app/services/    FastAPI REST API 与业务服务层
+  frontend/                   独立 React 18 + TypeScript + Vite 前端（本地 ECharts）
 数据与知识
-  knowledge/                  指标 / Schema / 口径知识源
-  data/                       SQLite 电商数据库
-  baseline_data/              内置演示数据的预处理结果与模型
-  default_artifacts/          内置数据集的分析产物（启动即用）
-  dynamic_data/               上传 CSV 后生成的动态数据（不入库）
+  knowledge/{builtin,olist}/  指标 / Schema / 口径知识源（按领域分区）
+  seeds/                      只读初始种子数据（ecommerce.db 与 default_artifacts/）
+  storage/                    运行态唯一可写根目录（meta/、workspaces/、dynamic/、logs/）
 评测与测试
   evaluation/scripts/         评测与出题脚本
   evaluation/questions/       评测题集（开发 / 验证 / 留出 / 盲测）
@@ -246,13 +246,10 @@ config.py                     全局配置（路径 / LLM / 检索 / AutoML）
   evaluation/runs/            整轮评测的运行记录
   evaluation/v2/              v2 评测集与对照报告
   evaluation/fixtures/        评测用的小样本数据
-  tests/                      单元测试（351 个）
-运维与学习
-  scripts/                    构建内置产物、环境自检等运维脚本
-  learning_lab/               数据管道学习实验（逐步拆解 auto_pipeline）
-screenshots/                  界面预览图（README 展示用）
-test_images/                  多模态分析演示图片
-启动.bat / 关闭.bat            一键启动 / 停止（Windows）
+  tests/                      单元测试与 fixtures/test_images/
+运维与文档
+  scripts/                    构建内置产物、存储洁净度、迁移脚本与 启动.bat / 关闭.bat
+  docs/screenshots/           界面预览图（README 展示用）
 ```
 
 
@@ -270,16 +267,16 @@ pip install -r requirements.txt
 
 # 3. 配置模型：复制模板，填入你自己的密钥（仓库不附带任何 Key）
 Copy-Item .env.example .env
-# 编辑 .env 填 OPENAI_API_KEY；或直接用本地 Ollama（LLM_PROVIDER=ollama，无需密钥）
+# 编辑 .env 填 OPENAI_API_KEY；或直接用本地 vLLM / Ollama
 
-# 4. 启动
-python app.py
+# 4. 启动 FastAPI 后端（若已构建 frontend/dist 则同端口托管 SPA）
+uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
-打开 <http://127.0.0.1:7862>。Windows 下也可以直接双击 `启动.bat`。
+打开 <http://127.0.0.1:8000>（API 文档：<http://127.0.0.1:8000/docs>）。Windows 下也可以直接双击 `scripts/启动.bat`（停止请双击 `scripts/关闭.bat`）。
 
-> `baseline_data/` 中的预处理数据与模型已随仓库提交，克隆后即可打开「经营总览」；
-> `dynamic_data/` 会在「数据导入」上传 CSV 后自动生成。
+> `seeds/` 中的只读种子数据库与默认产物已随仓库提交，克隆后即可使用；
+> 运行时元数据、多租户工作空间与上传动态产物统一收敛至 `storage/`。
 
 ## 环境配置
 
@@ -287,10 +284,12 @@ python app.py
 
 | 变量 | 说明 |
 |---|---|
-| `LLM_PROVIDER` | `ollama`（本地）或 `openai`（DeepSeek / 通义 / 硅基流动等） |
-| `OLLAMA_MODEL` / `OPENAI_MODEL` | 当前活跃模型名 |
-| `EMBEDDING_MODEL` | 向量嵌入模型（默认 `bge-m3`） |
-| `ECOMMERCE_DB_PATH` | 电商数据库路径（默认 `data/ecommerce.db`） |
+| `LLM_PROVIDER` | `vllm`（本地 GPU 生产）/ `ollama`（本地开发）/ `openai`（外部兼容 API） |
+| `VLLM_MODEL` / `OLLAMA_MODEL` / `OPENAI_MODEL` | 当前活跃模型名 |
+| `EMBEDDING_PROVIDER` / `EMBEDDING_MODEL` | 向量嵌入提供方与模型（默认 `bge-m3`） |
+| `ECOMMERCE_DB_PATH` | 内置电商数据库路径（默认 `seeds/ecommerce.db`） |
+| `META_DB_URL` | 元数据库连接串（默认 SQLite `storage/meta/app_meta.db`，支持 PostgreSQL） |
+| `STORAGE_BACKEND` | `local`（默认 `storage/workspaces/`）或 `s3`（MinIO/S3 对象存储） |
 | `INTENT_ROUTER_MODE` | 意图路由模式（`manual` / `hybrid`） |
 | `KNOWLEDGE_ROUTER_MODE` | 知识路由模式（`llm` / `manual` / `hybrid`） |
 | `RETRIEVAL_STRATEGY` | 检索策略（`tfidf` / `hybrid`） |
@@ -298,10 +297,8 @@ python app.py
 ## 版本控制
 
 - 不进入 Git：`.env`（API Key）、`__pycache__/`、`.venv/`、日志、`.tmp/`、
-  Gradio 运行时缓存 `gradio/`、上传生成的 `dynamic_data/`、`report_*/` 报告产物、
-  大型测试素材 `test_data/`（57MB CSV，需自行放置）。
-- `baseline_data/` 是内置演示数据的预处理结果与模型，随仓库提交以保证克隆后可直接运行；
-  `default_artifacts/`（内置数据集的分析产物）与 `test_images/`（多模态演示小图）同样入库。
+  运行态根目录 `storage/`、`dynamic_data/`、`report_*/`、大型测试素材 `test_data/`。
+- `seeds/`（`ecommerce.db` 与 `default_artifacts/`）与 `tests/fixtures/test_images/` 随仓库保存以保证克隆即用。
 - 每个功能使用独立的小提交，便于查看差异和回退。
 
 ## 许可证

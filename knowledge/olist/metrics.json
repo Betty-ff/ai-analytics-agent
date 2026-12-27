@@ -1,0 +1,51 @@
+[
+  {
+    "id": "olist_gmv_delivered",
+    "name": "Olist 有效 GMV（已送达商品成交额）",
+    "description": "统计已送达（delivered）订单的商品成交总额（SUM(oi.price)），按明细表聚合避免支付表扇出。",
+    "aliases": ["olist gmv", "有效gmv", "总销售额", "商品成交额", "delivered gmv"],
+    "sql": "SELECT ROUND(SUM(oi.price), 2) AS total_gmv FROM olist_orders_dataset o JOIN olist_order_items_dataset oi ON oi.order_id = o.order_id WHERE o.order_status = 'delivered'"
+  },
+  {
+    "id": "olist_order_count",
+    "name": "Olist 有效订单数",
+    "description": "统计已送达（delivered）的去重订单数。",
+    "aliases": ["订单数", "有效订单数", "总订单数", "delivered orders"],
+    "sql": "SELECT COUNT(DISTINCT order_id) AS total_orders FROM olist_orders_dataset WHERE order_status = 'delivered'"
+  },
+  {
+    "id": "olist_unique_customers",
+    "name": "Olist 去重客户数",
+    "description": "使用 customer_unique_id 统计已送达订单的真实去重客户数（避免 customer_id 按单重复计数）。",
+    "aliases": ["客户数", "去重客户数", "活跃客户", "unique customers"],
+    "sql": "SELECT COUNT(DISTINCT c.customer_unique_id) AS unique_customers FROM olist_orders_dataset o JOIN olist_customers_dataset c ON c.customer_id = o.customer_id WHERE o.order_status = 'delivered'"
+  },
+  {
+    "id": "olist_aov",
+    "name": "Olist 客单价 (AOV)",
+    "description": "已送达订单平均每单商品成交额，使用 NULLIF 防止除零。",
+    "aliases": ["客单价", "aov", "平均订单金额"],
+    "sql": "SELECT ROUND(SUM(oi.price) / NULLIF(COUNT(DISTINCT o.order_id), 0), 2) AS aov FROM olist_orders_dataset o JOIN olist_order_items_dataset oi ON oi.order_id = o.order_id WHERE o.order_status = 'delivered'"
+  },
+  {
+    "id": "olist_payment_total",
+    "name": "Olist 支付总额（防扇出 CTE）",
+    "description": "按 order_id 在 CTE 中先行聚合支付金额，再连接订单表统计已送达订单支付总额。",
+    "aliases": ["支付总额", "实付金额", "payment value"],
+    "sql": "WITH order_pay AS (SELECT order_id, SUM(payment_value) AS pay_amt FROM olist_order_payments_dataset GROUP BY order_id) SELECT ROUND(SUM(op.pay_amt), 2) AS total_payment FROM olist_orders_dataset o JOIN order_pay op ON op.order_id = o.order_id WHERE o.order_status = 'delivered'"
+  },
+  {
+    "id": "olist_category_gmv",
+    "name": "Olist 各品类销售额排名",
+    "description": "按英文品类（缺失回退葡语类目）统计已送达订单商品销售额与销量。",
+    "aliases": ["各品类销售额", "品类排名", "品类gmv"],
+    "sql": "SELECT COALESCE(t.product_category_name_english, p.product_category_name, 'unknown') AS category, COUNT(DISTINCT o.order_id) AS orders, ROUND(SUM(oi.price), 2) AS gmv FROM olist_orders_dataset o JOIN olist_order_items_dataset oi ON oi.order_id = o.order_id JOIN olist_products_dataset p ON p.product_id = oi.product_id LEFT JOIN product_category_name_translation t ON t.product_category_name = p.product_category_name WHERE o.order_status = 'delivered' GROUP BY category ORDER BY gmv DESC LIMIT 20"
+  },
+  {
+    "id": "olist_state_gmv",
+    "name": "Olist 各州销售额排名",
+    "description": "按客户所在州（customer_state）统计已送达订单数与商品销售额。",
+    "aliases": ["各州销售额", "地区分布", "州销售排名"],
+    "sql": "SELECT c.customer_state AS state, COUNT(DISTINCT o.order_id) AS orders, ROUND(SUM(oi.price), 2) AS gmv FROM olist_orders_dataset o JOIN olist_order_items_dataset oi ON oi.order_id = o.order_id JOIN olist_customers_dataset c ON c.customer_id = o.customer_id WHERE o.order_status = 'delivered' GROUP BY c.customer_state ORDER BY gmv DESC LIMIT 20"
+  }
+]

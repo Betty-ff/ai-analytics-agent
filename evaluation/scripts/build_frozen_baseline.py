@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from sql_rag.evaluation import classify_failure_category
+from app.sql_rag.evaluation import classify_failure_category
 
 
 DEFAULT_SOURCES = {

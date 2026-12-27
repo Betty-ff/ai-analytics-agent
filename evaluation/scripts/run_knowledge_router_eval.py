@@ -13,8 +13,8 @@ ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from sql_rag.knowledge_plan import plan_knowledge_actions
-from sql_rag.ollama_model import create_ollama_model_callable
+from app.sql_rag.knowledge_plan import plan_knowledge_actions
+from app.sql_rag.ollama_model import create_ollama_model_callable
 
 
 def main() -> int:
@@ -35,7 +35,7 @@ def main() -> int:
     )
     args = parser.parse_args()
 
-    from core.agent import classify_knowledge_intent
+    from app.core.agent import classify_knowledge_intent
 
     cases = json.loads(args.questions.read_text(encoding="utf-8"))
     model = create_ollama_model_callable(

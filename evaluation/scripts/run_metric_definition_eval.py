@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from core.agent import classify_knowledge_intent
+from app.core.agent import classify_knowledge_intent
 
 
 def route_for_intent(intent: str) -> str:

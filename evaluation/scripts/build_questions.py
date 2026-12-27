@@ -12,7 +12,7 @@ if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
 ROOT = Path(__file__).resolve().parents[2]
-DB = str(ROOT / "data" / "ecommerce.db")
+DB = str(ROOT / "seeds" / "ecommerce.db")
 OUT = ROOT / "evaluation" / "questions" / "questions.jsonl"
 
 # ── 30 条 SQL 题：question 与 metric_id 的映射 ──────────────────────────
@@ -89,7 +89,7 @@ def _run_metric_sql(conn, sql: str):
 
 def main() -> None:
     metrics = json.loads(
-        (ROOT / "knowledge" / "metrics.json").read_text(encoding="utf-8")
+        (ROOT / "knowledge" / "builtin" / "metrics.json").read_text(encoding="utf-8")
     )
     metric_by_id = {str(m["id"]): m for m in metrics}
 

@@ -1,0 +1,26 @@
+[
+  {
+    "id": "olist_gmv",
+    "name": "商品成交额 (GMV)",
+    "sql_expr": "ROUND(SUM(oi.price), 2)",
+    "required_tables": ["olist_orders_dataset", "olist_order_items_dataset"]
+  },
+  {
+    "id": "olist_freight",
+    "name": "运费总额",
+    "sql_expr": "ROUND(SUM(oi.freight_value), 2)",
+    "required_tables": ["olist_orders_dataset", "olist_order_items_dataset"]
+  },
+  {
+    "id": "olist_orders",
+    "name": "去重订单数",
+    "sql_expr": "COUNT(DISTINCT o.order_id)",
+    "required_tables": ["olist_orders_dataset"]
+  },
+  {
+    "id": "olist_customers",
+    "name": "去重客户数",
+    "sql_expr": "COUNT(DISTINCT c.customer_unique_id)",
+    "required_tables": ["olist_orders_dataset", "olist_customers_dataset"]
+  }
+]

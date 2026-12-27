@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from sql_rag.metrics import (
+from app.sql_rag.metrics import (
     execute_metric,
     run_metric_question,
     select_metric,

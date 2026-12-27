@@ -1,6 +1,6 @@
 import unittest
 
-from core.agent import (
+from app.core.agent import (
     MAX_HISTORY_CHARS,
     MAX_HISTORY_TURNS,
     _prepare_history,

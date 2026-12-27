@@ -31,19 +31,19 @@ if str(ROOT) not in sys.path:
 os.environ["LLM_PROVIDER"] = "ollama"
 os.environ["OLLAMA_MODEL"] = os.environ.get("PRELIM_OLLAMA_MODEL", "qwen2.5:7b")
 
-import config  # noqa: E402
-import gradio_app_v3 as app  # noqa: E402
-from core import tools  # noqa: E402
-from sql_rag.evaluation import rows_match  # noqa: E402
-from sql_rag.metric_router import run_metric_question_with_router  # noqa: E402
-from sql_rag.ollama_model import create_ollama_model_callable  # noqa: E402
-from sql_rag.sql_guard import SQLGuardError, execute_readonly_query  # noqa: E402
+from app import config  # noqa: E402
+from app.ui import gradio_legacy as app  # noqa: E402
+from app.core import tools  # noqa: E402
+from app.sql_rag.evaluation import rows_match  # noqa: E402
+from app.sql_rag.metric_router import run_metric_question_with_router  # noqa: E402
+from app.sql_rag.ollama_model import create_ollama_model_callable  # noqa: E402
+from app.sql_rag.sql_guard import SQLGuardError, execute_readonly_query  # noqa: E402
 
-DB = ROOT / "data" / "ecommerce.db"
-DYN = ROOT / "dynamic_data"
+DB = ROOT / "seeds" / "ecommerce.db"
+DYN = Path(config.DYNAMIC_DATA_DIR)
 WIDE_DB = DYN / "current_wide.db"
-WIDE_METRICS = ROOT / "knowledge" / "wide_metrics.json"
-METRICS = ROOT / "knowledge" / "metrics.json"
+WIDE_METRICS = ROOT / "knowledge" / "builtin" / "wide_metrics.json"
+METRICS = ROOT / "knowledge" / "builtin" / "metrics.json"
 FIXTURE = ROOT / "evaluation" / "fixtures" / "olist_sample_200.csv"
 MISSING_AMOUNT = ROOT / "evaluation" / "fixtures" / "olist_missing_amount.csv"
 QUESTIONS = ROOT / "evaluation" / "questions" / "questions.jsonl"
@@ -96,7 +96,7 @@ def assert_builtin() -> tuple[bool, str]:
     expected = {
         "using_dynamic": False,
         "active_db_path": str(DB),
-        "default_dir": str(ROOT / "default_artifacts"),
+        "default_dir": str(ROOT / "seeds/default_artifacts"),
     }
     bad = {k: (snap.get(k), v) for k, v in expected.items() if snap.get(k) != v}
     # 内置态 active_metrics_path 允许为 None，对外统一走 get_active_metrics_path fallback。
@@ -251,8 +251,7 @@ def group_a() -> None:
 
     def a9():
         before = snapshot()
-        with patch(
-            "sql_rag.data_standardizer.activate_wide_data_source",
+        with patch("app.sql_rag.data_standardizer.activate_wide_data_source",
             side_effect=RuntimeError("prelim injected switch failure"),
         ):
             out = app.run_pipeline(

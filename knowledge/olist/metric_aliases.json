@@ -1,0 +1,11 @@
+{
+  "gmv": "olist_gmv_delivered",
+  "销售额": "olist_gmv_delivered",
+  "有效gmv": "olist_gmv_delivered",
+  "订单数": "olist_order_count",
+  "客户数": "olist_unique_customers",
+  "客单价": "olist_aov",
+  "支付总额": "olist_payment_total",
+  "品类排名": "olist_category_gmv",
+  "各州销售额": "olist_state_gmv"
+}

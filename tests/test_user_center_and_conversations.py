@@ -5,9 +5,9 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from core.auth import AuthError, AuthService
-from core.meta_db import MetaDatabase
-from core.tenant_context import TenantContext, TenantStore
+from app.core.auth import AuthError, AuthService
+from app.core.meta_db import MetaDatabase
+from app.core.tenant_context import TenantContext, TenantStore
 
 
 class TestUserCenterAndConversations(unittest.TestCase):

@@ -1,6 +1,6 @@
 import unittest
 
-from sql_rag.text_to_sql import build_text_to_sql_prompt
+from app.sql_rag.text_to_sql import build_text_to_sql_prompt
 
 
 class TextToSQLPromptTests(unittest.TestCase):

@@ -1,8 +1,8 @@
 import unittest
 
-from sql_rag.embedding import HashingEmbeddingProvider
-from sql_rag.hybrid_retrieval import HybridRetriever
-from sql_rag.knowledge_base import KnowledgeChunk, SearchResult, build_knowledge_base
+from app.sql_rag.embedding import HashingEmbeddingProvider
+from app.sql_rag.hybrid_retrieval import HybridRetriever
+from app.sql_rag.knowledge_base import KnowledgeChunk, SearchResult, build_knowledge_base
 
 
 class _DirectionalEmbeddingProvider:

@@ -13,15 +13,15 @@ ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-import core.agent as agent_module
-import config
-from sql_rag.diagnosis_charts import strip_chart_images
-from sql_rag.evaluation import rows_match
-from sql_rag.judge import judge_answer
-from sql_rag.metric_router import run_metric_question_with_router
-from sql_rag.ollama_model import create_ollama_model_callable
+import app.core.agent as agent_module
+from app import config
+from app.sql_rag.diagnosis_charts import strip_chart_images
+from app.sql_rag.evaluation import rows_match
+from app.sql_rag.judge import judge_answer
+from app.sql_rag.metric_router import run_metric_question_with_router
+from app.sql_rag.ollama_model import create_ollama_model_callable
 
-DB = str(ROOT / "data" / "ecommerce.db")
+DB = str(ROOT / "seeds" / "ecommerce.db")
 CASES_PATH = ROOT / "evaluation" / "questions" / "dual_track_cases.json"
 OUTPUT_PATH = ROOT / "evaluation" / "results" / "dual_track_results.json"
 
@@ -31,7 +31,7 @@ def main(limit: int | None = None) -> None:
     if limit is not None:
         cases = cases[:limit]
     metrics = json.loads(
-        (ROOT / "knowledge" / "metrics.json").read_text(encoding="utf-8")
+        (ROOT / "knowledge" / "builtin" / "metrics.json").read_text(encoding="utf-8")
     )
 
     route_model = create_ollama_model_callable(temperature=0.0, num_predict=64)

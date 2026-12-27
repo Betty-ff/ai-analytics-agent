@@ -26,9 +26,9 @@ ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-DYN = ROOT / "dynamic_data"
+DYN = Path(config.DYNAMIC_DATA_DIR)
 WIDE_DB = DYN / "current_wide.db"
-WIDE_METRICS = ROOT / "knowledge" / "wide_metrics.json"
+WIDE_METRICS = ROOT / "knowledge" / "builtin" / "wide_metrics.json"
 DEFAULT_SOURCE = ROOT / "test_data" / "olist_ecommerce_merged.csv"
 
 
@@ -98,12 +98,12 @@ def main() -> int:
         os.environ.setdefault("LLM_PROVIDER", "openai")
 
     import pandas as pd  # noqa: E402
-    import config  # noqa: E402
-    from core import tools  # noqa: E402
-    from sql_rag.data_standardizer import build_wide_db  # noqa: E402
-    from sql_rag.evaluation import rows_match  # noqa: E402
-    from sql_rag.metric_router import run_metric_question_with_router  # noqa: E402
-    from sql_rag.ollama_model import create_ollama_model_callable  # noqa: E402
+    from app import config  # noqa: E402
+    from app.core import tools  # noqa: E402
+    from app.sql_rag.data_standardizer import build_wide_db  # noqa: E402
+    from app.sql_rag.evaluation import rows_match  # noqa: E402
+    from app.sql_rag.metric_router import run_metric_question_with_router  # noqa: E402
+    from app.sql_rag.ollama_model import create_ollama_model_callable  # noqa: E402
 
     only = {s.strip() for s in args.only.split(",") if s.strip()}
     src = Path(args.source)

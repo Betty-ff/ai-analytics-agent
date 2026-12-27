@@ -2,8 +2,8 @@ import json
 import unittest
 from pathlib import Path
 
-from sql_rag.knowledge_base import SearchResult, build_knowledge_base
-from sql_rag.rag_tool import (
+from app.sql_rag.knowledge_base import SearchResult, build_knowledge_base
+from app.sql_rag.rag_tool import (
     assess_evidence,
     create_knowledge_search_tool,
 )
@@ -182,16 +182,16 @@ GMV 等于商品数量乘成交单价，再减明细折扣。
         root = Path(__file__).resolve().parents[1]
         documents = {
             "metric_dictionary": (
-                root / "knowledge" / "task01_metric_dictionary.md"
+                root / "knowledge" / "builtin" / "task01_metric_dictionary.md"
             ).read_text(encoding="utf-8"),
             "analysis_report": (
-                root / "knowledge" / "task01_analysis_report.md"
+                root / "knowledge" / "builtin" / "task01_analysis_report.md"
             ).read_text(encoding="utf-8"),
             "schema_card": (
-                root / "knowledge" / "schema_card.md"
+                root / "knowledge" / "builtin" / "schema_card.md"
             ).read_text(encoding="utf-8"),
             "data_limitations": (
-                root / "knowledge" / "data_limitations.md"
+                root / "knowledge" / "builtin" / "data_limitations.md"
             ).read_text(encoding="utf-8"),
         }
         tool = create_knowledge_search_tool(

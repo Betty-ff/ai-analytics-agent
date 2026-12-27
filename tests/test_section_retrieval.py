@@ -1,7 +1,7 @@
 import unittest
 
-from sql_rag.knowledge_base import SearchResult
-from sql_rag.section_retrieval import rerank_with_section_rules
+from app.sql_rag.knowledge_base import SearchResult
+from app.sql_rag.section_retrieval import rerank_with_section_rules
 
 
 class SectionRetrievalTests(unittest.TestCase):

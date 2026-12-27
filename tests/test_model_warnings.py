@@ -1,7 +1,7 @@
 """collect_model_warnings 单元测试：小样本/模型失败要在 UI 明确提示。"""
 import unittest
 
-from analytics.auto_pipeline import collect_model_warnings
+from app.analytics.auto_pipeline import collect_model_warnings
 
 
 def _ok_models() -> dict:

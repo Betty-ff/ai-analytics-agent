@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 from types import SimpleNamespace
 
-from sql_rag.evaluation import (
+from app.sql_rag.evaluation import (
     FAILURE_CATEGORIES,
     classify_failure_category,
     evaluate_rag_agent_messages,

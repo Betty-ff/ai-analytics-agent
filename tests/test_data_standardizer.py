@@ -5,13 +5,13 @@ from pathlib import Path
 
 import pandas as pd
 
-import config
-from sql_rag.data_standardizer import (
+from app import config
+from app.sql_rag.data_standardizer import (
     activate_wide_data_source,
     build_wide_db,
     standardize_dataframe,
 )
-from sql_rag.metrics import execute_metric, select_metric
+from app.sql_rag.metrics import execute_metric, select_metric
 
 WIDE_METRICS = json.loads(
     Path(config.WIDE_METRICS_PATH).read_text(encoding="utf-8")

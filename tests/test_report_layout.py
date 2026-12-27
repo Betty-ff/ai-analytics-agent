@@ -3,8 +3,8 @@ import os
 import tempfile
 import unittest
 
-import config
-from analytics.report_module import (
+from app import config
+from app.analytics.report_module import (
     _weave_charts_into_narrative,
     generate_full_report,
     generate_html_report,

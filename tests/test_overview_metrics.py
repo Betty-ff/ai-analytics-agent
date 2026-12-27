@@ -10,10 +10,10 @@ import json
 import unittest
 from pathlib import Path
 
-import config
-from ui import overview_dashboard
-from analytics import overview_metrics
-from sql_rag.metrics import execute_metric, select_metric
+from app import config
+from app.ui import overview_dashboard
+from app.analytics import overview_metrics
+from app.sql_rag.metrics import execute_metric, select_metric
 
 # 槽位 → 看板卡片标签 → 用户会怎么问智能问数
 KPI_CASES = {

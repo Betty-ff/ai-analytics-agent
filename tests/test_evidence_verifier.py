@@ -1,8 +1,8 @@
 import json
 import unittest
 
-from sql_rag.evidence_verifier import verify_evidence
-from sql_rag.knowledge_base import SearchResult
+from app.sql_rag.evidence_verifier import verify_evidence
+from app.sql_rag.knowledge_base import SearchResult
 
 
 class EvidenceVerifierTests(unittest.TestCase):
