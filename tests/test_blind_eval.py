@@ -1,6 +1,6 @@
 import unittest
 
-from sql_rag.blind_eval import score_blind_agent_case
+from app.sql_rag.blind_eval import score_blind_agent_case
 
 
 class BlindEvaluationTests(unittest.TestCase):

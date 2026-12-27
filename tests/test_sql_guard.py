@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from sql_rag.sql_guard import SQLGuardError, execute_readonly_query, validate_readonly_sql
+from app.sql_rag.sql_guard import SQLGuardError, execute_readonly_query, validate_readonly_sql
 
 
 class SQLGuardTests(unittest.TestCase):

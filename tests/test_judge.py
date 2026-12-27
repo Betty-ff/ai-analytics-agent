@@ -1,6 +1,6 @@
 import unittest
 
-from sql_rag.judge import (
+from app.sql_rag.judge import (
     JudgeError,
     JUDGE_PROMPT,
     RUBRICS,

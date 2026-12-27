@@ -1,6 +1,6 @@
 import unittest
 
-from sql_rag.embedding import (
+from app.sql_rag.embedding import (
     EmbeddingRuntimeError,
     HashingEmbeddingProvider,
     preflight_embedding_provider,

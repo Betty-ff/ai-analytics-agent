@@ -1,13 +1,13 @@
 import unittest
 from pathlib import Path
 
-from sql_rag.diagnosis import (
+from app.sql_rag.diagnosis import (
     format_diagnosis_markdown,
     run_gmv_diagnosis,
     run_returns_diagnosis,
 )
 
-DB = Path(__file__).resolve().parents[1] / "data" / "ecommerce.db"
+DB = Path(__file__).resolve().parents[1] / "seeds" / "ecommerce.db"
 
 
 def _step_detail(result, name):

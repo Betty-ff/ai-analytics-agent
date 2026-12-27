@@ -1,6 +1,6 @@
 import unittest
 
-from sql_rag.semantic_intent import (
+from app.sql_rag.semantic_intent import (
     build_semantic_intent_prompt,
     classify_semantic_intent,
     parse_semantic_intent_output,

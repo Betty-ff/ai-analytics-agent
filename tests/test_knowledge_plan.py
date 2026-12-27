@@ -1,7 +1,7 @@
 import json
 import unittest
 
-from sql_rag.knowledge_plan import (
+from app.sql_rag.knowledge_plan import (
     build_knowledge_plan_prompt,
     parse_knowledge_plan,
     plan_knowledge_actions,

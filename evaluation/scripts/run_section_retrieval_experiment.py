@@ -13,14 +13,14 @@ ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from sql_rag.knowledge_base import build_knowledge_base
+from app.sql_rag.knowledge_base import build_knowledge_base
 
 
 DOCUMENTS = {
-    "metric_dictionary": ROOT / "knowledge" / "task01_metric_dictionary.md",
-    "analysis_report": ROOT / "knowledge" / "task01_analysis_report.md",
-    "schema_card": ROOT / "knowledge" / "schema_card.md",
-    "data_limitations": ROOT / "knowledge" / "data_limitations.md",
+    "metric_dictionary": ROOT / "knowledge" / "builtin" / "task01_metric_dictionary.md",
+    "analysis_report": ROOT / "knowledge" / "builtin" / "task01_analysis_report.md",
+    "schema_card": ROOT / "knowledge" / "builtin" / "schema_card.md",
+    "data_limitations": ROOT / "knowledge" / "builtin" / "data_limitations.md",
 }
 QUESTION_SETS = {
     "original": ROOT / "evaluation" / "questions" / "rag_questions.json",

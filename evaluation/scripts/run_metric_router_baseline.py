@@ -12,12 +12,12 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
-from sql_rag.evaluation import run_evaluation
-from sql_rag.metric_router import run_metric_question_with_router
+from app.sql_rag.evaluation import run_evaluation
+from app.sql_rag.metric_router import run_metric_question_with_router
 
-DB = ROOT / "data" / "ecommerce.db"
+DB = ROOT / "seeds" / "ecommerce.db"
 QUESTIONS = ROOT / "evaluation" / "questions" / "questions.json"
-METRICS = ROOT / "knowledge" / "metrics.json"
+METRICS = ROOT / "knowledge" / "builtin" / "metrics.json"
 OUTPUT = ROOT / "evaluation" / "results" / "metric_router_baseline_results.json"
 
 

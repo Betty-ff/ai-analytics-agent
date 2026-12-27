@@ -15,9 +15,9 @@ ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from core.agent import classify_knowledge_intent
-from sql_rag.ollama_model import create_ollama_model_callable
-from sql_rag.semantic_intent import (
+from app.core.agent import classify_knowledge_intent
+from app.sql_rag.ollama_model import create_ollama_model_callable
+from app.sql_rag.semantic_intent import (
     classify_semantic_intent,
     select_hybrid_intent,
 )

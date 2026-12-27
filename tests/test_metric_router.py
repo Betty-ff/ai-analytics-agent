@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from sql_rag.metric_router import (
+from app.sql_rag.metric_router import (
     MetricRouterError,
     _has_rank_dimension_signal,
     _has_specific_dimension_value,

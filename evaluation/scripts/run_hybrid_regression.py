@@ -13,25 +13,25 @@ ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from config import (
+from app.config import (
     HYBRID_RERANKER_MODE,
     LEGACY_SECTION_RULES_ENABLED,
     RETRIEVAL_STRATEGY,
 )
-from sql_rag.embedding import (
+from app.sql_rag.embedding import (
     create_embedding_provider,
     preflight_embedding_provider,
 )
-from sql_rag.knowledge_base import build_knowledge_base
-from sql_rag.llm_reranker import create_llm_reranker
-from sql_rag.rag_tool import create_knowledge_search_tool
+from app.sql_rag.knowledge_base import build_knowledge_base
+from app.sql_rag.llm_reranker import create_llm_reranker
+from app.sql_rag.rag_tool import create_knowledge_search_tool
 
 
 DOCUMENTS = {
-    "metric_dictionary": ROOT / "knowledge" / "task01_metric_dictionary.md",
-    "analysis_report": ROOT / "knowledge" / "task01_analysis_report.md",
-    "schema_card": ROOT / "knowledge" / "schema_card.md",
-    "data_limitations": ROOT / "knowledge" / "data_limitations.md",
+    "metric_dictionary": ROOT / "knowledge" / "builtin" / "task01_metric_dictionary.md",
+    "analysis_report": ROOT / "knowledge" / "builtin" / "task01_analysis_report.md",
+    "schema_card": ROOT / "knowledge" / "builtin" / "schema_card.md",
+    "data_limitations": ROOT / "knowledge" / "builtin" / "data_limitations.md",
 }
 RETRIEVAL_SETS = {
     "original": ROOT / "evaluation" / "questions" / "rag_questions.json",

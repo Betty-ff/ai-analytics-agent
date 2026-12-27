@@ -61,3 +61,7 @@ docs/
 
 # 运行态统一可写存储根目录（Step 1 收敛）
 storage/
+
+# Phase 3 独立前端构建依赖与产物
+frontend/node_modules/
+frontend/dist/

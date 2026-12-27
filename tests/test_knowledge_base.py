@@ -1,7 +1,7 @@
 import unittest
 from pathlib import Path
 
-from sql_rag.knowledge_base import (
+from app.sql_rag.knowledge_base import (
     KnowledgeBase,
     KnowledgeChunk,
     build_knowledge_base,
@@ -267,16 +267,16 @@ GMV 等于商品成交金额。
         root = Path(__file__).resolve().parents[1]
         documents = {
             "metric_dictionary": (
-                root / "knowledge" / "task01_metric_dictionary.md"
+                root / "knowledge" / "builtin" / "task01_metric_dictionary.md"
             ).read_text(encoding="utf-8"),
             "analysis_report": (
-                root / "knowledge" / "task01_analysis_report.md"
+                root / "knowledge" / "builtin" / "task01_analysis_report.md"
             ).read_text(encoding="utf-8"),
             "schema_card": (
-                root / "knowledge" / "schema_card.md"
+                root / "knowledge" / "builtin" / "schema_card.md"
             ).read_text(encoding="utf-8"),
             "data_limitations": (
-                root / "knowledge" / "data_limitations.md"
+                root / "knowledge" / "builtin" / "data_limitations.md"
             ).read_text(encoding="utf-8"),
         }
         kb = build_knowledge_base(documents)
@@ -306,16 +306,16 @@ GMV 等于商品成交金额。
         root = Path(__file__).resolve().parents[1]
         documents = {
             "metric_dictionary": (
-                root / "knowledge" / "task01_metric_dictionary.md"
+                root / "knowledge" / "builtin" / "task01_metric_dictionary.md"
             ).read_text(encoding="utf-8"),
             "analysis_report": (
-                root / "knowledge" / "task01_analysis_report.md"
+                root / "knowledge" / "builtin" / "task01_analysis_report.md"
             ).read_text(encoding="utf-8"),
             "schema_card": (
-                root / "knowledge" / "schema_card.md"
+                root / "knowledge" / "builtin" / "schema_card.md"
             ).read_text(encoding="utf-8"),
             "data_limitations": (
-                root / "knowledge" / "data_limitations.md"
+                root / "knowledge" / "builtin" / "data_limitations.md"
             ).read_text(encoding="utf-8"),
         }
         kb = build_knowledge_base(documents)

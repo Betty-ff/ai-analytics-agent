@@ -21,13 +21,13 @@ ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-import config  # noqa: E402
-from sql_rag.evaluation import rows_match  # noqa: E402
-from sql_rag.metric_router import run_metric_question_with_router  # noqa: E402
-from sql_rag.ollama_model import create_ollama_model_callable  # noqa: E402
-from sql_rag.sql_guard import SQLGuardError, execute_readonly_query  # noqa: E402
+from app import config  # noqa: E402
+from app.sql_rag.evaluation import rows_match  # noqa: E402
+from app.sql_rag.metric_router import run_metric_question_with_router  # noqa: E402
+from app.sql_rag.ollama_model import create_ollama_model_callable  # noqa: E402
+from app.sql_rag.sql_guard import SQLGuardError, execute_readonly_query  # noqa: E402
 
-DB = str(ROOT / "data" / "ecommerce.db")
+DB = str(ROOT / "seeds" / "ecommerce.db")
 QUESTIONS = ROOT / "evaluation" / "questions" / "questions.jsonl"
 OUTPUT = ROOT / "evaluation" / "results" / "questions_eval_results.json"
 
@@ -39,7 +39,7 @@ def main() -> int:
         if line.strip()
     ]
     metrics = json.loads(
-        (ROOT / "knowledge" / "metrics.json").read_text(encoding="utf-8")
+        (ROOT / "knowledge" / "builtin" / "metrics.json").read_text(encoding="utf-8")
     )
     model = create_ollama_model_callable(temperature=0.0, num_predict=64)
 

@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from sql_rag.schema_introspection import build_schema_context
+from app.sql_rag.schema_introspection import build_schema_context
 
 
 class SchemaIntrospectionTests(unittest.TestCase):

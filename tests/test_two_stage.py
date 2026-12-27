@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from sql_rag.two_stage import (
+from app.sql_rag.two_stage import (
     filter_schema_context,
     run_text_to_sql_two_stage,
     select_relevant_tables,

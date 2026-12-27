@@ -1,7 +1,7 @@
 import unittest
 from types import SimpleNamespace
 
-from sql_rag.ollama_model import (
+from app.sql_rag.ollama_model import (
     OllamaModelError,
     create_ollama_model_callable,
 )

@@ -10,10 +10,10 @@ from unittest.mock import patch
 
 import pandas as pd
 
-import config
-from core import meta_db, tenant_context
-from core.governed_data import enrich_governed_order_frame, governed_category_return_rates
-from sql_rag.ollama_model import check_llm_health, create_chat_model
+from app import config
+from app.core import meta_db, tenant_context
+from app.core.governed_data import enrich_governed_order_frame, governed_category_return_rates
+from app.sql_rag.ollama_model import check_llm_health, create_chat_model
 
 
 class TestPhase1StorageAndLLM(unittest.TestCase):

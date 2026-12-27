@@ -1,6 +1,6 @@
 import unittest
 
-from sql_rag.text_to_sql import (
+from app.sql_rag.text_to_sql import (
     TextToSQLParseError,
     parse_sql_candidate,
 )

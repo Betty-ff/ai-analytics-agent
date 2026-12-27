@@ -1,6 +1,6 @@
 import unittest
 
-from sql_rag.metric_aliases import (
+from app.sql_rag.metric_aliases import (
     is_metric_definition_question,
     select_metric_alias,
 )

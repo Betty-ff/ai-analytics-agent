@@ -3,8 +3,8 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-import config
-from core import dataset_state
+from app import config
+from app.core import dataset_state
 
 
 class DatasetStateTests(unittest.TestCase):
@@ -14,24 +14,18 @@ class DatasetStateTests(unittest.TestCase):
     def tearDown(self):
         config.restore_dataset_snapshot(self._snapshot)
 
-    def test_default_dir_prefers_generated_artifacts(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            with open(os.path.join(tmp, "预处理结果.csv"), "w", encoding="utf-8") as f:
-                f.write("order_id\n1\n")
-            with patch.object(config, "DEFAULT_ARTIFACTS_DIR", tmp):
-                self.assertEqual(config._resolve_default_data_dir(), tmp)
-
-    def test_default_dir_falls_back_to_baseline(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            with patch.object(config, "DEFAULT_ARTIFACTS_DIR", tmp):
-                self.assertEqual(
-                    config._resolve_default_data_dir(),
-                    config.BASELINE_DATA_DIR,
-                )
+    def test_default_dir_points_to_seeds_default_artifacts(self):
+        self.assertTrue(
+            os.path.normpath(config.DEFAULT_ARTIFACTS_DIR).endswith(
+                os.path.normpath(os.path.join("seeds", "default_artifacts"))
+            )
+        )
+        self.assertEqual(config._resolve_default_data_dir(), config.DEFAULT_ARTIFACTS_DIR)
 
     def test_default_label_degrades_when_artifacts_missing(self):
-        with patch.object(config, "_DEFAULT_DATA_DIR", config.BASELINE_DATA_DIR):
-            self.assertIn("34,500", config.get_dataset_label())
+        with tempfile.TemporaryDirectory() as tmp:
+            with patch.object(config, "DEFAULT_ARTIFACTS_DIR", tmp):
+                self.assertIn("未生成", config.get_dataset_label())
 
     def test_artifacts_dir_follows_upload_mode(self):
         with tempfile.TemporaryDirectory() as tmp:

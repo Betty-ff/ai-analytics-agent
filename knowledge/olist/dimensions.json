@@ -1,0 +1,26 @@
+[
+  {
+    "id": "customer_state",
+    "name": "客户所在州",
+    "sql_expr": "c.customer_state",
+    "required_tables": ["olist_customers_dataset"]
+  },
+  {
+    "id": "category",
+    "name": "商品类目（英文）",
+    "sql_expr": "COALESCE(t.product_category_name_english, p.product_category_name, 'unknown')",
+    "required_tables": ["olist_order_items_dataset", "olist_products_dataset", "product_category_name_translation"]
+  },
+  {
+    "id": "order_month",
+    "name": "下单月份",
+    "sql_expr": "substr(o.order_purchase_timestamp, 1, 7)",
+    "required_tables": ["olist_orders_dataset"]
+  },
+  {
+    "id": "order_status",
+    "name": "订单状态",
+    "sql_expr": "o.order_status",
+    "required_tables": ["olist_orders_dataset"]
+  }
+]

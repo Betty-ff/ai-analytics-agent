@@ -11,17 +11,17 @@ from pathlib import Path
 
 import pandas as pd
 
-import config
-from analytics.auto_pipeline import run_full_pipeline
-from core.auth import AuthService
-from core.meta_db import MetaDatabase
-from core.tenant_context import (
+from app import config
+from app.analytics.auto_pipeline import run_full_pipeline
+from app.core.auth import AuthService
+from app.core.meta_db import MetaDatabase
+from app.core.tenant_context import (
     TenantContext,
     TenantStore,
     compute_report_cache_key,
     resolve_tenant_dir,
 )
-from core.tools import build_tools_for_dataset
+from app.core.tools import build_tools_for_dataset
 
 
 class TestPhase1TenantIsolation(unittest.TestCase):
@@ -180,11 +180,11 @@ class TestPhase1TenantIsolation(unittest.TestCase):
         sess = self.auth.login("bob", "BobPass456!")
         token = sess["token"]
         self.assertEqual(self.auth.authenticate_token(token)["username"], "bob")
-        from core.meta_db import User
+        from app.core.meta_db import User
         with self.meta_db.session() as db:
             u = db.get(User, self.bob.user_id)
             u.is_active = False
-        from core.auth import AuthError
+        from app.core.auth import AuthError
         with self.assertRaises(AuthError):
             self.auth.authenticate_token(token)
 

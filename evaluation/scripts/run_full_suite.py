@@ -35,7 +35,7 @@ ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-DB = str(ROOT / "data" / "ecommerce.db")
+DB = str(ROOT / "seeds" / "ecommerce.db")
 QUESTIONS = ROOT / "evaluation" / "questions" / "questions.jsonl"
 
 
@@ -95,17 +95,17 @@ def main() -> int:
         os.environ["OPENAI_MODEL"] = args.model
         os.environ.setdefault("LLM_PROVIDER", "openai")
 
-    import config  # noqa: E402
-    from core.agent import create_my_agent, run_agent_question  # noqa: E402
-    from sql_rag.evaluation import (  # noqa: E402
+    from app import config  # noqa: E402
+    from app.core.agent import create_my_agent, run_agent_question  # noqa: E402
+    from app.sql_rag.evaluation import (  # noqa: E402
         evaluate_rag_agent_messages,
         rows_match,
     )
-    from sql_rag.metric_router import (  # noqa: E402
+    from app.sql_rag.metric_router import (  # noqa: E402
         run_metric_question_with_router,
     )
-    from sql_rag.ollama_model import create_ollama_model_callable  # noqa: E402
-    from sql_rag.sql_guard import (  # noqa: E402
+    from app.sql_rag.ollama_model import create_ollama_model_callable  # noqa: E402
+    from app.sql_rag.sql_guard import (  # noqa: E402
         SQLGuardError,
         execute_readonly_query,
     )
@@ -118,7 +118,7 @@ def main() -> int:
         if line.strip()
     ]
     metrics = json.loads(
-        (ROOT / "knowledge" / "metrics.json").read_text(encoding="utf-8")
+        (ROOT / "knowledge" / "builtin" / "metrics.json").read_text(encoding="utf-8")
     )
 
     model_callable = create_ollama_model_callable(temperature=0.0, num_predict=64)

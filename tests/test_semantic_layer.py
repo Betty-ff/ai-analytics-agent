@@ -1,6 +1,6 @@
 import unittest
 
-from sql_rag.semantic_layer import (
+from app.sql_rag.semantic_layer import (
     SemanticLayerError,
     build_decompose_prompt,
     build_sql,

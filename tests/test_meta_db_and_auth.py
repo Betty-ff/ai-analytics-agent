@@ -5,9 +5,9 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from core.auth import AuthError, AuthService, hash_password, issue_token, verify_password, verify_token
-from core.meta_db import MetaDatabase
-from core.tenant_context import (
+from app.core.auth import AuthError, AuthService, hash_password, issue_token, verify_password, verify_token
+from app.core.meta_db import MetaDatabase
+from app.core.tenant_context import (
     TenantContext,
     TenantStore,
     compute_report_cache_key,

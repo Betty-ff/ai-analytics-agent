@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from sql_rag.agent_tool import create_sql_query_tool
+from app.sql_rag.agent_tool import create_sql_query_tool
 
 
 class SQLQueryAgentToolTests(unittest.TestCase):

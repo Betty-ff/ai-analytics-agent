@@ -1,5 +1,5 @@
 ﻿import sqlite3, json
-conn=sqlite3.connect('data/ecommerce.db')
+conn=sqlite3.connect('seeds/ecommerce.db')
 for (name, sql) in conn.execute("select name, sql from sqlite_master where type='table' order by name"):
     print('###', name); print(sql); print()
 for t in ['orders','customers','products','returns','order_items']:
