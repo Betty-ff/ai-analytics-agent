@@ -20,7 +20,7 @@ mimetypes.add_type("application/javascript", ".js")
 mimetypes.add_type("application/javascript", ".mjs")
 mimetypes.add_type("text/css", ".css")
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
@@ -47,6 +47,12 @@ from app.services.job_service import JobService
 from app.services.overview_service import OverviewService
 from app.services.report_service import ReportService
 from app.sql_rag.ollama_model import check_llm_health
+
+
+# 严禁回退至 SPA index.html 的保留路径首段（保护 API、静态资源、文档、探针与存储区）
+_SPA_RESERVED_PREFIXES = frozenset(
+    {"api", "assets", "docs", "redoc", "openapi.json", "health", "ready", "storage"}
+)
 
 
 def _validate_production_security(secret_key: str | None = None) -> None:
@@ -168,6 +174,16 @@ def create_app(
             if index_file.exists():
                 return FileResponse(str(index_file))
             return JSONResponse({"service": "ai-analytics-agent", "docs": "/docs"})
+
+        @application.get("/{full_path:path}", include_in_schema=False)
+        def serve_spa_fallback(full_path: str):
+            first_segment = full_path.lstrip("/").split("/", 1)[0].lower()
+            if first_segment in _SPA_RESERVED_PREFIXES:
+                raise HTTPException(status_code=404, detail="Not Found")
+            index_file = dist_dir / "index.html"
+            if index_file.exists():
+                return FileResponse(str(index_file))
+            raise HTTPException(status_code=404, detail="SPA index not found")
 
     return application
 

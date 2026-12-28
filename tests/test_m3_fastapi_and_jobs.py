@@ -10,6 +10,7 @@ from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 
+from app import config
 from app.core.meta_db import Job
 from app.main import create_app
 
@@ -240,6 +241,35 @@ class TestM3FastAPIAndJobs(unittest.TestCase):
             with self.assertRaises(RuntimeError) as ctx:
                 create_app(meta_db_url=self.db_url, tenant_root=self.tenant_root)
             self.assertIn("AUTH_SECRET_KEY", str(ctx.exception))
+
+    def test_spa_history_fallback_and_reserved_prefixes(self):
+        dist_dir = Path(config.BASE_DIR) / "frontend" / "dist"
+        index_file = dist_dir / "index.html"
+        if not index_file.exists():
+            self.skipTest("frontend/dist/index.html not built")
+
+        for spa_path in ("/overview", "/chat/conv-123", "/datasets/import", "/settings/security", "/admin/users"):
+            resp = self.client.get(spa_path)
+            self.assertEqual(resp.status_code, 200, f"{spa_path} should return SPA index")
+            self.assertIn("text/html", resp.headers.get("content-type", ""))
+            self.assertIn('<div id="root"></div>', resp.text)
+
+        for reserved in (
+            "/api/v1/does-not-exist",
+            "/assets/nonexistent.js",
+            "/storage/meta/app_meta.db",
+            "/storage/workspaces/secret/data.csv",
+            "/docs/nonexistent",
+            "/health/extra",
+            "/ready/extra",
+        ):
+            resp = self.client.get(reserved)
+            self.assertEqual(resp.status_code, 404, f"{reserved} must return 404, not SPA index")
+
+        self.assertEqual(self.client.get("/health").status_code, 200)
+        self.assertEqual(self.client.get("/ready").status_code, 200)
+        self.assertEqual(self.client.get("/docs").status_code, 200)
+        self.assertEqual(self.client.get("/openapi.json").status_code, 200)
 
 
 if __name__ == "__main__":
