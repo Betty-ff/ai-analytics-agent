@@ -9,10 +9,16 @@
 """
 from __future__ import annotations
 
+import mimetypes
 import os
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any
+
+# Windows 注册表常将 .js 映射为 text/plain，导致浏览器拒载 ES Module 脚本而白屏
+mimetypes.add_type("application/javascript", ".js")
+mimetypes.add_type("application/javascript", ".mjs")
+mimetypes.add_type("text/css", ".css")
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
