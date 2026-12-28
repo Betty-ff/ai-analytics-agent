@@ -464,12 +464,13 @@ class TenantStore:
                 return None
             return {
                 "id": row.id,
+                "dataset_id": row.dataset_id,
                 "cache_key": row.cache_key,
                 "pdf_path": row.pdf_path,
                 "md_path": row.md_path,
                 "html_path": row.html_path,
                 "use_llm": row.use_llm,
-                "created_at": row.created_at.isoformat(),
+                "created_at": row.created_at.isoformat() if row.created_at else "",
             }
 
     def save_report_record(
@@ -511,7 +512,14 @@ class TenantStore:
             )
             db.add(rec)
             db.flush()
-            return {"id": rec.id, "title": rec.title, "cache_key": rec.cache_key, "status": rec.status}
+            return {
+                "id": rec.id,
+                "dataset_id": rec.dataset_id,
+                "title": rec.title,
+                "cache_key": rec.cache_key,
+                "status": rec.status,
+                "created_at": rec.created_at.isoformat() if rec.created_at else "",
+            }
 
     def update_conversation_summary(self, ctx: TenantContext, conversation_id: str, summary_text: str) -> None:
         with self.meta_db.session() as db:

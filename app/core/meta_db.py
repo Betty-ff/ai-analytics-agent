@@ -165,7 +165,7 @@ class Job(Base):
     job_type: Mapped[str] = mapped_column(String(32), nullable=False)
     status: Mapped[str] = mapped_column(String(24), index=True, nullable=False, default="pending")
     progress: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
-    result_ref: Mapped[str | None] = mapped_column(String(512), nullable=True)
+    result_ref: Mapped[str | None] = mapped_column(Text, nullable=True)
     error_msg: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False)
     updated_at: Mapped[datetime] = mapped_column(
@@ -239,10 +239,24 @@ def _ensure_sqlite_columns(engine: Engine) -> None:
                     conn.exec_driver_sql(f'ALTER TABLE "{table_name}" ADD COLUMN "{col_name}" {col_def}')
 
 
+def _ensure_postgres_columns(engine: Engine) -> None:
+    """对已存在的 PostgreSQL 元数据库执行幂等列宽升级（如 jobs.result_ref -> TEXT）。"""
+    if engine.dialect.name != "postgresql":
+        return
+    with engine.begin() as conn:
+        row = conn.exec_driver_sql(
+            "SELECT data_type FROM information_schema.columns "
+            "WHERE table_name = 'jobs' AND column_name = 'result_ref'"
+        ).fetchone()
+        if row and str(row[0]).lower() != "text":
+            conn.exec_driver_sql("ALTER TABLE jobs ALTER COLUMN result_ref TYPE TEXT")
+
+
 def init_meta_db(engine: Engine) -> None:
     """创建全部元数据表并补齐新增兼容列（幂等）。"""
     Base.metadata.create_all(bind=engine)
     _ensure_sqlite_columns(engine)
+    _ensure_postgres_columns(engine)
 
 
 class MetaDatabase:

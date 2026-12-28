@@ -51,7 +51,7 @@ def generate_report(
                 raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(exc)) from exc
 
         def _worker(token, progress_cb):
-            return services.report_service.generate_report(
+            res = services.report_service.generate_report(
                 ctx,
                 dataset_id=body.dataset_id,
                 sections=body.sections,
@@ -60,6 +60,8 @@ def generate_report(
                 progress_callback=progress_cb,
                 cancel_check=token.is_cancelled,
             )
+            # 异步任务结果仅存轻量元数据，完整 HTML 通过鉴权 /preview 接口拉取
+            return {k: v for k, v in res.items() if k != "html"}
 
         job = services.job_service.submit_job(
             ctx,

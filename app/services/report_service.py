@@ -61,9 +61,9 @@ class ReportService:
                     html_content = Path(cached["html_path"]).read_text(encoding="utf-8")
                 return {
                     "report_id": cached["id"],
-                    "dataset_id": cached["dataset_id"],
+                    "dataset_id": cached.get("dataset_id") or ds["id"],
                     "cached": True,
-                    "created_at": cached["created_at"],
+                    "created_at": cached.get("created_at", ""),
                     "html": html_content,
                     "has_pdf": bool(cached.get("pdf_path") and os.path.exists(cached["pdf_path"])),
                     "has_md": bool(cached.get("md_path") and os.path.exists(cached["md_path"])),
@@ -134,7 +134,7 @@ class ReportService:
                 "report_id": saved["id"],
                 "dataset_id": ds["id"],
                 "cached": False,
-                "created_at": saved["created_at"],
+                "created_at": saved.get("created_at", ""),
                 "html": result.get("html", ""),
                 "has_pdf": bool(result.get("pdf_path") and os.path.exists(result["pdf_path"])),
                 "has_md": bool(result.get("markdown_path") and os.path.exists(result["markdown_path"])),
