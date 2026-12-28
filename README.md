@@ -60,17 +60,21 @@
 
 ## 功能总览
 
-### 4 个前端标签页（Gradio）
+### 前端页面与后端接口（React + FastAPI）
 
-| 标签页 | 功能 |
+Phase 3 已完成前后端分离：前端为独立 **React 18 + TypeScript + Vite** SPA（本地打包 ECharts，构建产物位于 `frontend/dist/`），由 **FastAPI**（`app/main.py`）通过 `/api/v1/*` 提供 REST API 并同端口托管前端静态资源。
+
+| 页面 | 功能 |
 |---|---|
-| 经营总览 | 销售额趋势、品类占比、地区分析、RFM 分群、退货率、特征重要性、利润分析等图表 |
-| 数据导入 | 上传 CSV → 自动预处理 → 自动建模分析（含多模型对比），支持动态切换数据源 |
-| 智能对话 | 与「数智助手」Agent 自然语言对话，自动调用工具回答问题 |
-| 报告中心 | 勾选模块生成 PDF / Markdown 分析报告，可选 AI 生成报告叙事 |
+| 经营总览 | 销售额趋势、品类占比、地区分析、RFM 分群、退货率、特征重要性、利润分析等 KPI 与 OLAP 切片看板 |
+| 数据导入 | 上传 CSV → 字段映射预览 → 自动预处理与多模型对比（AutoML），支持多租户数据集隔离 |
+| 智能对话 | 与「数智助手」Agent 自然语言对话，自动调用工具回答问题并保留多会话历史 |
+| 报告中心 | 勾选章节生成 PDF / Markdown / HTML 分析报告，支持在线预览与下载 |
+| 异步任务 | 查看后台耗时任务（如数据导入、报告生成）的进度、状态与取消操作 |
+| 账户管理 | 登录 / 注册 / 个人资料、密码修改、会话吊销、用量与审计日志（含管理员用户管理接口） |
 
-> AutoML 多模型对比已并入「数据导入」的自动建模流程，不再单独占一个标签页；
-> 多模态分析保留为独立实验脚本（`analytics/multimodal_module.py`），不在界面中展示。
+> 交互式 API 文档位于 `http://127.0.0.1:8000/docs`；
+> 多模态分析保留为独立实验脚本（`app/analytics/multimodal_module.py`），不在主界面中展示。
 
 ### 8 个 Agent 工具
 
@@ -93,8 +97,10 @@
 | LLM | Ollama（`qwen2.5:7b` 默认）/ DeepSeek（OpenAI 兼容，`deepseek-flash`），`.env` 可切换 |
 | 向量 / 嵌入 | `bge-m3`（Ollama），字符 n-gram TF-IDF |
 | 视觉模型 | `llava:7b`（多模态实验脚本使用，未接入主界面） |
-| 前端 | Gradio |
-| 数据库 | SQLite（只读连接） |
+| 后端 API | FastAPI + Uvicorn（`app/main.py`，REST `/api/v1/*`） |
+| 前端 | React 18 + TypeScript + Vite（本地打包 ECharts，`frontend/`） |
+| 数据库与存储 | 业务查询 SQLite 只读连接（`seeds/ecommerce.db`）；元数据库默认 SQLite（`storage/meta/app_meta.db`），生产支持 **PostgreSQL + Alembic**；产物支持本地 `storage/` 与 **S3 兼容对象存储**（Docker Compose 默认 `rustfs/rustfs`） |
+| 部署 | Docker / Docker Compose（`Dockerfile`、`docker-compose.yml`） |
 | 机器学习 | LightGBM / XGBoost / K-Means |
 | 语言 | Python 3.13 |
 
@@ -210,46 +216,28 @@ python evaluation/scripts/run_rag_eval.py
 
 ## 目录结构
 
-按「业务能力 → 代码职责」分层：根目录只放入口与配置，能力落在 `core / analytics / ui / sql_rag`，
-证据落在 `evaluation / tests / docs`。
+按「业务能力 → 代码职责」分层：业务源码集中在 `app/`，独立前端在 `frontend/`，
+证据与运维落在 `evaluation / tests / scripts / alembic / docs`。
 
 ```text
-app.py                        Gradio 前端入口（4 个页面）
-config.py                     全局配置（路径 / LLM / 检索 / AutoML）
-核心域
-  core/agent.py               Agent 编排：意图路由 + 知识预检索 + 结果护栏
-  core/tools.py               8 个 Agent 工具注册 + 数据源动态切换
-  core/dataset_state.py       数据源切换的快照 / 回滚
-  core/governed_data.py       受口径约束的数据访问（报告与图表共用）
-分析能力
-  analytics/auto_pipeline.py  列名识别 → 清洗 → RFM → 建模的数据管道
-  analytics/automl_module.py  AutoML 多模型对比
-  analytics/visualization_module.py  经营总览图表（Plotly）
-  analytics/overview_metrics.py      看板与「智能问数」共用的口径层
-  analytics/report_module.py         PDF / Markdown 报告生成
-  analytics/multimodal_module.py     图片跨模态分析
-界面层
-  ui/ui_icons.py              内联 SVG 图标
-  ui/overview_dashboard.py    ECharts 看板装配
-问数与检索
-  app/sql_rag/                三层路由、只读 SQL 护栏、混合检索、证据校验
-  app/api/ & app/services/    FastAPI REST API 与业务服务层
-  frontend/                   独立 React 18 + TypeScript + Vite 前端（本地 ECharts）
-数据与知识
-  knowledge/{builtin,olist}/  指标 / Schema / 口径知识源（按领域分区）
-  seeds/                      只读初始种子数据（ecommerce.db 与 default_artifacts/）
-  storage/                    运行态唯一可写根目录（meta/、workspaces/、dynamic/、logs/）
-评测与测试
-  evaluation/scripts/         评测与出题脚本
-  evaluation/questions/       评测题集（开发 / 验证 / 留出 / 盲测）
-  evaluation/results/         历次评测结果 JSON
-  evaluation/runs/            整轮评测的运行记录
-  evaluation/v2/              v2 评测集与对照报告
-  evaluation/fixtures/        评测用的小样本数据
-  tests/                      单元测试与 fixtures/test_images/
-运维与文档
-  scripts/                    构建内置产物、存储洁净度、迁移脚本与 启动.bat / 关闭.bat
-  docs/screenshots/           界面预览图（README 展示用）
+app/
+  main.py                     FastAPI 入口（lifespan、探针、静态托管 frontend/dist）
+  config.py                   全局配置（路径 / LLM / 检索 / AutoML / 安全）
+  api/                        REST 路由（auth / datasets / overview / chat / reports / jobs / account）
+  services/                   业务服务层（chat / dataset / job / overview / report）
+  core/                       核心域（agent / tools / auth / meta_db / tenant_context / artifact_store / dataset_state / governed_data）
+  analytics/                  分析能力（auto_pipeline / automl_module / overview_metrics / report_module / visualization_module / multimodal_module）
+  ui/                         看板与图标工具（overview_dashboard / ui_icons）
+  sql_rag/                    三层路由、只读 SQL 护栏、混合检索、证据校验
+frontend/                     独立 React 18 + TypeScript + Vite 前端（本地 ECharts，构建至 dist/）
+alembic/                      PostgreSQL 元数据库迁移脚本
+knowledge/{builtin,olist}/    指标 / Schema / 口径知识源（按领域分区）
+seeds/                        只读初始种子数据（ecommerce.db 与 default_artifacts/）
+storage/                      运行态唯一可写根目录（meta/、workspaces/、dynamic/、tmp_uploads/、cache/、logs/）
+evaluation/                   评测脚本与报告（README.md、scripts/ 及留出保护区）
+tests/                        单元测试与 fixtures/
+scripts/                      启动.bat、关闭.bat、Olist 数据准备、备份恢复、PG 迁移、环境与卫生检查
+docs/                         内部文档与 screenshots/（本地保留，不入库）
 ```
 
 
