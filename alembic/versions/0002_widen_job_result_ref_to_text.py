@@ -16,8 +16,12 @@ depends_on = None
 
 
 def upgrade() -> None:
+    if op.get_bind().dialect.name == "sqlite":
+        return
     op.alter_column("jobs", "result_ref", existing_type=sa.String(512), type_=sa.Text(), existing_nullable=True)
 
 
 def downgrade() -> None:
+    if op.get_bind().dialect.name == "sqlite":
+        return
     op.alter_column("jobs", "result_ref", existing_type=sa.Text(), type_=sa.String(512), existing_nullable=True)
