@@ -6,6 +6,7 @@ import {
   FileSpreadsheet,
   FileText,
   MessageSquareText,
+  MessageSquareWarning,
   Settings,
   ShieldCheck,
   Sparkles,
@@ -58,6 +59,7 @@ export function Sidebar({ activeJobCount, mobileOpen, onCloseMobile }: SidebarPr
         { to: '/jobs', label: '任务中心', icon: Activity, badge: activeJobCount },
         { to: '/settings', label: '账户设置', icon: Settings },
         { to: '/admin/users', label: '用户管理', icon: ShieldCheck, adminOnly: true },
+        { to: '/admin/feedback', label: 'Badcase 反馈', icon: MessageSquareWarning, adminOnly: true },
       ],
     },
   ];

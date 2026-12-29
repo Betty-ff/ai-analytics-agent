@@ -109,7 +109,7 @@ class ChatService:
             verified_query_resolver=vq_resolver,
         )
         answer = result.get("answer") or "(Agent 未返回内容)"
-        self.store.append_message(
+        assistant_msg = self.store.append_message(
             ctx,
             cid,
             role="assistant",
@@ -125,6 +125,7 @@ class ChatService:
         return {
             "conversation_id": cid,
             "dataset_id": ds["id"],
+            "message_id": assistant_msg["id"],
             "answer": answer,
             "sql_used": result.get("sql_used"),
             "tool_trace": result.get("tool_trace", []),
@@ -249,7 +250,7 @@ class ChatService:
                 target_cid = conv["id"]
 
             self.store.append_message(ctx, target_cid, role="user", content=q)
-            self.store.append_message(
+            assistant_msg = self.store.append_message(
                 ctx,
                 target_cid,
                 role="assistant",
@@ -278,6 +279,7 @@ class ChatService:
             {
                 "conversation_id": target_cid,
                 "dataset_id": ds["id"],
+                "message_id": assistant_msg["id"],
                 "answer": answer,
                 "sql_used": final_result.get("sql_used"),
                 "tool_trace": final_result.get("tool_trace", []),

@@ -13,6 +13,7 @@ import { ReportsPage } from '@/features/reports/ReportsPage';
 import { JobsPage } from '@/features/jobs/JobsPage';
 import { SettingsPage } from '@/features/account/SettingsPage';
 import { AdminUsersPage } from '@/features/account/AdminUsersPage';
+import { AdminFeedbackPage } from '@/features/account/AdminFeedbackPage';
 
 function AuthGuard() {
   const { isAuthenticated, isLoading } = useAuth();
@@ -91,7 +92,10 @@ export const router = createBrowserRouter([
           { path: '/settings/:tab', element: <SettingsPage /> },
           {
             element: <AdminGuard />,
-            children: [{ path: '/admin/users', element: <AdminUsersPage /> }],
+            children: [
+              { path: '/admin/users', element: <AdminUsersPage /> },
+              { path: '/admin/feedback', element: <AdminFeedbackPage /> },
+            ],
           },
           { path: '*', element: <NotFoundPage /> },
         ],

@@ -17,6 +17,7 @@ export const queryKeys = {
   chat: {
     conversations: ['conversations'] as const,
     messages: (conversationId: string) => ['messages', conversationId] as const,
+    feedback: (conversationId: string) => ['feedback', conversationId] as const,
   },
   reports: {
     all: ['reports'] as const,
@@ -31,5 +32,7 @@ export const queryKeys = {
     usage: ['account', 'usage'] as const,
     auditLogs: (limit = 25) => ['account', 'audit', limit] as const,
     adminUsers: ['admin', 'users'] as const,
+    adminFeedback: (status = 'all', rating = 'all', schemaPack = 'all') =>
+      ['admin', 'feedback', status, rating, schemaPack] as const,
   },
 };

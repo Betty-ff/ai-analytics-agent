@@ -18,6 +18,7 @@ from app.core.meta_db import MetaDatabase
 from app.core.tenant_context import TenantContext, TenantStore
 from app.services.chat_service import ChatService
 from app.services.dataset_service import DatasetService
+from app.services.feedback_service import FeedbackService
 from app.services.job_service import JobService
 from app.services.overview_service import OverviewService
 from app.services.report_service import ReportService
@@ -36,6 +37,7 @@ class AppServices:
     report_service: ReportService
     job_service: JobService
     verified_query_service: VerifiedQueryService
+    feedback_service: FeedbackService
 
 
 def get_services(request: Request) -> AppServices:

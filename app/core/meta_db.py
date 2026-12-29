@@ -20,6 +20,7 @@ from sqlalchemy import (
     Integer,
     String,
     Text,
+    UniqueConstraint,
     create_engine,
     event,
 )
@@ -200,6 +201,48 @@ class VerifiedQuery(Base):
     __table_args__ = (
         Index("ix_vq_ws_pack_status", "workspace_id", "schema_pack", "status"),
         Index("ix_vq_ws_pack_norm", "workspace_id", "schema_pack", "normalized_question"),
+    )
+
+
+class MessageFeedback(Base):
+    __tablename__ = "message_feedback"
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=_new_id)
+    workspace_id: Mapped[str] = mapped_column(String(32), ForeignKey("workspaces.id"), index=True, nullable=False)
+    user_id: Mapped[str] = mapped_column(String(32), ForeignKey("users.id"), index=True, nullable=False)
+    conversation_id: Mapped[str] = mapped_column(
+        String(32), ForeignKey("conversations.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    message_id: Mapped[str] = mapped_column(
+        String(32), ForeignKey("messages.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    dataset_id: Mapped[str | None] = mapped_column(
+        String(32), ForeignKey("datasets.id", ondelete="SET NULL"), index=True, nullable=True
+    )
+    schema_pack: Mapped[str] = mapped_column(String(64), nullable=False, default="builtin")
+    question_text: Mapped[str] = mapped_column(Text, nullable=False)
+    answer_excerpt: Mapped[str | None] = mapped_column(Text, nullable=True)
+    original_sql: Mapped[str | None] = mapped_column(Text, nullable=True)
+    route_layer: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    rating: Mapped[str] = mapped_column(String(16), index=True, nullable=False)
+    reason: Mapped[str | None] = mapped_column(Text, nullable=True)
+    expected_note: Mapped[str | None] = mapped_column(Text, nullable=True)
+    status: Mapped[str] = mapped_column(String(24), index=True, nullable=False, default="pending")
+    corrected_sql: Mapped[str | None] = mapped_column(Text, nullable=True)
+    verified_query_id: Mapped[str | None] = mapped_column(
+        String(32), ForeignKey("verified_queries.id", ondelete="SET NULL"), nullable=True
+    )
+    resolved_by: Mapped[str | None] = mapped_column(String(32), ForeignKey("users.id"), nullable=True)
+    resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=_utcnow, onupdate=_utcnow, nullable=False
+    )
+
+    __table_args__ = (
+        UniqueConstraint("user_id", "message_id", name="uq_feedback_user_message"),
+        Index("ix_feedback_ws_status", "workspace_id", "status"),
+        Index("ix_feedback_rating_status", "rating", "status"),
     )
 
 

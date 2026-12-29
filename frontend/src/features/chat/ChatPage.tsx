@@ -19,9 +19,14 @@ import {
   X,
 } from 'lucide-react';
 import { toast } from 'sonner';
-import { ApiError, chatApi, queryKeys } from '@/api';
+import { ApiError, chatApi, feedbackApi, queryKeys } from '@/api';
 import { StreamFallbackError } from '@/api/chat';
-import type { ChatAskResponse, ChatMessage, ChatStreamStageEvent } from '@/api/types';
+import type {
+  ChatAskResponse,
+  ChatMessage,
+  ChatStreamStageEvent,
+  FeedbackRating,
+} from '@/api/types';
 import { useDataset } from '@/app/DatasetContext';
 import { ErrorBanner, PageHeader } from '@/components/feedback';
 import {
@@ -171,6 +176,54 @@ export function ChatPage() {
     enabled: Boolean(conversationId),
   });
 
+  const feedbackQuery = useQuery({
+    queryKey: queryKeys.chat.feedback(conversationId ?? '__none__'),
+    queryFn: async () => (await feedbackApi.getForConversation(conversationId!)).feedback_by_message,
+    enabled: Boolean(conversationId),
+  });
+
+  const feedbackByMessage = React.useMemo(
+    () => (conversationId ? feedbackQuery.data ?? {} : {}),
+    [conversationId, feedbackQuery.data]
+  );
+
+  const feedbackMutation = useMutation({
+    mutationFn: async (vars: {
+      messageId: string;
+      rating: FeedbackRating;
+      reason?: string;
+      expected_note?: string;
+    }) =>
+      feedbackApi.submit(vars.messageId, {
+        rating: vars.rating,
+        reason: vars.reason,
+        expected_note: vars.expected_note,
+      }),
+    onSuccess: (_res, vars) => {
+      if (conversationId) {
+        void queryClient.invalidateQueries({ queryKey: queryKeys.chat.feedback(conversationId) });
+      }
+      toast.success(
+        vars.rating === 'up' ? '感谢反馈：已标记为准确' : '感谢反馈：已提交 Badcase 待管理员处理'
+      );
+    },
+    onError: (err) => {
+      toast.error(err instanceof Error ? err.message : '提交反馈失败');
+    },
+  });
+
+  const handleSubmitFeedback = React.useCallback(
+    async (payload: {
+      messageId: string;
+      rating: FeedbackRating;
+      reason?: string;
+      expected_note?: string;
+    }) => {
+      await feedbackMutation.mutateAsync(payload);
+    },
+    [feedbackMutation]
+  );
+
   const conversations = conversationsQuery.data ?? [];
   const rawMessages = React.useMemo(
     () => (conversationId ? messagesQuery.data ?? [] : []),
@@ -268,6 +321,7 @@ export function ChatPage() {
           ...prev,
           { role: 'user', content: question },
           {
+            id: res.message_id ?? undefined,
             role: 'assistant',
             content: res.answer,
             sql_used: res.sql_used,
@@ -556,7 +610,16 @@ export function ChatPage() {
             ) : (
               <>
                 {messages.map((msg, idx) => (
-                  <MessageBubble key={msg.id ?? `${msg.role}-${idx}`} message={msg} />
+                  <MessageBubble
+                    key={msg.id ?? `${msg.role}-${idx}`}
+                    message={msg}
+                    feedback={msg.id ? feedbackByMessage[msg.id] : undefined}
+                    isSubmittingFeedback={
+                      feedbackMutation.isPending &&
+                      feedbackMutation.variables?.messageId === msg.id
+                    }
+                    onSubmitFeedback={msg.role === 'assistant' ? handleSubmitFeedback : undefined}
+                  />
                 ))}
 
                 {pendingQuestion && (

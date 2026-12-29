@@ -1,13 +1,20 @@
+import * as React from 'react';
 import { Link } from 'react-router-dom';
-import { Bot, Check, FileText, ArrowUpRight, Loader2, User } from 'lucide-react';
+import { Bot, Check, FileText, ArrowUpRight, Loader2, ThumbsDown, ThumbsUp, User } from 'lucide-react';
 import ReactMarkdown, {
   defaultUrlTransform,
   type Components,
   type UrlTransform,
 } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import type { ChatMessage, ChatStreamStageEvent, ChatStreamStageStep } from '@/api/types';
-import { Badge } from '@/components/ui';
+import type {
+  ChatMessage,
+  ChatStreamStageEvent,
+  ChatStreamStageStep,
+  FeedbackRating,
+  MessageFeedbackItem,
+} from '@/api/types';
+import { Badge, Button, Input, Textarea } from '@/components/ui';
 import { cn } from '@/lib/cn';
 import { formatDateTime } from '@/lib/format';
 import {
@@ -132,11 +139,40 @@ const markdownComponents: Components = {
   ),
 };
 
+const QUICK_BADCASE_REASONS = [
+  'SQL 口径有误',
+  '维度/筛选值错误',
+  '指标理解偏差',
+  '结果缺失或截断',
+];
+
 export interface MessageBubbleProps {
   message: ChatMessage;
+  feedback?: MessageFeedbackItem | null;
+  isSubmittingFeedback?: boolean;
+  onSubmitFeedback?: (payload: {
+    messageId: string;
+    rating: FeedbackRating;
+    reason?: string;
+    expected_note?: string;
+  }) => Promise<void>;
 }
 
-export function MessageBubble({ message }: MessageBubbleProps) {
+export function MessageBubble({
+  message,
+  feedback,
+  isSubmittingFeedback = false,
+  onSubmitFeedback,
+}: MessageBubbleProps) {
+  const [reasonOpen, setReasonOpen] = React.useState(false);
+  const [reasonText, setReasonText] = React.useState(feedback?.reason || '');
+  const [expectedNote, setExpectedNote] = React.useState(feedback?.expected_note || '');
+
+  React.useEffect(() => {
+    setReasonText(feedback?.reason || '');
+    setExpectedNote(feedback?.expected_note || '');
+  }, [feedback?.reason, feedback?.expected_note, feedback?.id]);
+
   const isUser = message.role === 'user';
   const timeStr = formatMessageTime(message.created_at);
 
@@ -212,9 +248,58 @@ export function MessageBubble({ message }: MessageBubbleProps) {
           />
 
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-subtle)] pt-2">
-            <span className="text-[11px] text-[var(--text-muted)]">
-              数据结论仅基于当前所选数据集只读查询结果
-            </span>
+            <div className="flex flex-wrap items-center gap-2">
+              {message.id && onSubmitFeedback ? (
+                <div className="inline-flex items-center gap-1">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    disabled={isSubmittingFeedback}
+                    onClick={() => {
+                      setReasonOpen(false);
+                      void onSubmitFeedback({ messageId: message.id!, rating: 'up' });
+                    }}
+                    className={cn(
+                      'h-7 gap-1 px-2 text-xs',
+                      feedback?.rating === 'up'
+                        ? 'bg-[var(--success-soft)] text-[var(--success)] hover:bg-[var(--success-soft)]'
+                        : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                    )}
+                    aria-label="标记为准确"
+                  >
+                    <ThumbsUp className="h-3.5 w-3.5" />
+                    准确
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    disabled={isSubmittingFeedback}
+                    onClick={() => setReasonOpen((v) => !v)}
+                    className={cn(
+                      'h-7 gap-1 px-2 text-xs',
+                      feedback?.rating === 'down'
+                        ? 'bg-[var(--danger-soft)] text-[var(--danger)] hover:bg-[var(--danger-soft)]'
+                        : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                    )}
+                    aria-label="标记为有误"
+                  >
+                    <ThumbsDown className="h-3.5 w-3.5" />
+                    有误
+                  </Button>
+                  {feedback?.status === 'resolved' && feedback.verified_query_id && (
+                    <Badge variant="success" className="px-1.5 py-0 text-[10px]">
+                      已沉淀模板
+                    </Badge>
+                  )}
+                </div>
+              ) : (
+                <span className="text-[11px] text-[var(--text-muted)]">
+                  数据结论仅基于当前所选数据集只读查询结果
+                </span>
+              )}
+            </div>
             <Link
               to="/reports"
               className="inline-flex items-center gap-1 text-xs font-medium text-[var(--accent)] transition-colors hover:text-[var(--accent-hover)]"
@@ -224,6 +309,82 @@ export function MessageBubble({ message }: MessageBubbleProps) {
               <ArrowUpRight className="h-3 w-3" />
             </Link>
           </div>
+
+          {message.id && onSubmitFeedback && reasonOpen && (
+            <div className="mt-2.5 rounded-lg border border-[var(--danger)]/25 bg-[var(--bg-elevated)]/60 p-3 space-y-2.5">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="text-[11px] font-medium text-[var(--text-secondary)]">
+                  常见原因：
+                </span>
+                {QUICK_BADCASE_REASONS.map((chip) => {
+                  const selected = reasonText.includes(chip);
+                  return (
+                    <button
+                      key={chip}
+                      type="button"
+                      onClick={() =>
+                        setReasonText((prev) =>
+                          prev.includes(chip) ? prev : prev.trim() ? `${prev.trim()}；${chip}` : chip
+                        )
+                      }
+                      className={cn(
+                        'rounded-full border px-2 py-0.5 text-[11px] transition-colors cursor-pointer',
+                        selected
+                          ? 'border-[var(--danger)]/40 bg-[var(--danger-soft)] text-[var(--danger)]'
+                          : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]'
+                      )}
+                    >
+                      {chip}
+                    </button>
+                  );
+                })}
+              </div>
+              <Textarea
+                value={reasonText}
+                onChange={(e) => setReasonText(e.target.value)}
+                placeholder="请简述回答哪里不准确（可选）…"
+                rows={2}
+                maxLength={2000}
+                className="min-h-[54px] text-xs"
+              />
+              <Input
+                value={expectedNote}
+                onChange={(e) => setExpectedNote(e.target.value)}
+                placeholder="期望口径或参考 SQL 备注（可选）"
+                maxLength={2000}
+                className="h-8 text-xs"
+              />
+              <div className="flex items-center justify-end gap-2">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setReasonOpen(false)}
+                  disabled={isSubmittingFeedback}
+                  className="h-7 text-xs"
+                >
+                  取消
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  disabled={isSubmittingFeedback}
+                  onClick={async () => {
+                    await onSubmitFeedback({
+                      messageId: message.id!,
+                      rating: 'down',
+                      reason: reasonText.trim() || undefined,
+                      expected_note: expectedNote.trim() || undefined,
+                    });
+                    setReasonOpen(false);
+                  }}
+                  className="h-7 text-xs"
+                >
+                  {isSubmittingFeedback ? '提交中…' : '提交反馈'}
+                </Button>
+              </div>
+            </div>
+          )}
         </div>
       </div>
     </div>

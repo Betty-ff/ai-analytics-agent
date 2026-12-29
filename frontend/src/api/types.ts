@@ -216,6 +216,7 @@ export interface ChatMessage {
 export interface ChatAskResponse {
   conversation_id: string;
   dataset_id: string;
+  message_id?: string | null;
   answer: string;
   sql_used?: string | null;
   tool_trace: ToolTraceEntry[];
@@ -223,6 +224,56 @@ export interface ChatAskResponse {
   route_layer?: RouteLayer;
   route_detail?: RouteDetail | null;
   router_source?: string | null;
+}
+
+// ── Chat Feedback & Admin Badcase Loop ───────────────────────
+export type FeedbackRating = 'up' | 'down';
+export type FeedbackStatus = 'pending' | 'resolved';
+
+export interface MessageFeedbackItem {
+  id: string;
+  workspace_id: string;
+  user_id: string;
+  conversation_id: string;
+  message_id: string;
+  dataset_id?: string | null;
+  schema_pack: string;
+  question_text: string;
+  answer_excerpt?: string | null;
+  original_sql?: string | null;
+  route_layer?: RouteLayer | null;
+  rating: FeedbackRating;
+  reason?: string | null;
+  expected_note?: string | null;
+  status: FeedbackStatus;
+  corrected_sql?: string | null;
+  verified_query_id?: string | null;
+  resolved_by?: string | null;
+  resolved_at?: string | null;
+  created_at?: string | null;
+  updated_at?: string | null;
+}
+
+export interface AdminFeedbackItem extends MessageFeedbackItem {
+  username?: string;
+  workspace_name?: string;
+  dataset_name?: string | null;
+}
+
+export interface SubmitFeedbackPayload {
+  rating: FeedbackRating;
+  reason?: string;
+  expected_note?: string;
+}
+
+export interface ResolveFeedbackPayload {
+  corrected_sql?: string;
+  promote_to_verified: boolean;
+  title?: string;
+  question_pattern?: string;
+  aliases?: string[];
+  description?: string;
+  bind_to_dataset?: boolean;
 }
 
 export type ChatStreamStageStep =

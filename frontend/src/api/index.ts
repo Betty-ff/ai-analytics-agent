@@ -4,6 +4,7 @@ export * from './auth';
 export * from './datasets';
 export * from './overview';
 export * from './chat';
+export * from './feedback';
 export * from './reports';
 export * from './jobs';
 export * from './account';

@@ -32,6 +32,7 @@ from app.api import (
     auth_routes,
     chat_routes,
     dataset_routes,
+    feedback_routes,
     job_routes,
     overview_routes,
     report_routes,
@@ -44,6 +45,7 @@ from app.core.meta_db import MetaDatabase
 from app.core.tenant_context import TenantStore
 from app.services.chat_service import ChatService
 from app.services.dataset_service import DatasetService
+from app.services.feedback_service import FeedbackService
 from app.services.job_service import JobService
 from app.services.overview_service import OverviewService
 from app.services.report_service import ReportService
@@ -86,6 +88,7 @@ def create_app(
         dataset_service = DatasetService(tenant_store, artifact_store=store_backend)
         overview_service = OverviewService(tenant_store)
         verified_query_service = VerifiedQueryService(tenant_store)
+        feedback_service = FeedbackService(tenant_store, verified_query_service)
         chat_service = ChatService(tenant_store, verified_query_service=verified_query_service)
         report_service = ReportService(tenant_store, artifact_store=store_backend)
         job_service = JobService(meta_db)
@@ -102,6 +105,7 @@ def create_app(
             report_service=report_service,
             job_service=job_service,
             verified_query_service=verified_query_service,
+            feedback_service=feedback_service,
         )
         try:
             yield
@@ -135,6 +139,7 @@ def create_app(
     application.include_router(job_routes.router, prefix=api_prefix)
     application.include_router(account_routes.router, prefix=api_prefix)
     application.include_router(verified_query_routes.router, prefix=api_prefix)
+    application.include_router(feedback_routes.router, prefix=api_prefix)
 
     @application.get("/health", tags=["ops"])
     def health() -> dict[str, Any]:
