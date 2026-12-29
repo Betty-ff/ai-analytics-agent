@@ -174,7 +174,11 @@ class DatasetService:
                 db_path=str(db_file),
                 artifacts_dir=str(out_dir),
                 schema_pack="custom",
-                row_count=int(results.get("preprocessing", {}).get("rows", 0)),
+                row_count=int(
+                    results.get("wide_rows")
+                    or results.get("total_rows")
+                    or results.get("preprocessing", {}).get("rows", 0)
+                ),
                 version_hash=vh,
             )
             self.store.record_audit(

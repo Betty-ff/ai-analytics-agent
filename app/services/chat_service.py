@@ -110,4 +110,7 @@ class ChatService:
             "sql_used": result.get("sql_used"),
             "tool_trace": result.get("tool_trace", []),
             "short_circuited": bool(result.get("short_circuited", False)),
+            "route_layer": result.get("route_layer"),
+            "route_detail": result.get("route_detail"),
+            "router_source": result.get("router_source"),
         }

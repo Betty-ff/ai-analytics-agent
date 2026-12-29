@@ -1,3 +1,4 @@
+import type { BadgeProps } from '@/components/ui/badge';
 import type { RouteLayer, ToolTraceEntry } from '@/api/types';
 
 export interface RouteLayerMeta {
@@ -67,6 +68,12 @@ export const ROUTE_LAYER_META: Record<RouteLayer, RouteLayerMeta> = {
   },
 };
 
+const VALID_SQL_SOURCES = new Set<RouteLayer>([
+  'metric_layer',
+  'semantic_layer',
+  'text_to_sql',
+]);
+
 const ML_TOOLS = new Set([
   'predict_sales',
   'customer_segmentation',
@@ -76,9 +83,33 @@ const ML_TOOLS = new Set([
 
 const DIAGNOSIS_TOOLS = new Set(['diagnose_gmv', 'diagnose_returns']);
 
+const TONE_TO_BADGE_VARIANT: Record<RouteLayerMeta['tone'], NonNullable<BadgeProps['variant']>> = {
+  success: 'success',
+  info: 'info',
+  accent: 'default',
+  purple: 'purple',
+  cyan: 'cyan',
+  warning: 'warning',
+  neutral: 'neutral',
+};
+
+export function routeToneToBadgeVariant(
+  tone: RouteLayerMeta['tone']
+): NonNullable<BadgeProps['variant']> {
+  return TONE_TO_BADGE_VARIANT[tone] ?? 'neutral';
+}
+
+export function getRouteLayerMeta(layer?: RouteLayer | null): RouteLayerMeta {
+  if (layer && layer in ROUTE_LAYER_META) {
+    return ROUTE_LAYER_META[layer];
+  }
+  return ROUTE_LAYER_META.direct_llm;
+}
+
 /**
  * Derive route_layer from persisted tool_trace when loading historical messages
  * (messages table stores tool_trace_json without needing a DB schema migration).
+ * Aligned with backend `_resolve_route_summary` in `app/core/agent.py`.
  */
 export function deriveRouteLayerFromTrace(
   trace?: ToolTraceEntry[] | null,
@@ -88,23 +119,40 @@ export function deriveRouteLayerFromTrace(
   const items = trace ?? [];
   if (items.length === 0) return 'direct_llm';
 
+  // Prefer the last non-error query_ecommerce_database entry with a valid source;
+  // fall back to the last entry with a valid source if all matching entries errored.
+  let fallbackSource: RouteLayer | null = null;
   for (let i = items.length - 1; i >= 0; i -= 1) {
     const item = items[i];
-    if (item.tool === 'query_ecommerce_database' && item.source) {
-      if (
-        item.source === 'metric_layer' ||
-        item.source === 'semantic_layer' ||
-        item.source === 'text_to_sql'
-      ) {
-        return item.source;
+    if (
+      item.tool === 'query_ecommerce_database' &&
+      item.source &&
+      VALID_SQL_SOURCES.has(item.source as RouteLayer)
+    ) {
+      const sourceLayer = item.source as RouteLayer;
+      if (item.status !== 'error') {
+        return sourceLayer;
+      }
+      if (!fallbackSource) {
+        fallbackSource = sourceLayer;
       }
     }
   }
+  if (fallbackSource) return fallbackSource;
 
   if (items.some((i) => i.tool && DIAGNOSIS_TOOLS.has(i.tool))) return 'diagnosis';
+  if (
+    items.some(
+      (i) =>
+        i.tool === 'search_metric_knowledge' &&
+        (i.status === 'insufficient_evidence' || i.status === 'insufficient_knowledge')
+    )
+  ) {
+    return 'rag_insufficient';
+  }
   if (items.some((i) => i.tool === 'search_metric_knowledge')) return 'rag';
   if (items.some((i) => i.tool && ML_TOOLS.has(i.tool))) return 'ml_tool';
-  if (items.some((i) => i.tool === 'query_ecommerce_database' || Boolean(i.sql))) {
+  if (items.some((i) => Boolean(i.sql))) {
     return 'text_to_sql';
   }
   return 'direct_llm';

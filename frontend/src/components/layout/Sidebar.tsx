@@ -135,7 +135,7 @@ export function Sidebar({ activeJobCount, mobileOpen, onCloseMobile }: SidebarPr
 
   return (
     <>
-      <aside className="hidden w-60 shrink-0 lg:block">{navBody}</aside>
+      <aside className="sticky top-0 hidden h-screen w-60 shrink-0 lg:block">{navBody}</aside>
       {mobileOpen && (
         <div className="fixed inset-0 z-40 flex lg:hidden">
           <div className="fixed inset-0 bg-slate-950/60" onClick={onCloseMobile} />

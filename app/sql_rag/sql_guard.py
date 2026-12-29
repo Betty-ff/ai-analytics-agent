@@ -83,6 +83,8 @@ def execute_readonly_query(
             timeout=timeout_seconds,
         )
         connection.execute("PRAGMA query_only = ON")
+        # 强制临时排序/GROUP BY/DISTINCT B-tree 使用内存，避免 Windows 临时目录受限时触发 unable to open database file
+        connection.execute("PRAGMA temp_store = MEMORY")
         connection.set_authorizer(_authorizer)
         deadline = time.monotonic() + timeout_seconds
         connection.set_progress_handler(lambda: int(time.monotonic() >= deadline), 1000)

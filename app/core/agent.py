@@ -6,6 +6,7 @@ import json
 import re
 from dataclasses import replace
 from pathlib import Path
+from typing import Any
 
 from langchain.agents import create_agent
 from app import config
@@ -793,12 +794,21 @@ def _extract_tool_trace(messages) -> tuple[str | None, list[dict]]:
         if content is None and isinstance(msg, dict):
             content = msg.get("content", "")
         text = str(content or "")
-        entry = {"tool": name, "preview": text[:400]}
+        entry: dict[str, Any] = {"tool": name, "preview": text[:400]}
         try:
             parsed = json.loads(text)
-            if isinstance(parsed, dict) and parsed.get("sql"):
-                sql_used = str(parsed["sql"])
-                entry["sql"] = sql_used
+            if isinstance(parsed, dict):
+                if parsed.get("sql"):
+                    sql_used = str(parsed["sql"])
+                    entry["sql"] = sql_used
+                if parsed.get("source"):
+                    entry["source"] = str(parsed["source"])
+                if "metric_id" in parsed:
+                    entry["metric_id"] = parsed.get("metric_id")
+                if "metric_name" in parsed:
+                    entry["metric_name"] = parsed.get("metric_name")
+                if "status" in parsed:
+                    entry["status"] = parsed.get("status")
         except Exception:
             if "SELECT " in text.upper():
                 m = re.search(r"(SELECT\s+.+?)(?:;|\n\n|$)", text, flags=re.IGNORECASE | re.DOTALL)
@@ -807,6 +817,99 @@ def _extract_tool_trace(messages) -> tuple[str | None, list[dict]]:
                     entry["sql"] = sql_used
         trace.append(entry)
     return sql_used, trace
+
+
+_DB_ROUTE_SOURCES = frozenset({"metric_layer", "semantic_layer", "text_to_sql"})
+_DIAGNOSIS_TOOLS = frozenset({"diagnose_gmv", "diagnose_returns"})
+_ML_TOOLS = frozenset(
+    {"predict_sales", "customer_segmentation", "return_prediction", "feature_importance"}
+)
+
+
+def _build_prefetched_rag_trace_entry(
+    prefetched_rag_result: dict[str, Any] | None,
+) -> dict[str, Any] | None:
+    """将系统预检索 RAG 结果结构化写入 tool_trace，确保历史消息持久化后仍可准确溯源。"""
+    if not isinstance(prefetched_rag_result, dict):
+        return None
+    status = str(prefetched_rag_result.get("status") or "ok")
+    query_text = str(prefetched_rag_result.get("query") or "").strip()
+    sources: list[str] = []
+    for item in prefetched_rag_result.get("results") or []:
+        if not isinstance(item, dict):
+            continue
+        src = str(item.get("source") or "").strip()
+        sec = str(item.get("section") or "").strip()
+        label = f"{src} / {sec}" if (src and sec) else (src or sec)
+        if label and label not in sources:
+            sources.append(label)
+    parts: list[str] = []
+    if query_text:
+        parts.append(f"检索词：{query_text}")
+    if sources:
+        parts.append("命中来源：" + "；".join(sources[:5]))
+    elif status in ("insufficient_evidence", "insufficient_knowledge"):
+        parts.append("知识库证据不足，已触发拒答护栏")
+    else:
+        parts.append("已完成系统预检索知识库")
+    return {
+        "tool": "search_metric_knowledge",
+        "source": "prefetched_rag",
+        "status": status,
+        "preview": "\n".join(parts)[:400],
+    }
+
+
+def _resolve_route_summary(
+    tool_trace: list[dict[str, Any]],
+    *,
+    short_circuited: bool,
+    prefetched_rag_result: dict[str, Any] | None,
+    router_source: str | None,
+) -> tuple[str, dict[str, Any]]:
+    """根据执行轨迹与预取结果解析统一的前端展示路由层级与详情。"""
+    entries = [e for e in (tool_trace or []) if isinstance(e, dict)]
+    tools_used = list(dict.fromkeys(str(e["tool"]) for e in entries if e.get("tool")))
+    matched_metric_id: str | None = None
+    matched_metric_name: str | None = None
+
+    if short_circuited:
+        route_layer = "rag_insufficient"
+    else:
+        db_source_entries = [
+            e
+            for e in entries
+            if e.get("tool") == "query_ecommerce_database"
+            and e.get("source") in _DB_ROUTE_SOURCES
+        ]
+        if db_source_entries:
+            non_error_entries = [
+                e for e in db_source_entries if e.get("status") != "error"
+            ]
+            chosen = non_error_entries[-1] if non_error_entries else db_source_entries[-1]
+            route_layer = str(chosen["source"])
+            raw_metric_id = chosen.get("metric_id")
+            raw_metric_name = chosen.get("metric_name")
+            matched_metric_id = str(raw_metric_id) if raw_metric_id not in (None, "") else None
+            matched_metric_name = str(raw_metric_name) if raw_metric_name not in (None, "") else None
+        elif any(e.get("tool") in _DIAGNOSIS_TOOLS for e in entries):
+            route_layer = "diagnosis"
+        elif any(e.get("tool") == "search_metric_knowledge" for e in entries) or bool(prefetched_rag_result):
+            route_layer = "rag"
+        elif any(e.get("tool") in _ML_TOOLS for e in entries):
+            route_layer = "ml_tool"
+        elif any(bool(e.get("sql")) for e in entries):
+            route_layer = "text_to_sql"
+        else:
+            route_layer = "direct_llm"
+
+    route_detail: dict[str, Any] = {
+        "router_source": router_source,
+        "metric_id": matched_metric_id,
+        "metric_name": matched_metric_name,
+        "tools_used": tools_used,
+    }
+    return route_layer, route_detail
 
 
 def run_agent_question(
@@ -857,6 +960,14 @@ def run_agent_question(
             {"type": "human", "content": question},
             {"type": "ai", "content": answer},
         ]
+        prefetched_entry = _build_prefetched_rag_trace_entry(prefetched_result)
+        short_trace = [prefetched_entry] if prefetched_entry else []
+        route_layer, route_detail = _resolve_route_summary(
+            short_trace,
+            short_circuited=True,
+            prefetched_rag_result=prefetched_result,
+            router_source=plan.router_source,
+        )
         return {
             "messages": messages,
             "answer": answer,
@@ -866,7 +977,9 @@ def run_agent_question(
             "knowledge_plan": plan.to_dict(),
             "short_circuited": True,
             "sql_used": None,
-            "tool_trace": [],
+            "tool_trace": short_trace,
+            "route_layer": route_layer,
+            "route_detail": route_detail,
         }
     active_agent = agent or create_my_agent(
         db_path=db_path,
@@ -898,6 +1011,15 @@ def run_agent_question(
             db_path=db_path,
         )
     sql_used, tool_trace = _extract_tool_trace(messages)
+    prefetched_entry = _build_prefetched_rag_trace_entry(prefetched_result)
+    if prefetched_entry is not None:
+        tool_trace = [prefetched_entry, *tool_trace]
+    route_layer, route_detail = _resolve_route_summary(
+        tool_trace,
+        short_circuited=False,
+        prefetched_rag_result=prefetched_result,
+        router_source=plan.router_source,
+    )
     return {
         "messages": messages,
         "answer": answer,
@@ -908,6 +1030,8 @@ def run_agent_question(
         "short_circuited": False,
         "sql_used": sql_used,
         "tool_trace": tool_trace,
+        "route_layer": route_layer,
+        "route_detail": route_detail,
     }
 
 

@@ -1,5 +1,22 @@
 [
   {
+    "id": "wide_overview_summary",
+    "priority": 110,
+    "name": "核心经营汇总（总销售额 / 订单数 / 客单价）",
+    "description": "标准宽表 sales 的一次性核心经营汇总指标，同时返回总销售额（GMV）、去重订单数与客单价（AOV），适用于同时询问总销售额、订单数与客单价的固定口径汇总问题。",
+    "keywords": [
+      "总销售额、订单数与客单价",
+      "总销售额、订单数和客单价",
+      "销售额、订单数与客单价",
+      "核心经营汇总",
+      "核心指标汇总",
+      "整体经营概况",
+      "销售额和订单数",
+      "客单价和订单数"
+    ],
+    "sql": "SELECT ROUND(SUM(total_amount), 2) AS total_sales, COUNT(DISTINCT order_id) AS order_count, ROUND(SUM(total_amount) / NULLIF(COUNT(DISTINCT order_id), 0), 2) AS aov FROM sales;"
+  },
+  {
     "id": "wide_gmv",
     "priority": 100,
     "name": "GMV 总额",

@@ -1,0 +1,231 @@
+import { Link } from 'react-router-dom';
+import { Bot, FileText, ArrowUpRight, User } from 'lucide-react';
+import ReactMarkdown, {
+  defaultUrlTransform,
+  type Components,
+  type UrlTransform,
+} from 'react-markdown';
+import remarkGfm from 'remark-gfm';
+import type { ChatMessage } from '@/api/types';
+import { Badge } from '@/components/ui';
+import { cn } from '@/lib/cn';
+import { formatDateTime } from '@/lib/format';
+import {
+  deriveRouteLayerFromTrace,
+  getRouteLayerMeta,
+  routeToneToBadgeVariant,
+} from '@/lib/routeLabels';
+import { ReasoningPanel } from './ReasoningPanel';
+
+const DATA_IMAGE_RE = /^data:image\/(png|jpeg|webp|gif);base64,/i;
+const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2})/;
+
+const safeUrlTransform: UrlTransform = (url, key, node) => {
+  if (key === 'src' && node.tagName === 'img' && DATA_IMAGE_RE.test(url)) {
+    return url;
+  }
+  return defaultUrlTransform(url);
+};
+
+function formatMessageTime(value?: string): string | null {
+  if (!value) return null;
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+  if (ISO_DATE_RE.test(trimmed) && !Number.isNaN(Date.parse(trimmed))) {
+    return formatDateTime(trimmed);
+  }
+  return trimmed;
+}
+
+const markdownComponents: Components = {
+  h1: ({ children }) => (
+    <h1 className="mt-3 mb-2 text-base font-semibold text-[var(--text-primary)] first:mt-0">
+      {children}
+    </h1>
+  ),
+  h2: ({ children }) => (
+    <h2 className="mt-3 mb-1.5 text-sm font-semibold text-[var(--text-primary)] first:mt-0">
+      {children}
+    </h2>
+  ),
+  h3: ({ children }) => (
+    <h3 className="mt-2.5 mb-1 text-sm font-medium text-[var(--text-primary)] first:mt-0">
+      {children}
+    </h3>
+  ),
+  p: ({ children }) => (
+    <p className="my-2 text-sm leading-relaxed text-[var(--text-primary)] first:mt-0 last:mb-0">
+      {children}
+    </p>
+  ),
+  ul: ({ children }) => (
+    <ul className="my-2 list-disc space-y-1 pl-5 text-sm leading-relaxed text-[var(--text-primary)]">
+      {children}
+    </ul>
+  ),
+  ol: ({ children }) => (
+    <ol className="my-2 list-decimal space-y-1 pl-5 text-sm leading-relaxed text-[var(--text-primary)]">
+      {children}
+    </ol>
+  ),
+  li: ({ children }) => <li className="leading-relaxed">{children}</li>,
+  blockquote: ({ children }) => (
+    <blockquote className="my-2.5 border-l-2 border-[var(--accent)] bg-[var(--bg-elevated)]/50 px-3 py-1.5 text-xs text-[var(--text-secondary)]">
+      {children}
+    </blockquote>
+  ),
+  hr: () => <hr className="my-3 border-[var(--border-subtle)]" />,
+  a: ({ href, children }) => (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="font-medium text-[var(--accent)] underline underline-offset-2 hover:text-[var(--accent-hover)]"
+    >
+      {children}
+    </a>
+  ),
+  pre: ({ children }) => (
+    <pre className="my-2.5 overflow-x-auto rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-3 text-xs leading-relaxed text-[var(--text-primary)] [&_code]:bg-transparent [&_code]:p-0 [&_code]:text-xs">
+      {children}
+    </pre>
+  ),
+  code: ({ className, children }) => (
+    <code
+      className={cn(
+        'rounded bg-[var(--bg-elevated)] px-1.5 py-0.5 font-mono text-[12px] text-[var(--text-primary)]',
+        className
+      )}
+    >
+      {children}
+    </code>
+  ),
+  table: ({ children }) => (
+    <div className="my-3 overflow-x-auto rounded-lg border border-[var(--border-subtle)]">
+      <table className="w-full border-collapse text-left text-xs tabular-nums">
+        {children}
+      </table>
+    </div>
+  ),
+  thead: ({ children }) => (
+    <thead className="border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/70">
+      {children}
+    </thead>
+  ),
+  th: ({ children }) => (
+    <th className="whitespace-nowrap px-3 py-2 font-semibold text-[var(--text-secondary)]">
+      {children}
+    </th>
+  ),
+  td: ({ children }) => (
+    <td className="border-t border-[var(--border-subtle)] px-3 py-2 text-[var(--text-primary)]">
+      {children}
+    </td>
+  ),
+  img: ({ src, alt }) => (
+    <img
+      src={src}
+      alt={alt || '诊断分析图表'}
+      loading="lazy"
+      className="my-3 max-h-[420px] max-w-full rounded-lg border border-[var(--border-subtle)] bg-white object-contain p-1"
+    />
+  ),
+};
+
+export interface MessageBubbleProps {
+  message: ChatMessage;
+}
+
+export function MessageBubble({ message }: MessageBubbleProps) {
+  const isUser = message.role === 'user';
+  const timeStr = formatMessageTime(message.created_at);
+
+  if (isUser) {
+    return (
+      <div className="flex justify-end">
+        <div className="flex max-w-[85%] items-start gap-2.5 sm:max-w-[75%]">
+          <div className="rounded-2xl rounded-tr-sm bg-[var(--accent)] px-4 py-2.5 text-sm leading-relaxed text-[var(--accent-foreground)] shadow-xs">
+            <div className="whitespace-pre-wrap break-words">{message.content}</div>
+            {timeStr && (
+              <div className="mt-1 text-right text-[10px] opacity-75 tabular-nums">
+                {timeStr}
+              </div>
+            )}
+          </div>
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--accent-soft)] text-[var(--accent)]">
+            <User className="h-4 w-4" />
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  const routeLayer =
+    message.route_layer ??
+    deriveRouteLayerFromTrace(message.tool_trace, message.short_circuited);
+  const routeMeta = getRouteLayerMeta(routeLayer);
+
+  return (
+    <div className="flex justify-start">
+      <div className="flex w-full max-w-full items-start gap-2.5 sm:max-w-[92%]">
+        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--accent)]">
+          <Bot className="h-4 w-4" />
+        </div>
+
+        <div className="min-w-0 flex-1 rounded-2xl rounded-tl-sm border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-3 shadow-xs">
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-xs font-semibold text-[var(--text-primary)]">
+                AI 数据分析助手
+              </span>
+              <Badge
+                variant={routeToneToBadgeVariant(routeMeta.tone)}
+                title={routeMeta.description}
+              >
+                {routeMeta.label}
+              </Badge>
+            </div>
+            {timeStr && (
+              <span className="text-[11px] text-[var(--text-muted)] tabular-nums">
+                {timeStr}
+              </span>
+            )}
+          </div>
+
+          <div className="min-w-0 break-words">
+            <ReactMarkdown
+              remarkPlugins={[remarkGfm]}
+              urlTransform={safeUrlTransform}
+              components={markdownComponents}
+            >
+              {message.content || ''}
+            </ReactMarkdown>
+          </div>
+
+          <ReasoningPanel
+            routeLayer={routeLayer}
+            routeDetail={message.route_detail}
+            routerSource={message.router_source}
+            sqlUsed={message.sql_used}
+            toolTrace={message.tool_trace}
+            shortCircuited={message.short_circuited}
+          />
+
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-subtle)] pt-2">
+            <span className="text-[11px] text-[var(--text-muted)]">
+              数据结论仅基于当前所选数据集只读查询结果
+            </span>
+            <Link
+              to="/reports"
+              className="inline-flex items-center gap-1 text-xs font-medium text-[var(--accent)] transition-colors hover:text-[var(--accent-hover)]"
+            >
+              <FileText className="h-3.5 w-3.5" />
+              去报告中心生成报告
+              <ArrowUpRight className="h-3 w-3" />
+            </Link>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -110,6 +110,23 @@ class SQLGuardTests(unittest.TestCase):
         self.assertEqual(result["rows"], [(1,)])
         self.assertFalse(result["truncated"])
 
+    def test_group_by_distinct_succeeds_with_inaccessible_temp_dir(self):
+        import os
+        from unittest.mock import patch
+
+        with patch.dict(
+            os.environ,
+            {"TMP": r"Z:\nonexistent_tmp_dir", "TEMP": r"Z:\nonexistent_tmp_dir"},
+            clear=False,
+        ):
+            result = execute_readonly_query(
+                self.db_path,
+                "SELECT name, COUNT(DISTINCT id) AS cnt FROM items GROUP BY name ORDER BY cnt DESC",
+                max_rows=10,
+            )
+
+        self.assertEqual(result["row_count"], 3)
+
 
 if __name__ == "__main__":
     unittest.main()

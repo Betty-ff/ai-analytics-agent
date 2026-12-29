@@ -17,6 +17,7 @@
 """
 from __future__ import annotations
 
+from contextlib import closing
 import sqlite3
 from pathlib import Path
 
@@ -37,7 +38,7 @@ def _order_metrics(db_path: str | Path) -> pd.DataFrame:
         JOIN products p ON oi.product_id = p.product_id
         GROUP BY o.order_id, o.status
     """
-    with sqlite3.connect(str(db_path)) as conn:
+    with closing(sqlite3.connect(str(db_path))) as conn:
         return pd.read_sql_query(query, conn)
 
 
@@ -64,7 +65,7 @@ def governed_category_return_rates(db_path: str | Path | None = None) -> list[di
         GROUP BY p.category
         ORDER BY return_rate ASC, p.category
     """
-    with sqlite3.connect(str(active)) as conn:
+    with closing(sqlite3.connect(str(active))) as conn:
         rows = pd.read_sql_query(query, conn).to_dict("records")
     return rows
 
