@@ -225,6 +225,40 @@ export interface ChatAskResponse {
   router_source?: string | null;
 }
 
+export type ChatStreamStageStep =
+  | 'routing'
+  | 'rag_search'
+  | 'sql_query'
+  | 'diagnosis'
+  | 'ml_tool'
+  | 'verifying'
+  | 'generating';
+
+export interface ChatStreamStageEvent {
+  step: ChatStreamStageStep;
+  label: string;
+  detail?: string;
+  tool?: string;
+  source?: string;
+}
+
+export interface ChatStreamDeltaEvent {
+  text: string;
+}
+
+export interface ChatStreamErrorEvent {
+  code: string;
+  message: string;
+  recoverable?: boolean;
+}
+
+export interface ChatStreamCallbacks {
+  onStage?: (event: ChatStreamStageEvent) => void;
+  onDelta?: (event: ChatStreamDeltaEvent) => void;
+  onDone?: (response: ChatAskResponse) => void;
+  onError?: (event: ChatStreamErrorEvent) => void;
+}
+
 // ── Reports ──────────────────────────────────────────────────
 export interface ReportSectionDef {
   key: string;

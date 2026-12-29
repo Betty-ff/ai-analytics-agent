@@ -4,6 +4,8 @@ Agent 核心 — LangChain Agent + Ollama + Qwen2.5
 """
 import json
 import re
+import threading
+from collections.abc import Iterator
 from dataclasses import replace
 from pathlib import Path
 from typing import Any
@@ -1066,6 +1068,399 @@ def run_agent_question(
         "tool_trace": tool_trace,
         "route_layer": route_layer,
         "route_detail": route_detail,
+    }
+
+
+_DB_SOURCE_STAGE_LABELS: dict[str, str] = {
+    "verified_query": "已命中 L0 已验证模板",
+    "metric_layer": "已命中 L1 受控指标层",
+    "semantic_layer": "已命中 L2 语义组合引擎",
+    "text_to_sql": "已通过 L3 只读 Text-to-SQL 查询",
+}
+
+
+def _extract_chunk_text(msg: Any) -> str:
+    """提取 AIMessage / AIMessageChunk 中的纯文本增量。"""
+    if msg is None:
+        return ""
+    content = getattr(msg, "content", None)
+    if content is None and isinstance(msg, dict):
+        content = msg.get("content")
+    if isinstance(content, str):
+        return content
+    if isinstance(content, list):
+        parts: list[str] = []
+        for block in content:
+            if isinstance(block, str):
+                parts.append(block)
+            elif isinstance(block, dict) and block.get("type", "text") == "text":
+                text_val = block.get("text")
+                if isinstance(text_val, str):
+                    parts.append(text_val)
+        return "".join(parts)
+    return ""
+
+
+def _stage_for_tool_name(tool_name: str) -> tuple[str, str]:
+    name = (tool_name or "").strip()
+    if name == "query_ecommerce_database":
+        return "sql_query", "正在查询数据库…"
+    if name == "search_metric_knowledge":
+        return "rag_search", "正在检索知识库…"
+    if name in _DIAGNOSIS_TOOLS:
+        return "diagnosis", "正在执行四步诊断工作流…"
+    if name in _ML_TOOLS:
+        return "ml_tool", "正在执行机器学习分析…"
+    return "sql_query", f"正在调用工具 {name or 'tool'}…"
+
+
+def _stage_detail_for_db_source(source: str) -> str:
+    return _DB_SOURCE_STAGE_LABELS.get(source, f"已完成数据源查询（{source}）")
+
+
+def _chunk_text_for_delta(text: str, chunk_size: int = 32) -> list[str]:
+    if not text:
+        return []
+    return [text[i : i + chunk_size] for i in range(0, len(text), chunk_size)]
+
+
+def _is_ai_text_chunk(msg: Any) -> bool:
+    if msg is None:
+        return False
+    cls_name = type(msg).__name__
+    msg_type = getattr(msg, "type", None) or (msg.get("type") if isinstance(msg, dict) else None)
+    is_ai = (
+        msg_type in ("AIMessageChunk", "ai", "AIMessage")
+        or "AIMessage" in cls_name
+    )
+    if not is_ai:
+        return False
+    if getattr(msg, "tool_calls", None) or getattr(msg, "tool_call_chunks", None):
+        return False
+    if isinstance(msg, dict) and (msg.get("tool_calls") or msg.get("tool_call_chunks")):
+        return False
+    return True
+
+
+def _is_tool_message(msg: Any) -> bool:
+    mtype = getattr(msg, "type", None) or (msg.get("type") if isinstance(msg, dict) else None)
+    return mtype == "tool"
+
+
+def _message_tool_calls(msg: Any) -> list[dict[str, Any]]:
+    raw = getattr(msg, "tool_calls", None)
+    if raw is None and isinstance(msg, dict):
+        raw = msg.get("tool_calls")
+    if isinstance(raw, list):
+        return [tc for tc in raw if isinstance(tc, dict)]
+    return []
+
+
+def stream_agent_question(
+    question: str,
+    *,
+    agent=None,
+    knowledge_tool=search_metric_knowledge,
+    intent_router: str | None = None,
+    history: list | None = None,
+    db_path: str | Path | None = None,
+    artifacts_dir: str | Path | None = None,
+    is_dynamic: bool | None = None,
+    metrics_path: str | Path | None = None,
+    schema_pack: str = "builtin",
+    version_key: str = "",
+    workspace_id: str = "",
+    dataset_id: str | None = None,
+    verified_query_resolver=None,
+    cancel_event: threading.Event | None = None,
+) -> Iterator[dict[str, Any]]:
+    """流式运行单轮问数，依次产出 stage / delta / result 结构化事件。
+
+    取消（``cancel_event.is_set()``）时立即退出且不产出 ``result`` 事件，
+    确保上层服务不会写入任何脏消息或审计记录。
+    """
+
+    def _cancelled() -> bool:
+        return cancel_event is not None and cancel_event.is_set()
+
+    router_mode = intent_router or INTENT_ROUTER_MODE
+    effective_dynamic = config.is_using_dynamic() if is_dynamic is None else bool(is_dynamic)
+
+    yield {
+        "event": "stage",
+        "data": {"step": "routing", "label": "正在路由意图与选择工具…"},
+    }
+    if _cancelled():
+        return
+
+    if effective_dynamic:
+        prepared_question, prefetched_result = question, None
+        plan = KnowledgePlan(
+            use_knowledge=False,
+            use_database=True,
+            knowledge_query=question,
+            confidence=1.0,
+            reason="dynamic_dataset: builtin knowledge disabled",
+            router_source="dynamic_dataset",
+        )
+    else:
+        prepared_question, prefetched_result, plan = prepare_agent_question(
+            question,
+            knowledge_tool=knowledge_tool,
+            intent_router=router_mode,
+            return_trace=True,
+        )
+        if _cancelled():
+            return
+        if prefetched_result is not None:
+            yield {
+                "event": "stage",
+                "data": {
+                    "step": "rag_search",
+                    "label": "已完成知识库预检索",
+                    "tool": "search_metric_knowledge",
+                    "source": "prefetched_rag",
+                },
+            }
+
+    if is_insufficient_evidence(prefetched_result):
+        answer = format_insufficient_evidence_answer(prefetched_result)
+        yield {
+            "event": "stage",
+            "data": {"step": "generating", "label": "知识证据不足，正在生成说明…"},
+        }
+        if _cancelled():
+            return
+        for piece in _chunk_text_for_delta(answer):
+            if _cancelled():
+                return
+            yield {"event": "delta", "data": {"text": piece}}
+        messages = [
+            {"type": "human", "content": question},
+            {"type": "ai", "content": answer},
+        ]
+        prefetched_entry = _build_prefetched_rag_trace_entry(prefetched_result)
+        short_trace = [prefetched_entry] if prefetched_entry else []
+        route_layer, route_detail = _resolve_route_summary(
+            short_trace,
+            short_circuited=True,
+            prefetched_rag_result=prefetched_result,
+            router_source=plan.router_source,
+        )
+        yield {
+            "event": "result",
+            "data": {
+                "messages": messages,
+                "answer": answer,
+                "prefetched_rag_result": prefetched_result,
+                "intent_router": router_mode,
+                "router_source": plan.router_source,
+                "knowledge_plan": plan.to_dict(),
+                "short_circuited": True,
+                "sql_used": None,
+                "tool_trace": short_trace,
+                "route_layer": route_layer,
+                "route_detail": route_detail,
+            },
+        }
+        return
+
+    active_agent = agent or create_my_agent(
+        db_path=db_path,
+        artifacts_dir=artifacts_dir,
+        is_dynamic=is_dynamic,
+        metrics_path=metrics_path,
+        schema_pack=schema_pack,
+        version_key=version_key,
+        workspace_id=workspace_id,
+        dataset_id=dataset_id,
+        verified_query_resolver=verified_query_resolver,
+    )
+    history_messages = _prepare_history(history)
+    input_payload = {
+        "messages": [
+            *history_messages,
+            {"role": "user", "content": prepared_question},
+        ]
+    }
+
+    collected_messages: list[Any] = []
+    streamed_parts: list[str] = []
+    emitted_generating = False
+
+    if hasattr(active_agent, "stream") and callable(active_agent.stream):
+        stream_iter = active_agent.stream(
+            input_payload,
+            stream_mode=["updates", "messages"],
+        )
+        for item in stream_iter:
+            if _cancelled():
+                return
+            if isinstance(item, tuple) and len(item) == 2:
+                mode, chunk = item
+            else:
+                mode, chunk = "updates", item
+
+            if mode == "updates" and isinstance(chunk, dict):
+                for _node, update in chunk.items():
+                    if not isinstance(update, dict):
+                        continue
+                    node_msgs = update.get("messages")
+                    if node_msgs is None:
+                        continue
+                    msg_list = node_msgs if isinstance(node_msgs, list) else [node_msgs]
+                    for msg in msg_list:
+                        collected_messages.append(msg)
+                        tool_calls = _message_tool_calls(msg)
+                        if tool_calls:
+                            for tc in tool_calls:
+                                tname = str(tc.get("name") or "")
+                                step, label = _stage_for_tool_name(tname)
+                                yield {
+                                    "event": "stage",
+                                    "data": {
+                                        "step": step,
+                                        "label": label,
+                                        "tool": tname,
+                                    },
+                                }
+                        elif _is_tool_message(msg):
+                            tname = str(
+                                getattr(msg, "name", None)
+                                or (msg.get("name") if isinstance(msg, dict) else "")
+                            )
+                            step, _ = _stage_for_tool_name(tname)
+                            raw_content = getattr(msg, "content", None)
+                            if raw_content is None and isinstance(msg, dict):
+                                raw_content = msg.get("content", "")
+                            source_val = ""
+                            detail_val = ""
+                            try:
+                                parsed = json.loads(str(raw_content or ""))
+                                if isinstance(parsed, dict) and parsed.get("source"):
+                                    source_val = str(parsed["source"])
+                                    detail_val = _stage_detail_for_db_source(source_val)
+                            except Exception:
+                                pass
+                            stage_data: dict[str, Any] = {
+                                "step": step,
+                                "label": detail_val or f"已完成 {tname or '工具'} 调用",
+                                "tool": tname,
+                            }
+                            if source_val:
+                                stage_data["source"] = source_val
+                                stage_data["detail"] = detail_val
+                            yield {"event": "stage", "data": stage_data}
+            elif mode == "messages":
+                msg_chunk = chunk[0] if isinstance(chunk, tuple) and chunk else chunk
+                metadata = chunk[1] if isinstance(chunk, tuple) and len(chunk) > 1 and isinstance(chunk[1], dict) else {}
+                if metadata.get("langgraph_node") == "tools":
+                    continue
+                if not _is_ai_text_chunk(msg_chunk):
+                    continue
+                piece = _extract_chunk_text(msg_chunk)
+                if not piece:
+                    continue
+                if not emitted_generating:
+                    emitted_generating = True
+                    yield {
+                        "event": "stage",
+                        "data": {"step": "generating", "label": "正在生成回答…"},
+                    }
+                streamed_parts.append(piece)
+                yield {"event": "delta", "data": {"text": piece}}
+    else:
+        raw_res = active_agent.invoke(input_payload)
+        if _cancelled():
+            return
+        collected_messages = list(raw_res.get("messages", []) if isinstance(raw_res, dict) else [])
+        _tmp_sql, tmp_trace = _extract_tool_trace(collected_messages)
+        for entry in tmp_trace:
+            if _cancelled():
+                return
+            tname = str(entry.get("tool") or "")
+            step, label = _stage_for_tool_name(tname)
+            source_val = str(entry.get("source") or "")
+            detail_val = _stage_detail_for_db_source(source_val) if source_val else ""
+            stage_data = {
+                "step": step,
+                "label": detail_val or label,
+                "tool": tname,
+            }
+            if source_val:
+                stage_data["source"] = source_val
+                stage_data["detail"] = detail_val
+            yield {"event": "stage", "data": stage_data}
+
+    if _cancelled():
+        return
+
+    yield {
+        "event": "stage",
+        "data": {"step": "verifying", "label": "正在校验数据口径与整理结论…"},
+    }
+    rag_tool_results = [prefetched_result] if prefetched_result else None
+    answer = finalize_answer(
+        collected_messages,
+        rag_tool_results=rag_tool_results,
+        is_dynamic=effective_dynamic,
+    )
+    if _cancelled():
+        return
+    if not effective_dynamic:
+        answer = _append_diagnosis_charts(
+            answer,
+            collected_messages,
+            is_dynamic=effective_dynamic,
+            db_path=db_path,
+        )
+    if _cancelled():
+        return
+
+    already_streamed = "".join(streamed_parts)
+    if not already_streamed and answer:
+        if not emitted_generating:
+            yield {
+                "event": "stage",
+                "data": {"step": "generating", "label": "正在生成回答…"},
+            }
+        for piece in _chunk_text_for_delta(answer):
+            if _cancelled():
+                return
+            yield {"event": "delta", "data": {"text": piece}}
+    elif already_streamed and answer.startswith(already_streamed):
+        suffix = answer[len(already_streamed):]
+        if suffix:
+            for piece in _chunk_text_for_delta(suffix, chunk_size=64):
+                if _cancelled():
+                    return
+                yield {"event": "delta", "data": {"text": piece}}
+
+    sql_used, tool_trace = _extract_tool_trace(collected_messages)
+    prefetched_entry = _build_prefetched_rag_trace_entry(prefetched_result)
+    if prefetched_entry is not None:
+        tool_trace = [prefetched_entry, *tool_trace]
+    route_layer, route_detail = _resolve_route_summary(
+        tool_trace,
+        short_circuited=False,
+        prefetched_rag_result=prefetched_result,
+        router_source=plan.router_source,
+    )
+    yield {
+        "event": "result",
+        "data": {
+            "messages": collected_messages,
+            "answer": answer,
+            "prefetched_rag_result": prefetched_result,
+            "intent_router": router_mode,
+            "router_source": plan.router_source,
+            "knowledge_plan": plan.to_dict(),
+            "short_circuited": False,
+            "sql_used": sql_used,
+            "tool_trace": tool_trace,
+            "route_layer": route_layer,
+            "route_detail": route_detail,
+        },
     }
 
 

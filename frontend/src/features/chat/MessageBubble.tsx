@@ -1,12 +1,12 @@
 import { Link } from 'react-router-dom';
-import { Bot, FileText, ArrowUpRight, User } from 'lucide-react';
+import { Bot, Check, FileText, ArrowUpRight, Loader2, User } from 'lucide-react';
 import ReactMarkdown, {
   defaultUrlTransform,
   type Components,
   type UrlTransform,
 } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import type { ChatMessage } from '@/api/types';
+import type { ChatMessage, ChatStreamStageEvent, ChatStreamStageStep } from '@/api/types';
 import { Badge } from '@/components/ui';
 import { cn } from '@/lib/cn';
 import { formatDateTime } from '@/lib/format';
@@ -224,6 +224,117 @@ export function MessageBubble({ message }: MessageBubbleProps) {
               <ArrowUpRight className="h-3 w-3" />
             </Link>
           </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+const STREAM_PHASES: Array<{ key: 'route' | 'data' | 'verify' | 'generate'; label: string }> = [
+  { key: 'route', label: '路由判定' },
+  { key: 'data', label: '检索/查数' },
+  { key: 'verify', label: '校验口径' },
+  { key: 'generate', label: '生成回答' },
+];
+
+function mapStageToPhaseIndex(step?: ChatStreamStageStep | null): number {
+  switch (step) {
+    case 'routing':
+      return 0;
+    case 'rag_search':
+    case 'sql_query':
+    case 'diagnosis':
+    case 'ml_tool':
+      return 1;
+    case 'verifying':
+      return 2;
+    case 'generating':
+      return 3;
+    default:
+      return 0;
+  }
+}
+
+export interface StreamingMessageBubbleProps {
+  content: string;
+  stage: ChatStreamStageEvent | null;
+}
+
+export function StreamingMessageBubble({ content, stage }: StreamingMessageBubbleProps) {
+  const activeIdx = mapStageToPhaseIndex(stage?.step);
+
+  return (
+    <div className="flex justify-start">
+      <div className="flex w-full max-w-full items-start gap-2.5 sm:max-w-[92%]">
+        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[var(--accent)]/40 bg-[var(--accent-soft)] text-[var(--accent)]">
+          <Bot className="h-4 w-4" />
+        </div>
+
+        <div className="min-w-0 flex-1 rounded-2xl rounded-tl-sm border border-[var(--accent)]/30 bg-[var(--bg-surface)] px-4 py-3 shadow-xs space-y-3">
+          {/* 实时阶段进度条 */}
+          <div className="space-y-2 border-b border-[var(--border-subtle)] pb-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Loader2 className="h-3.5 w-3.5 animate-spin text-[var(--accent)]" />
+                <span className="text-xs font-medium text-[var(--text-primary)]">
+                  {stage?.label || '正在路由意图与选择工具…'}
+                </span>
+              </div>
+              {stage?.source && (
+                <Badge variant="info" className="px-2 py-0 text-[10px]">
+                  {stage.detail || stage.source}
+                </Badge>
+              )}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1.5">
+              {STREAM_PHASES.map((phase, idx) => {
+                const isDone = idx < activeIdx;
+                const isActive = idx === activeIdx;
+                return (
+                  <div
+                    key={phase.key}
+                    className={cn(
+                      'inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-medium transition-colors',
+                      isDone && 'border-[var(--success)]/30 bg-[var(--success-soft)] text-[var(--success)]',
+                      isActive && 'border-[var(--accent)]/40 bg-[var(--accent-soft)] text-[var(--accent)]',
+                      !isDone && !isActive && 'border-[var(--border-subtle)] bg-[var(--bg-elevated)]/40 text-[var(--text-muted)]'
+                    )}
+                  >
+                    {isDone ? (
+                      <Check className="h-2.5 w-2.5" />
+                    ) : isActive ? (
+                      <span className="h-1.5 w-1.5 rounded-full bg-[var(--accent)] animate-pulse" />
+                    ) : (
+                      <span className="h-1.5 w-1.5 rounded-full bg-[var(--border-strong)]" />
+                    )}
+                    {phase.label}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* 实时 Markdown 增量渲染 */}
+          {content ? (
+            <div className="min-w-0 break-words">
+              <ReactMarkdown
+                remarkPlugins={[remarkGfm]}
+                urlTransform={safeUrlTransform}
+                components={markdownComponents}
+              >
+                {content}
+              </ReactMarkdown>
+              <span
+                aria-hidden="true"
+                className="ml-0.5 inline-block h-3.5 w-1.5 align-middle bg-[var(--accent)] animate-pulse rounded-[1px]"
+              />
+            </div>
+          ) : (
+            <div className="text-xs text-[var(--text-muted)]">
+              正在准备回答内容，请稍候（可随时点击「停止生成」）…
+            </div>
+          )}
         </div>
       </div>
     </div>

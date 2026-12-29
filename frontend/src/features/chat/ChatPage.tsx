@@ -12,15 +12,16 @@ import {
   CornerDownLeft,
   FileText,
   History,
-  Loader2,
   MessageSquareText,
   Send,
   Sparkles,
+  Square,
   X,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { ApiError, chatApi, queryKeys } from '@/api';
-import type { ChatAskResponse, ChatMessage } from '@/api/types';
+import { StreamFallbackError } from '@/api/chat';
+import type { ChatAskResponse, ChatMessage, ChatStreamStageEvent } from '@/api/types';
 import { useDataset } from '@/app/DatasetContext';
 import { ErrorBanner, PageHeader } from '@/components/feedback';
 import {
@@ -37,7 +38,7 @@ import {
 } from '@/components/ui';
 import { cn } from '@/lib/cn';
 import { ConversationSidebar } from './ConversationSidebar';
-import { MessageBubble } from './MessageBubble';
+import { MessageBubble, StreamingMessageBubble } from './MessageBubble';
 import { PromptSuggestions } from './PromptSuggestions';
 
 const PACK_LABELS: Record<string, string> = {
@@ -98,6 +99,9 @@ export function ChatPage() {
   const [mobileSidebarOpen, setMobileSidebarOpen] = React.useState(false);
   const [showCompactSuggestions, setShowCompactSuggestions] = React.useState(false);
   const [pendingQuestion, setPendingQuestion] = React.useState<string | null>(null);
+  const [isStreaming, setIsStreaming] = React.useState(false);
+  const [streamingContent, setStreamingContent] = React.useState('');
+  const [streamingStage, setStreamingStage] = React.useState<ChatStreamStageEvent | null>(null);
   const [askError, setAskError] = React.useState<ReturnType<typeof buildDegradationNotice> | null>(
     null
   );
@@ -106,6 +110,38 @@ export function ChatPage() {
   const textareaRef = React.useRef<HTMLTextAreaElement>(null);
   const messagesEndRef = React.useRef<HTMLDivElement>(null);
   const appliedLocationKeyRef = React.useRef<string | null>(null);
+  const abortControllerRef = React.useRef<AbortController | null>(null);
+  const streamRunIdRef = React.useRef(0);
+  const pendingQuestionRef = React.useRef<string | null>(null);
+
+  const cancelActiveStream = React.useCallback(
+    (restoreInput: boolean) => {
+      if (!abortControllerRef.current) return;
+      const questionToRestore = pendingQuestionRef.current;
+      streamRunIdRef.current += 1;
+      abortControllerRef.current.abort();
+      abortControllerRef.current = null;
+      pendingQuestionRef.current = null;
+      setIsStreaming(false);
+      setPendingQuestion(null);
+      setStreamingContent('');
+      setStreamingStage(null);
+      if (restoreInput && questionToRestore) {
+        setInput((prev) => prev || questionToRestore);
+        toast.info('已停止生成，您的输入已保留');
+        window.requestAnimationFrame(() => textareaRef.current?.focus());
+      }
+    },
+    []
+  );
+
+  // Abort active stream on unmount
+  React.useEffect(() => {
+    return () => {
+      abortControllerRef.current?.abort();
+      abortControllerRef.current = null;
+    };
+  }, []);
 
   // Prefill & focus from ?q= without auto-sending
   React.useEffect(() => {
@@ -159,10 +195,10 @@ export function ChatPage() {
     });
   }, [conversationId, rawMessages, liveMetaMap]);
 
-  // Auto-scroll to latest message or loading indicator
+  // Auto-scroll to latest message or streaming chunk
   React.useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
-  }, [messages.length, pendingQuestion, conversationId]);
+  }, [messages.length, pendingQuestion, streamingContent, streamingStage?.step, conversationId]);
 
   const createConvMutation = useMutation({
     mutationFn: async () =>
@@ -205,19 +241,8 @@ export function ChatPage() {
     }
   };
 
-  const askMutation = useMutation({
-    mutationFn: async (vars: {
-      question: string;
-      datasetId?: string;
-      conversationId?: string;
-    }) => chatApi.ask(vars.question, vars.datasetId, vars.conversationId),
-    onMutate: (vars) => {
-      setAskError(null);
-      setPendingQuestion(vars.question);
-      setInput('');
-    },
-    onSuccess: (res, vars) => {
-      setPendingQuestion(null);
+  const commitCompletedAnswer = React.useCallback(
+    (res: ChatAskResponse, question: string) => {
       const targetCid = res.conversation_id;
 
       // Preserve live route_layer / route_detail / router_source across refetches
@@ -241,7 +266,7 @@ export function ChatPage() {
         queryKeys.chat.messages(targetCid),
         (prev = []) => [
           ...prev,
-          { role: 'user', content: vars.question },
+          { role: 'user', content: question },
           {
             role: 'assistant',
             content: res.answer,
@@ -262,23 +287,103 @@ export function ChatPage() {
       void queryClient.invalidateQueries({ queryKey: queryKeys.chat.conversations });
       void queryClient.invalidateQueries({ queryKey: queryKeys.chat.messages(targetCid) });
     },
-    onError: (err, vars) => {
+    [conversationId, navigate, queryClient]
+  );
+
+  const handleStopStream = () => {
+    cancelActiveStream(true);
+  };
+
+  const handleSend = async () => {
+    const trimmed = input.trim();
+    if (!trimmed || isStreaming) return;
+
+    const runId = streamRunIdRef.current + 1;
+    streamRunIdRef.current = runId;
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+    pendingQuestionRef.current = trimmed;
+
+    setAskError(null);
+    setPendingQuestion(trimmed);
+    setStreamingContent('');
+    setStreamingStage({ step: 'routing', label: '正在路由意图与选择工具…' });
+    setIsStreaming(true);
+    setInput('');
+
+    const reqDatasetId = activeDatasetId || undefined;
+    const reqConversationId = conversationId;
+
+    try {
+      const res = await chatApi.askStream(
+        {
+          question: trimmed,
+          datasetId: reqDatasetId,
+          conversationId: reqConversationId,
+        },
+        {
+          onStage: (ev) => {
+            if (streamRunIdRef.current !== runId) return;
+            setStreamingStage(ev);
+          },
+          onDelta: (ev) => {
+            if (streamRunIdRef.current !== runId) return;
+            setStreamingContent((prev) => prev + ev.text);
+          },
+        },
+        controller.signal
+      );
+
+      if (streamRunIdRef.current !== runId) return;
+      abortControllerRef.current = null;
+      pendingQuestionRef.current = null;
+      setIsStreaming(false);
       setPendingQuestion(null);
+      setStreamingContent('');
+      setStreamingStage(null);
+      commitCompletedAnswer(res, trimmed);
+    } catch (err) {
+      if (streamRunIdRef.current !== runId) return;
+      if (controller.signal.aborted) {
+        abortControllerRef.current = null;
+        pendingQuestionRef.current = null;
+        setIsStreaming(false);
+        setPendingQuestion(null);
+        setStreamingContent('');
+        setStreamingStage(null);
+        return;
+      }
+
+      // Automatic fallback to non-streaming /chat/ask when SSE channel is unavailable
+      if (err instanceof StreamFallbackError) {
+        try {
+          setStreamingStage({ step: 'verifying', label: '流式通道不可用，已自动切换普通问数…' });
+          const fallbackRes = await chatApi.ask(trimmed, reqDatasetId, reqConversationId);
+          if (streamRunIdRef.current !== runId) return;
+          abortControllerRef.current = null;
+          pendingQuestionRef.current = null;
+          setIsStreaming(false);
+          setPendingQuestion(null);
+          setStreamingContent('');
+          setStreamingStage(null);
+          commitCompletedAnswer(fallbackRes, trimmed);
+          return;
+        } catch (fallbackErr) {
+          err = fallbackErr;
+        }
+      }
+
+      abortControllerRef.current = null;
+      pendingQuestionRef.current = null;
+      setIsStreaming(false);
+      setPendingQuestion(null);
+      setStreamingContent('');
+      setStreamingStage(null);
       // Keep user's input intact on failure so they can edit or retry
-      setInput((prev) => prev || vars.question);
+      setInput((prev) => prev || trimmed);
       setAskError(buildDegradationNotice(err));
       window.requestAnimationFrame(() => textareaRef.current?.focus());
-    },
-  });
-
-  const handleSend = () => {
-    const trimmed = input.trim();
-    if (!trimmed || askMutation.isPending) return;
-    askMutation.mutate({
-      question: trimmed,
-      datasetId: activeDatasetId || undefined,
-      conversationId,
-    });
+    }
   };
 
   const handleSelectPrompt = (prompt: string) => {
@@ -362,8 +467,12 @@ export function ChatPage() {
             datasets={datasets}
             isLoading={conversationsQuery.isLoading}
             isCreating={createConvMutation.isPending}
-            onCreate={() => createConvMutation.mutate()}
+            onCreate={() => {
+              cancelActiveStream(false);
+              createConvMutation.mutate();
+            }}
             onSelect={(id) => {
+              cancelActiveStream(false);
               setAskError(null);
               navigate(`/chat/${id}`);
             }}
@@ -455,12 +564,10 @@ export function ChatPage() {
                     <MessageBubble
                       message={{ role: 'user', content: pendingQuestion }}
                     />
-                    <div className="flex justify-start">
-                      <div className="flex items-center gap-2.5 rounded-2xl rounded-tl-sm border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 px-4 py-3 text-xs text-[var(--text-secondary)]">
-                        <Loader2 className="h-4 w-4 animate-spin text-[var(--accent)]" />
-                        <span>正在路由意图、查询数据并整理结论…</span>
-                      </div>
-                    </div>
+                    <StreamingMessageBubble
+                      content={streamingContent}
+                      stage={streamingStage}
+                    />
                   </>
                 )}
               </>
@@ -509,8 +616,8 @@ export function ChatPage() {
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={handleSend}
-                  disabled={!input.trim() || askMutation.isPending}
+                  onClick={() => void handleSend()}
+                  disabled={!input.trim() || isStreaming}
                   className="h-7 text-xs"
                 >
                   重试
@@ -536,7 +643,7 @@ export function ChatPage() {
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 onKeyDown={handleKeyDown}
-                disabled={askMutation.isPending}
+                disabled={isStreaming}
                 placeholder="输入业务分析问题，例如：统计各品类销售额 Top 5、诊断近期 GMV 变化原因…"
                 rows={2}
                 maxLength={4000}
@@ -553,24 +660,27 @@ export function ChatPage() {
                   <span className="text-[11px] text-[var(--text-muted)] tabular-nums">
                     {input.length}/4000
                   </span>
-                  <Button
-                    size="sm"
-                    onClick={handleSend}
-                    disabled={!input.trim() || askMutation.isPending}
-                    className="gap-1.5"
-                  >
-                    {askMutation.isPending ? (
-                      <>
-                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                        分析中
-                      </>
-                    ) : (
-                      <>
-                        <Send className="h-3.5 w-3.5" />
-                        发送
-                      </>
-                    )}
-                  </Button>
+                  {isStreaming ? (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={handleStopStream}
+                      className="gap-1.5 border-[var(--danger)]/40 text-[var(--danger)] hover:bg-[var(--danger-soft)]"
+                    >
+                      <Square className="h-3 w-3 fill-current" />
+                      停止生成
+                    </Button>
+                  ) : (
+                    <Button
+                      size="sm"
+                      onClick={() => void handleSend()}
+                      disabled={!input.trim()}
+                      className="gap-1.5"
+                    >
+                      <Send className="h-3.5 w-3.5" />
+                      发送
+                    </Button>
+                  )}
                 </div>
               </div>
             </div>
@@ -592,8 +702,12 @@ export function ChatPage() {
               datasets={datasets}
               isLoading={conversationsQuery.isLoading}
               isCreating={createConvMutation.isPending}
-              onCreate={() => createConvMutation.mutate()}
+              onCreate={() => {
+                cancelActiveStream(false);
+                createConvMutation.mutate();
+              }}
               onSelect={(id) => {
+                cancelActiveStream(false);
                 setAskError(null);
                 setMobileSidebarOpen(false);
                 navigate(`/chat/${id}`);
