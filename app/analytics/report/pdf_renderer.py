@@ -69,6 +69,47 @@ def _find_serif_font() -> str | None:
     return _find_chinese_font()
 
 
+_PDF_EMOJI_MAP = {
+    "⚠️": "[注意]",
+    "⚠": "[注意]",
+    "✅": "[完成]",
+    "❌": "[异常]",
+    "🔴": "[高]",
+    "🟡": "[中]",
+    "🟢": "[低]",
+    "💡": "[建议]",
+    "📊": "",
+    "📈": "",
+    "📉": "",
+    "📄": "",
+    "📝": "",
+    "🌐": "",
+    "🎉": "",
+    "🤖": "",
+    "👥": "",
+    "🔍": "",
+    "🧹": "",
+    "📂": "",
+    "🔧": "",
+    "⚖": "",
+    "ℹ": "",
+}
+_PDF_NON_BMP_RE = re.compile(r"[\U00010000-\U0010FFFF]")
+
+
+def _sanitize_pdf_text(text: str) -> str:
+    """移除中文字体不支持的 emoji / 变体选择符，避免 PDF 出现方框或 missing glyph 告警。"""
+    if not text:
+        return ""
+    out = str(text)
+    for emo, repl in _PDF_EMOJI_MAP.items():
+        if emo in out:
+            out = out.replace(emo, repl)
+    out = out.replace("\ufe0f", "").replace("\ufe0e", "")
+    out = _PDF_NON_BMP_RE.sub("", out)
+    return out
+
+
 class PDFReportGenerator:
     """使用 fpdf2 生成 PDF 报告 — 支持中文、正式封面、表格"""
 
@@ -87,12 +128,12 @@ class PDFReportGenerator:
 
         try:
             # 主字体（常规 + 粗体）
-            pdf.add_font(self.font_name, "", self.font_path, uni=True)
-            pdf.add_font(self.font_bold, "", self.font_path, uni=True)  # fpdf2 不支持 style，用不同 family name
+            pdf.add_font(self.font_name, "", self.font_path)
+            pdf.add_font(self.font_bold, "", self.font_path)  # fpdf2 不支持 style，用不同 family name
 
             # 衬线字体（封面用）
             if self.serif_path and os.path.exists(self.serif_path) and self.serif_path != self.font_path:
-                pdf.add_font(self.font_serif, "", self.serif_path, uni=True)
+                pdf.add_font(self.font_serif, "", self.serif_path)
             else:
                 self.font_serif = self.font_name  # 降级
 
@@ -122,7 +163,7 @@ class PDFReportGenerator:
         pdf.set_font(self.font_name, "", font_size)
         pdf.set_fill_color(240, 244, 255)  # 浅蓝底
         for i, (header, w) in enumerate(zip(headers, col_widths)):
-            header = str(header).replace("**", "")
+            header = _sanitize_pdf_text(str(header).replace("**", ""))
             pdf.cell(w, 7, header, border=1, fill=True, align="C")
         pdf.ln()
 
@@ -137,7 +178,7 @@ class PDFReportGenerator:
             # 计算最大行高
             max_lines = 1
             for i, (cell, w) in enumerate(zip(row, col_widths)):
-                text = str(cell) if cell is not None else ""
+                text = _sanitize_pdf_text(str(cell) if cell is not None else "")
                 text = text.replace("**", "")
                 # 估算需要多少行
                 char_width = font_size * 0.5  # 中文字符宽度估算
@@ -153,7 +194,7 @@ class PDFReportGenerator:
 
             y_before = pdf.get_y()
             for i, (cell, w) in enumerate(zip(row, col_widths)):
-                text = str(cell) if cell is not None else ""
+                text = _sanitize_pdf_text(str(cell) if cell is not None else "")
                 text = text.replace("**", "")
                 x_before = pdf.get_x()
                 pdf.multi_cell(w, 5, text, border=0, align="C" if ri > 0 else "C")
@@ -206,7 +247,7 @@ class PDFReportGenerator:
             # 主标题
             pdf.set_font(self.font_name, "", 28)
             pdf.set_text_color(15, 30, 60)
-            pdf.cell(0, 16, title, new_x="LMARGIN", new_y="NEXT", align="C")
+            pdf.cell(0, 16, _sanitize_pdf_text(title), new_x="LMARGIN", new_y="NEXT", align="C")
             pdf.ln(6)
 
             # 副标题
@@ -342,8 +383,10 @@ class PDFReportGenerator:
                 return
             spec = chart_specs.get(chart_key, {})
             fig_no = figure_numbers.get(chart_key, "")
-            fig_title = f"图 {fig_no}：{spec.get('title', chart_key)}" if fig_no else spec.get("title", chart_key)
-            meta_line = (
+            fig_title = _sanitize_pdf_text(
+                f"图 {fig_no}：{spec.get('title', chart_key)}" if fig_no else spec.get("title", chart_key)
+            )
+            meta_line = _sanitize_pdf_text(
                 f"说明问题：{spec.get('purpose', '')} ｜ "
                 f"支撑结论：{spec.get('supports', '')} ｜ "
                 f"置图依据：{spec.get('placement_reason', '')}"
@@ -397,7 +440,9 @@ class PDFReportGenerator:
             if sec_lines and sec_lines[0].strip().startswith("## "):
                 first_heading = _strip_markdown(sec_lines[0].strip()[3:])
                 sec_lines = sec_lines[1:]
-            label = first_heading or {s["key"]: s["label"] for s in REPORT_SECTIONS}.get(key, key)
+            label = _sanitize_pdf_text(
+                first_heading or {s["key"]: s["label"] for s in REPORT_SECTIONS}.get(key, key)
+            )
             if self._fonts_ok:
                 pdf.set_text_color(15, 30, 60)
                 pdf.set_font(self.font_name, "", 17)
@@ -438,7 +483,7 @@ class PDFReportGenerator:
                         pdf.ln(3)
                         pdf.set_font(self.font_name, "", 12.5)
                         pdf.set_text_color(40, 55, 85)
-                        clean_line = _strip_markdown(line[4:])
+                        clean_line = _sanitize_pdf_text(_strip_markdown(line[4:]))
                         pdf.cell(CONTENT_WIDTH, 7, clean_line, new_x="LMARGIN", new_y="NEXT")
                         pdf.set_font(self.font_name, "", 10)
                         pdf.set_text_color(30, 40, 60)
@@ -453,7 +498,7 @@ class PDFReportGenerator:
                         pdf.set_font(self.font_name, "", 9)
                         pdf.set_text_color(60, 72, 92)
                         pdf.set_fill_color(246, 248, 252)
-                        clean_line = _strip_markdown(line[2:])
+                        clean_line = _sanitize_pdf_text(_strip_markdown(line[2:]))
                         try:
                             pdf.set_x(pdf.l_margin + 3)
                             pdf.multi_cell(CONTENT_WIDTH - 6, 5, clean_line, align="L", fill=True)
@@ -480,7 +525,7 @@ class PDFReportGenerator:
                     # 列表项
                     if line.startswith("- ") or line.startswith("* "):
                         pdf.set_font(self.font_name, "", 9.2)
-                        clean_line = _strip_markdown(line[2:])
+                        clean_line = _sanitize_pdf_text(_strip_markdown(line[2:]))
                         try:
                             pdf.set_x(pdf.l_margin + 2)
                             pdf.multi_cell(CONTENT_WIDTH - 4, 5, "• " + clean_line, align="L")
@@ -493,7 +538,7 @@ class PDFReportGenerator:
                     ol_match = _re.match(r'^(\d+)\.\s+(.+)$', line)
                     if ol_match:
                         pdf.set_font(self.font_name, "", 9.2)
-                        clean_line = _strip_markdown(ol_match.group(2))
+                        clean_line = _sanitize_pdf_text(_strip_markdown(ol_match.group(2)))
                         try:
                             pdf.set_x(pdf.l_margin + 2)
                             pdf.multi_cell(CONTENT_WIDTH - 4, 5, f"{ol_match.group(1)}. {clean_line}", align="L")
@@ -503,7 +548,7 @@ class PDFReportGenerator:
                         continue
 
                     # 普通段落
-                    clean_line = _strip_markdown(line)
+                    clean_line = _sanitize_pdf_text(_strip_markdown(line))
                     if not clean_line:
                         continue
 

@@ -39,6 +39,10 @@ def detect_csv_encoding(file_path: str | Path) -> str:
 
 def preview_csv_columns(file_path: str | Path, *, nrows: int = 200) -> dict[str, Any]:
     """读取 CSV 样本，返回编码、行数估计、质量统计与自动字段映射建议。"""
+    with open(file_path, "rb") as fb:
+        head_bytes = fb.read(8192)
+    if b"\x00" in head_bytes:
+        raise ValueError("文件包含二进制控制字符，不是有效的 CSV 文本文件")
     enc = detect_csv_encoding(file_path)
     df = pd.read_csv(file_path, encoding=enc, nrows=nrows)
     with open(file_path, "r", encoding=enc, errors="ignore") as f:
@@ -127,6 +131,28 @@ class DatasetService:
             _check_cancel()
             if progress_callback:
                 progress_callback(0.1, "校验文件指纹与列名映射")
+            preview = preview_csv_columns(src_path, nrows=200)
+            if int(preview.get("total_rows", 0)) <= 0:
+                raise ValueError("上传的 CSV 不包含有效数据行（0 行）")
+            clean_overrides, override_errors = validate_column_overrides(
+                overrides, preview.get("columns") or []
+            )
+            if override_errors:
+                raise ValueError("; ".join(override_errors))
+            effective_mapping: dict[str, str] = {
+                k: str(v) for k, v in (preview.get("mapping") or {}).items() if v
+            }
+            for role, val in overrides.items():
+                r_key = str(role or "").strip()
+                if r_key and not str(val or "").strip():
+                    effective_mapping.pop(r_key, None)
+            effective_mapping.update(clean_overrides)
+            missing_roles = [r for r in REQUIRED_ROLES if not effective_mapping.get(r)]
+            if missing_roles:
+                raise ValueError(
+                    f"缺少必填字段映射：{', '.join(missing_roles)}，请先在映射表中指定对应列"
+                )
+            overrides = clean_overrides
             raw_bytes = src_path.read_bytes()
             vh = hashlib.sha256(
                 raw_bytes + json.dumps(overrides, sort_keys=True, ensure_ascii=False).encode("utf-8")

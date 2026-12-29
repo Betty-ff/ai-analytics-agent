@@ -195,34 +195,40 @@ def query_overview_olap(
         finally:
             conn.close()
     else:
-        clauses = ["1=1"]
-        if f.date_from:
-            clauses.append("order_date >= ?")
-            params.append(f.date_from)
-        if f.date_to:
-            clauses.append("order_date <= ?")
-            params.append(f.date_to)
-        if f.category:
-            clauses.append("category = ?")
-            params.append(f.category)
-        if f.region:
-            clauses.append("region = ?")
-            params.append(f.region)
-        where_sql = " WHERE " + " AND ".join(clauses)
-        period_expr = _TIME_GRAIN_EXPR[grain].replace("o.order_date", "order_date")
-        sql = f"""
-            SELECT {period_expr} AS period, COUNT(*) AS orders, ROUND(SUM(total_amount), 2) AS gmv
-            FROM sales
-            {where_sql}
-            GROUP BY period
-            ORDER BY period ASC
-        """
         conn = sqlite3.connect(f"file:{Path(db_path).resolve()}?mode=ro", uri=True)
         try:
-            trend_rows = [
-                {"period": r[0], "orders": int(r[1] or 0), "gmv": float(r[2] or 0.0)}
-                for r in conn.execute(sql, params).fetchall()
-            ]
+            sales_cols = {
+                str(r[1]) for r in conn.execute("PRAGMA table_info('sales')").fetchall()
+            }
+            clauses = ["1=1"]
+            if f.date_from and "order_date" in sales_cols:
+                clauses.append("order_date >= ?")
+                params.append(f.date_from)
+            if f.date_to and "order_date" in sales_cols:
+                clauses.append("order_date <= ?")
+                params.append(f.date_to)
+            if f.category and "category" in sales_cols:
+                clauses.append("category = ?")
+                params.append(f.category)
+            if f.region and "region" in sales_cols:
+                clauses.append("region = ?")
+                params.append(f.region)
+            where_sql = " WHERE " + " AND ".join(clauses)
+            period_expr = _TIME_GRAIN_EXPR[grain].replace("o.order_date", "order_date")
+            if {"order_date", "total_amount"}.issubset(sales_cols):
+                sql = f"""
+                    SELECT {period_expr} AS period, COUNT(*) AS orders, ROUND(SUM(total_amount), 2) AS gmv
+                    FROM sales
+                    {where_sql}
+                    GROUP BY period
+                    ORDER BY period ASC
+                """
+                trend_rows = [
+                    {"period": r[0], "orders": int(r[1] or 0), "gmv": float(r[2] or 0.0)}
+                    for r in conn.execute(sql, params).fetchall()
+                ]
+            else:
+                trend_rows = []
             drill_rows = []
             total_gmv = round(sum(r["gmv"] for r in trend_rows), 2)
             total_orders = sum(r["orders"] for r in trend_rows)
@@ -560,48 +566,60 @@ def query_overview_scenes(
                 ).fetchall()
             ]
         else:
+            sales_cols = {
+                str(r[1]) for r in conn.execute("PRAGMA table_info('sales')").fetchall()
+            }
             clauses = ["1=1"]
-            if f.date_from:
+            if f.date_from and "order_date" in sales_cols:
                 clauses.append("order_date >= ?")
                 params.append(f.date_from)
-            if f.date_to:
+            if f.date_to and "order_date" in sales_cols:
                 clauses.append("order_date <= ?")
                 params.append(f.date_to)
-            if f.category:
+            if f.category and "category" in sales_cols:
                 clauses.append("category = ?")
                 params.append(f.category)
-            if f.region:
+            if f.region and "region" in sales_cols:
                 clauses.append("region = ?")
                 params.append(f.region)
             where_sql = " WHERE " + " AND ".join(clauses)
             period_expr = _TIME_GRAIN_EXPR[grain].replace("o.order_date", "order_date")
-            trend = [
-                [r[0], int(r[1] or 0), round(float(r[2] or 0.0), 2)]
-                for r in conn.execute(
-                    f"SELECT {period_expr} AS period, COUNT(*), SUM(total_amount) FROM sales {where_sql} GROUP BY period ORDER BY period ASC",
-                    params,
-                ).fetchall()
-            ]
+            if {"order_date", "total_amount"}.issubset(sales_cols):
+                trend = [
+                    [r[0], int(r[1] or 0), round(float(r[2] or 0.0), 2)]
+                    for r in conn.execute(
+                        f"SELECT {period_expr} AS period, COUNT(*), SUM(total_amount) FROM sales {where_sql} GROUP BY period ORDER BY period ASC",
+                        params,
+                    ).fetchall()
+                ]
+            else:
+                trend = []
             total_gmv = round(sum(r[2] for r in trend), 2)
             total_orders = sum(r[1] for r in trend)
             aov = round(total_gmv / total_orders, 2) if total_orders else 0.0
             by_channel = []
-            by_city = [
-                [r[0], int(r[1] or 0), round(float(r[2] or 0.0), 2), round(float(r[2] or 0.0) / r[1], 2) if r[1] else 0.0,
-                 round(100.0 * float(r[2] or 0.0) / total_gmv, 2) if total_gmv else 0.0]
-                for r in conn.execute(
-                    f"SELECT region, COUNT(*), SUM(total_amount) FROM sales {where_sql} GROUP BY region ORDER BY 3 DESC",
-                    params,
-                ).fetchall()
-            ]
-            by_category = [
-                [r[0], int(r[1] or 0), round(float(r[2] or 0.0), 2),
-                 round(100.0 * float(r[2] or 0.0) / total_gmv, 2) if total_gmv else 0.0]
-                for r in conn.execute(
-                    f"SELECT category, COUNT(*), SUM(total_amount) FROM sales {where_sql} GROUP BY category ORDER BY 3 DESC",
-                    params,
-                ).fetchall()
-            ]
+            if {"region", "total_amount"}.issubset(sales_cols):
+                by_city = [
+                    [r[0], int(r[1] or 0), round(float(r[2] or 0.0), 2), round(float(r[2] or 0.0) / r[1], 2) if r[1] else 0.0,
+                     round(100.0 * float(r[2] or 0.0) / total_gmv, 2) if total_gmv else 0.0]
+                    for r in conn.execute(
+                        f"SELECT region, COUNT(*), SUM(total_amount) FROM sales {where_sql} GROUP BY region ORDER BY 3 DESC",
+                        params,
+                    ).fetchall()
+                ]
+            else:
+                by_city = []
+            if {"category", "total_amount"}.issubset(sales_cols):
+                by_category = [
+                    [r[0], int(r[1] or 0), round(float(r[2] or 0.0), 2),
+                     round(100.0 * float(r[2] or 0.0) / total_gmv, 2) if total_gmv else 0.0]
+                    for r in conn.execute(
+                        f"SELECT category, COUNT(*), SUM(total_amount) FROM sales {where_sql} GROUP BY category ORDER BY 3 DESC",
+                        params,
+                    ).fetchall()
+                ]
+            else:
+                by_category = []
             drill_products = []
             by_acq_channel = []
             by_cat_return = []
