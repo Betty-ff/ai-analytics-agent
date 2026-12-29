@@ -2,25 +2,126 @@
   {
     "id": "customer_state",
     "name": "客户所在州",
+    "description": "客户所在巴西州代码（olist_customers_dataset.customer_state）。",
+    "table": "olist_customers_dataset",
+    "select_col": "c.customer_state",
+    "group_by": "c.customer_state",
+    "order_col": "c.customer_state",
+    "label": "customer_state",
     "sql_expr": "c.customer_state",
-    "required_tables": ["olist_customers_dataset"]
+    "required_tables": ["olist_customers_dataset"],
+    "joins": {
+      "olist_orders": ["JOIN olist_customers_dataset c ON o.customer_id = c.customer_id"],
+      "olist_order_items": ["JOIN olist_customers_dataset c ON o.customer_id = c.customer_id"],
+      "olist_customers_orders": [],
+      "olist_order_payments": ["JOIN olist_customers_dataset c ON o.customer_id = c.customer_id"],
+      "olist_order_reviews": ["JOIN olist_customers_dataset c ON o.customer_id = c.customer_id"]
+    },
+    "keywords": ["客户州", "各州", "哪个州", "地区", "州"]
+  },
+  {
+    "id": "customer_city",
+    "name": "客户所在城市",
+    "description": "客户所在城市（olist_customers_dataset.customer_city）。",
+    "table": "olist_customers_dataset",
+    "select_col": "c.customer_city",
+    "group_by": "c.customer_city",
+    "order_col": "c.customer_city",
+    "label": "customer_city",
+    "sql_expr": "c.customer_city",
+    "required_tables": ["olist_customers_dataset"],
+    "joins": {
+      "olist_orders": ["JOIN olist_customers_dataset c ON o.customer_id = c.customer_id"],
+      "olist_order_items": ["JOIN olist_customers_dataset c ON o.customer_id = c.customer_id"],
+      "olist_customers_orders": []
+    },
+    "keywords": ["客户城市", "各城市", "哪个城市", "城市"]
+  },
+  {
+    "id": "seller_state",
+    "name": "卖家所在州",
+    "description": "卖家所在巴西州代码（olist_sellers_dataset.seller_state）。",
+    "table": "olist_sellers_dataset",
+    "select_col": "s.seller_state",
+    "group_by": "s.seller_state",
+    "order_col": "s.seller_state",
+    "label": "seller_state",
+    "sql_expr": "s.seller_state",
+    "required_tables": ["olist_sellers_dataset"],
+    "joins": {
+      "olist_order_items": ["JOIN olist_sellers_dataset s ON oi.seller_id = s.seller_id"]
+    },
+    "keywords": ["卖家州", "各卖家州", "发货州", "商家所在州"]
   },
   {
     "id": "category",
     "name": "商品类目（英文）",
+    "description": "商品英文品类，缺失时回退葡萄牙语类目名。",
+    "table": "olist_products_dataset",
+    "select_col": "COALESCE(t.product_category_name_english, p.product_category_name, 'unknown')",
+    "group_by": "COALESCE(t.product_category_name_english, p.product_category_name, 'unknown')",
+    "order_col": "category",
+    "label": "category",
     "sql_expr": "COALESCE(t.product_category_name_english, p.product_category_name, 'unknown')",
-    "required_tables": ["olist_order_items_dataset", "olist_products_dataset", "product_category_name_translation"]
+    "required_tables": ["olist_order_items_dataset", "olist_products_dataset", "product_category_name_translation"],
+    "joins": {
+      "olist_order_items": [
+        "JOIN olist_products_dataset p ON oi.product_id = p.product_id",
+        "LEFT JOIN product_category_name_translation t ON t.product_category_name = p.product_category_name"
+      ]
+    },
+    "keywords": ["品类", "类目", "各品类", "哪个品类", "商品分类"]
   },
   {
     "id": "order_month",
     "name": "下单月份",
+    "description": "订单下单月份（order_purchase_timestamp 的 YYYY-MM）。",
+    "table": "olist_orders_dataset",
+    "select_col": "substr(o.order_purchase_timestamp, 1, 7)",
+    "group_by": "substr(o.order_purchase_timestamp, 1, 7)",
+    "order_col": "substr(o.order_purchase_timestamp, 1, 7)",
+    "label": "order_month",
     "sql_expr": "substr(o.order_purchase_timestamp, 1, 7)",
-    "required_tables": ["olist_orders_dataset"]
+    "required_tables": ["olist_orders_dataset"],
+    "joins": {
+      "olist_orders": [],
+      "olist_order_items": [],
+      "olist_customers_orders": [],
+      "olist_order_payments": [],
+      "olist_order_reviews": []
+    },
+    "keywords": ["月份", "各月", "每月", "月度", "按月"]
   },
   {
     "id": "order_status",
     "name": "订单状态",
+    "description": "订单状态（olist_orders_dataset.order_status）。",
+    "table": "olist_orders_dataset",
+    "select_col": "o.order_status",
+    "group_by": "o.order_status",
+    "order_col": "o.order_status",
+    "label": "order_status",
     "sql_expr": "o.order_status",
-    "required_tables": ["olist_orders_dataset"]
+    "required_tables": ["olist_orders_dataset"],
+    "joins": {
+      "olist_orders": []
+    },
+    "keywords": ["订单状态", "各状态", "每个状态", "状态分布"]
+  },
+  {
+    "id": "payment_type",
+    "name": "支付方式",
+    "description": "支付渠道类型（olist_order_payments_dataset.payment_type）。",
+    "table": "olist_order_payments_dataset",
+    "select_col": "op.payment_type",
+    "group_by": "op.payment_type",
+    "order_col": "op.payment_type",
+    "label": "payment_type",
+    "sql_expr": "op.payment_type",
+    "required_tables": ["olist_order_payments_dataset"],
+    "joins": {
+      "olist_order_payments": []
+    },
+    "keywords": ["支付方式", "付款方式", "各支付方式", "支付渠道"]
   }
 ]

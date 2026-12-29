@@ -35,6 +35,7 @@ from app.api import (
     job_routes,
     overview_routes,
     report_routes,
+    verified_query_routes,
 )
 from app.api.deps import AppServices
 from app.core.artifact_store import ArtifactStore, create_artifact_store
@@ -46,6 +47,7 @@ from app.services.dataset_service import DatasetService
 from app.services.job_service import JobService
 from app.services.overview_service import OverviewService
 from app.services.report_service import ReportService
+from app.services.verified_query_service import VerifiedQueryService
 from app.sql_rag.ollama_model import check_llm_health
 
 
@@ -83,7 +85,8 @@ def create_app(
         tenant_store = TenantStore(meta_db, tenant_root=tenant_root)
         dataset_service = DatasetService(tenant_store, artifact_store=store_backend)
         overview_service = OverviewService(tenant_store)
-        chat_service = ChatService(tenant_store)
+        verified_query_service = VerifiedQueryService(tenant_store)
+        chat_service = ChatService(tenant_store, verified_query_service=verified_query_service)
         report_service = ReportService(tenant_store, artifact_store=store_backend)
         job_service = JobService(meta_db)
         job_service.reconcile_orphaned_jobs()
@@ -98,6 +101,7 @@ def create_app(
             chat_service=chat_service,
             report_service=report_service,
             job_service=job_service,
+            verified_query_service=verified_query_service,
         )
         try:
             yield
@@ -130,6 +134,7 @@ def create_app(
     application.include_router(report_routes.router, prefix=api_prefix)
     application.include_router(job_routes.router, prefix=api_prefix)
     application.include_router(account_routes.router, prefix=api_prefix)
+    application.include_router(verified_query_routes.router, prefix=api_prefix)
 
     @application.get("/health", tags=["ops"])
     def health() -> dict[str, Any]:

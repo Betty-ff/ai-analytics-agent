@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import Any
 
+from .entity_linking import EntityLinkMatch, link_question_entities
 from .query_tool import run_approved_sql
 from .sql_semantic_verifier import diagnose_query_result, verify_sql_semantics
 from .text_to_sql import TextToSQLParseError, build_text_to_sql_prompt, parse_sql_candidate
@@ -40,21 +41,43 @@ def run_text_to_sql(
     enable_semantic_verify: bool = True,
     max_semantic_retries: int = 1,
     schema_pack: str = "builtin",
+    enable_entity_linking: bool = True,
+    entity_links: Sequence[EntityLinkMatch] | None = None,
 ) -> dict[str, Any]:
     """Generate SQL with an injected model, run semantic checks/retries, and execute through the guard."""
     if not callable(model_callable):
         raise TypeError("model_callable 必须可调用")
 
-    prompt = build_text_to_sql_prompt(question, schema_card)
+    resolved_links: list[EntityLinkMatch] = []
+    if entity_links is not None:
+        resolved_links = list(entity_links)
+    elif enable_entity_linking:
+        try:
+            resolved_links = link_question_entities(
+                question,
+                db_path,
+                schema_pack=schema_pack,
+            )
+        except Exception:
+            resolved_links = []
+
+    prompt = build_text_to_sql_prompt(
+        question,
+        schema_card,
+        entity_hints=resolved_links or None,
+    )
     model_output = model_callable(prompt)
     candidate = parse_sql_candidate(model_output)
 
     if candidate.status == "unanswerable":
-        return {
+        payload: dict[str, Any] = {
             "status": "unanswerable",
             "sql": None,
             "reason": candidate.reason,
         }
+        if resolved_links:
+            payload["entity_links"] = [m.to_dict() for m in resolved_links]
+        return payload
 
     final_sql = candidate.sql or ""
     semantic_warnings: list[dict[str, str]] = []
@@ -95,5 +118,7 @@ def run_text_to_sql(
             result.get("rows") or [],
             db_path=db_path,
         )
+    if resolved_links:
+        extra["entity_links"] = [m.to_dict() for m in resolved_links]
     return {"status": "ok", **result, **extra}
 

@@ -285,6 +285,8 @@ def route_metric_with_fallback(
     question: str,
     metrics: Sequence[Mapping[str, Any]],
     model_callable: Callable[[str], str],
+    *,
+    has_entity_filter: bool = False,
 ) -> tuple[str | None, str | None]:
     """Route to a metric ID：LLM 优先，UNSUPPORTED 时关键词确定性兜底。
 
@@ -295,14 +297,14 @@ def route_metric_with_fallback(
     1. 带时间/数值区间等额外筛选条件的问题；
     2. 同时带「排名」和「维度」信号的问题（除非 LLM 命中的是 top-N 指标）；
     3. 明确要 top-N（N≠1，如「top10」「前10名」「第5名」）的问题——目录只有 LIMIT 1；
-    4. 带具体维度取值（如「广州」「家居」）的问题——固定口径指标无法注入取值过滤；
+    4. 带具体维度取值（如「广州」「家居」或实体值链接命中的取值）的问题——固定口径指标无法注入取值过滤；
     5. 同时询问多个指标的复合问句（如「GMV、订单数和客单价分别是多少」）。
     """
     if _has_multiple_metric_intents(question):
         return None, None
 
     rank_dim = _has_rank_dimension_signal(question)
-    specific_value = _has_specific_dimension_value(question)
+    specific_value = _has_specific_dimension_value(question) or bool(has_entity_filter)
     rank_n = _parse_rank_n(question)
     rank_n_mismatch = rank_n is not None and rank_n != 1
 
@@ -336,10 +338,14 @@ def run_metric_question_with_router(
     *,
     max_rows: int = 100,
     timeout_seconds: float = 2.0,
+    has_entity_filter: bool = False,
 ) -> dict[str, Any]:
     """Route a question to a metric (LLM + 关键词兜底), then execute trusted SQL."""
     metric_id, route_source = route_metric_with_fallback(
-        question, metrics, model_callable
+        question,
+        metrics,
+        model_callable,
+        has_entity_filter=has_entity_filter,
     )
     if metric_id is None:
         return {

@@ -6,13 +6,20 @@ from typing import Any
 from app import config
 from app.core.agent import run_agent_question
 from app.core.tenant_context import TenantContext, TenantStore
+from app.services.verified_query_service import VerifiedQueryService
 
 
 class ChatService:
     """封装租户隔离的会话 CRUD 与 Agent 问答编排。"""
 
-    def __init__(self, store: TenantStore) -> None:
+    def __init__(
+        self,
+        store: TenantStore,
+        *,
+        verified_query_service: VerifiedQueryService | None = None,
+    ) -> None:
         self.store = store
+        self.verified_query_service = verified_query_service or VerifiedQueryService(store)
 
     def list_conversations(self, ctx: TenantContext) -> list[dict[str, Any]]:
         return self.store.list_conversations(ctx)
@@ -78,6 +85,13 @@ class ChatService:
             else config.resolve_knowledge_file("metrics.json", pack)
         )
 
+        vq_resolver = self.verified_query_service.build_resolver(
+            ctx,
+            schema_pack=pack,
+            dataset_id=ds["id"],
+            db_path=ds["db_path"],
+        )
+
         self.store.append_message(ctx, cid, role="user", content=q)
         result = run_agent_question(
             q,
@@ -88,6 +102,9 @@ class ChatService:
             metrics_path=metrics_path,
             schema_pack=pack,
             version_key=ds.get("version_hash", ""),
+            workspace_id=ctx.workspace_id,
+            dataset_id=ds["id"],
+            verified_query_resolver=vq_resolver,
         )
         answer = result.get("answer") or "(Agent 未返回内容)"
         self.store.append_message(

@@ -36,6 +36,7 @@ from app.core.meta_db import (  # noqa: E402
     MetaDatabase,
     ReportRecord,
     User,
+    VerifiedQuery,
     Workspace,
 )
 
@@ -48,6 +49,7 @@ MIGRATION_ORDER = (
     ReportRecord,
     AuditLog,
     Job,
+    VerifiedQuery,
 )
 
 _WS_PATH_RE = re.compile(r"(?:^|[\\/])workspaces[\\/](.+)$", re.IGNORECASE)

@@ -10,6 +10,13 @@ export interface RouteLayerMeta {
 }
 
 export const ROUTE_LAYER_META: Record<RouteLayer, RouteLayerMeta> = {
+  verified_query: {
+    layer: 'verified_query',
+    label: 'L0 已验证模板',
+    shortLabel: '已验证模板',
+    description: '高置信命中当前工作空间/语义包下已验证的只读 SQL 问答模板，零额外模型调用。',
+    tone: 'success',
+  },
   metric_layer: {
     layer: 'metric_layer',
     label: 'L1 受控指标层',
@@ -69,6 +76,7 @@ export const ROUTE_LAYER_META: Record<RouteLayer, RouteLayerMeta> = {
 };
 
 const VALID_SQL_SOURCES = new Set<RouteLayer>([
+  'verified_query',
   'metric_layer',
   'semantic_layer',
   'text_to_sql',

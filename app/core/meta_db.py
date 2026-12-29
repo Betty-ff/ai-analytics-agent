@@ -173,6 +173,36 @@ class Job(Base):
     )
 
 
+class VerifiedQuery(Base):
+    __tablename__ = "verified_queries"
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=_new_id)
+    workspace_id: Mapped[str] = mapped_column(String(32), ForeignKey("workspaces.id"), index=True, nullable=False)
+    schema_pack: Mapped[str] = mapped_column(String(64), index=True, nullable=False, default="builtin")
+    dataset_id: Mapped[str | None] = mapped_column(
+        String(32), ForeignKey("datasets.id", ondelete="SET NULL"), index=True, nullable=True
+    )
+    title: Mapped[str] = mapped_column(String(200), nullable=False)
+    question_pattern: Mapped[str] = mapped_column(Text, nullable=False)
+    normalized_question: Mapped[str] = mapped_column(String(512), index=True, nullable=False)
+    aliases_json: Mapped[str | None] = mapped_column(Text, nullable=True)
+    sql_template: Mapped[str] = mapped_column(Text, nullable=False)
+    description: Mapped[str | None] = mapped_column(Text, nullable=True)
+    status: Mapped[str] = mapped_column(String(24), index=True, nullable=False, default="active")
+    hit_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    last_hit_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_by: Mapped[str | None] = mapped_column(String(32), ForeignKey("users.id"), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=_utcnow, onupdate=_utcnow, nullable=False
+    )
+
+    __table_args__ = (
+        Index("ix_vq_ws_pack_status", "workspace_id", "schema_pack", "status"),
+        Index("ix_vq_ws_pack_norm", "workspace_id", "schema_pack", "normalized_question"),
+    )
+
+
 def _enable_sqlite_fk(dbapi_conn, _connection_record) -> None:
     cursor = dbapi_conn.cursor()
     cursor.execute("PRAGMA foreign_keys=ON")

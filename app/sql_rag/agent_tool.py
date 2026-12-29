@@ -9,6 +9,7 @@ from typing import Any
 
 from langchain_core.tools import StructuredTool
 
+from .entity_linking import has_filter_entity_match, link_question_entities
 from .metric_router import MetricRouterError, run_metric_question_with_router
 from .ollama_model import OllamaModelError
 from .orchestrator import run_text_to_sql
@@ -28,12 +29,16 @@ def create_sql_query_tool(
     measures: Sequence[Mapping[str, Any]] | Callable[[], Sequence[Mapping[str, Any]] | None] | None = None,
     dimensions: Sequence[Mapping[str, Any]] | Callable[[], Sequence[Mapping[str, Any]] | None] | None = None,
     schema_pack: str = "builtin",
+    verified_query_resolver: Callable[[str], Mapping[str, Any] | None] | None = None,
+    enable_entity_linking: bool = True,
 ) -> StructuredTool:
     """Create an Agent tool that answers questions through guarded SQL.
 
     ``db_path`` / ``schema_card`` / ``metrics`` / ``measures`` / ``dimensions``
     支持传可调用对象（getter），用于「换一批电商数据继续问数」：每次查询时
     动态读取当前激活的数据源、Schema 和受控指标，而非在创建工具时一次性绑死。
+
+    路由顺序：L0 verified_query → L1 metric_layer → L2 semantic_layer → L3 text_to_sql。
     """
 
     def _resolve_db() -> str:
@@ -64,7 +69,37 @@ def create_sql_query_tool(
         active_dimensions = _resolve_dimensions()
         active_schema = _resolve_schema()
         try:
-            if active_metrics is not None:
+            # L0: 已验证问答模板（高置信安全命中，0 次额外 LLM 调用）
+            if verified_query_resolver is not None:
+                try:
+                    vq_result = verified_query_resolver(question)
+                except Exception:
+                    vq_result = None
+                if isinstance(vq_result, Mapping) and vq_result.get("status") == "ok":
+                    return _to_json(
+                        {
+                            **vq_result,
+                            "source": "verified_query",
+                        }
+                    )
+
+            # 轻量实体值链接（仅基于当前活动 DB 实际枚举值）
+            entity_links = []
+            entity_filter = False
+            if enable_entity_linking:
+                try:
+                    entity_links = link_question_entities(
+                        question,
+                        active_db,
+                        schema_pack=schema_pack,
+                    )
+                    entity_filter = has_filter_entity_match(entity_links, question)
+                except Exception:
+                    entity_links = []
+                    entity_filter = False
+
+            # L1: 受控固定指标层
+            if active_metrics:
                 metric_result = run_metric_question_with_router(
                     question,
                     active_metrics,
@@ -72,6 +107,7 @@ def create_sql_query_tool(
                     model_callable,
                     max_rows=max_rows,
                     timeout_seconds=timeout_seconds,
+                    has_entity_filter=entity_filter,
                 )
                 if metric_result.get("status") != "unsupported":
                     return _to_json(
@@ -81,7 +117,8 @@ def create_sql_query_tool(
                         }
                     )
 
-            if active_measures is not None and active_dimensions is not None and schema_pack == "builtin":
+            # L2: 白名单组合引擎（已放开 builtin / olist / custom 宽表）
+            if active_measures and active_dimensions:
                 semantic_result = run_semantic_query(
                     question,
                     model_callable,
@@ -90,6 +127,8 @@ def create_sql_query_tool(
                     dimensions=active_dimensions,
                     max_rows=max_rows,
                     timeout_seconds=timeout_seconds,
+                    schema_pack=schema_pack,
+                    has_entity_filter=entity_filter,
                 )
                 if semantic_result.get("status") != "unsupported":
                     return _to_json(
@@ -99,6 +138,7 @@ def create_sql_query_tool(
                         }
                     )
 
+            # L3: 受控只读 Text-to-SQL（注入实体值链接提示 + 语义验证重试）
             result = run_text_to_sql(
                 question,
                 active_schema,
@@ -107,6 +147,8 @@ def create_sql_query_tool(
                 max_rows=max_rows,
                 timeout_seconds=timeout_seconds,
                 schema_pack=schema_pack,
+                enable_entity_linking=enable_entity_linking,
+                entity_links=entity_links if enable_entity_linking else None,
             )
             return _to_json(
                 {

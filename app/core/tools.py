@@ -15,6 +15,7 @@ from langchain.tools import tool
 from app import config
 from app.sql_rag.agent_tool import create_sql_query_tool
 from app.sql_rag.schema_introspection import build_schema_context
+from app.sql_rag.semantic_layer import build_wide_semantic_catalog
 from app.sql_rag.embedding import create_embedding_provider
 from app.sql_rag.knowledge_base import build_knowledge_base
 from app.sql_rag.llm_reranker import create_llm_reranker
@@ -446,12 +447,37 @@ def _get_sql_schema_context() -> str:
     return _static_schema_context
 
 
+_wide_semantic_cache_key: tuple[str, int] | None = None
+_wide_semantic_cache: tuple[list, list] | None = None
+
+
+def _get_active_wide_semantic_catalog() -> tuple[list, list]:
+    """按路径与 mtime 缓存动态宽表 L2 度量/维度白名单。"""
+    global _wide_semantic_cache_key, _wide_semantic_cache
+    db_path = config.get_active_db_path()
+    try:
+        mtime_ns = Path(db_path).stat().st_mtime_ns
+    except OSError:
+        return [], []
+    key = (str(Path(db_path).resolve()), mtime_ns)
+    if key != _wide_semantic_cache_key or _wide_semantic_cache is None:
+        _wide_semantic_cache = build_wide_semantic_catalog(db_path, "sales")
+        _wide_semantic_cache_key = key
+    return _wide_semantic_cache
+
+
 def _get_sql_measures():
-    return None if config.is_using_dynamic() else _sql_measures
+    if config.is_using_dynamic():
+        measures, _dims = _get_active_wide_semantic_catalog()
+        return measures or None
+    return _sql_measures
 
 
 def _get_sql_dimensions():
-    return None if config.is_using_dynamic() else _sql_dimensions
+    if config.is_using_dynamic():
+        _measures, dims = _get_active_wide_semantic_catalog()
+        return dims or None
+    return _sql_dimensions
 
 
 query_ecommerce_database = create_sql_query_tool(
@@ -586,10 +612,15 @@ def build_tools_for_dataset(
     metrics_path: str | Path | None = None,
     schema_pack: str = "builtin",
     version_key: str = "",
+    workspace_id: str = "",
+    dataset_id: str | None = None,
+    verified_query_resolver=None,
 ) -> list:
     """为指定租户/数据集构建独立闭包的工具集（线程安全 LRU 缓存）。
 
     绝不读写全局 ``config._using_dynamic`` 或模块级 ``_sales_model``。
+    当传入 ``verified_query_resolver`` 时，缓存键显式包含 ``workspace_id`` /
+    ``dataset_id``，防止共用只读种子库的不同租户误共享闭包。
     """
 
     resolved_db = str(Path(db_path).resolve())
@@ -606,12 +637,26 @@ def build_tools_for_dataset(
         except OSError:
             version_key = "0"
 
-    cache_key = (resolved_db, resolved_art, bool(is_dynamic), resolved_metrics, schema_pack, version_key)
-    with _SCOPED_TOOLS_LOCK:
-        cached = _SCOPED_TOOLS_CACHE.get(cache_key)
-        if cached is not None:
-            _SCOPED_TOOLS_CACHE.move_to_end(cache_key)
-            return list(cached)
+    use_wide_l2 = bool(is_dynamic) or (schema_pack or "").strip().lower() == "custom"
+    # 注意：verified_query_resolver 是按请求/租户闭包构建的可调用对象，
+    # 若存在 resolver 则跳过跨请求 LRU 共享，避免命中已变更的 DB 模板快照。
+    cache_key = (
+        resolved_db,
+        resolved_art,
+        bool(is_dynamic),
+        resolved_metrics,
+        schema_pack,
+        version_key,
+        workspace_id or "",
+        dataset_id or "",
+        verified_query_resolver is not None,
+    )
+    if verified_query_resolver is None:
+        with _SCOPED_TOOLS_LOCK:
+            cached = _SCOPED_TOOLS_CACHE.get(cache_key)
+            if cached is not None:
+                _SCOPED_TOOLS_CACHE.move_to_end(cache_key)
+                return list(cached)
 
     scoped_metrics = json.loads(Path(resolved_metrics).read_text(encoding="utf-8"))
     pack_schema_path = Path(config.resolve_knowledge_file("schema_context.json", schema_pack))
@@ -620,10 +665,13 @@ def build_tools_for_dataset(
         if pack_schema_path.exists()
         else _static_schema_context
     )
-    pack_measures_path = Path(config.resolve_knowledge_file("measures.json", schema_pack))
-    pack_dimensions_path = Path(config.resolve_knowledge_file("dimensions.json", schema_pack))
-    pack_measures = json.loads(pack_measures_path.read_text(encoding="utf-8")) if pack_measures_path.exists() else _sql_measures
-    pack_dimensions = json.loads(pack_dimensions_path.read_text(encoding="utf-8")) if pack_dimensions_path.exists() else _sql_dimensions
+    if use_wide_l2:
+        pack_measures, pack_dimensions = build_wide_semantic_catalog(resolved_db, "sales")
+    else:
+        pack_measures_path = Path(config.resolve_knowledge_file("measures.json", schema_pack))
+        pack_dimensions_path = Path(config.resolve_knowledge_file("dimensions.json", schema_pack))
+        pack_measures = json.loads(pack_measures_path.read_text(encoding="utf-8")) if pack_measures_path.exists() else _sql_measures
+        pack_dimensions = json.loads(pack_dimensions_path.read_text(encoding="utf-8")) if pack_dimensions_path.exists() else _sql_dimensions
 
     def _get_scoped_db_path() -> str:
         return resolved_db
@@ -640,10 +688,10 @@ def build_tools_for_dataset(
         return pack_schema_text
 
     def _get_scoped_measures():
-        return None if is_dynamic else pack_measures
+        return pack_measures or None
 
     def _get_scoped_dimensions():
-        return None if is_dynamic else pack_dimensions
+        return pack_dimensions or None
 
     scoped_sql_tool = create_sql_query_tool(
         _get_scoped_db_path,
@@ -653,6 +701,7 @@ def build_tools_for_dataset(
         measures=_get_scoped_measures,
         dimensions=_get_scoped_dimensions,
         schema_pack=schema_pack,
+        verified_query_resolver=verified_query_resolver,
     )
 
     # ── 租户/数据集隔离的 4 个 ML 工具闭包（零模块全局读写） ──
@@ -827,10 +876,11 @@ def build_tools_for_dataset(
             scoped_knowledge_tool,
         ])
 
-    with _SCOPED_TOOLS_LOCK:
-        _SCOPED_TOOLS_CACHE[cache_key] = list(tools_list)
-        _SCOPED_TOOLS_CACHE.move_to_end(cache_key)
-        while len(_SCOPED_TOOLS_CACHE) > _SCOPED_TOOLS_MAX_CACHE:
-            _SCOPED_TOOLS_CACHE.popitem(last=False)
+    if verified_query_resolver is None:
+        with _SCOPED_TOOLS_LOCK:
+            _SCOPED_TOOLS_CACHE[cache_key] = list(tools_list)
+            _SCOPED_TOOLS_CACHE.move_to_end(cache_key)
+            while len(_SCOPED_TOOLS_CACHE) > _SCOPED_TOOLS_MAX_CACHE:
+                _SCOPED_TOOLS_CACHE.popitem(last=False)
 
     return list(tools_list)

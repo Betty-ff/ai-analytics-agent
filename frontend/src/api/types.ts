@@ -157,6 +157,7 @@ export interface OlapScenesResponse {
 
 // ── Chat & Conversations ─────────────────────────────────────
 export type RouteLayer =
+  | 'verified_query'
   | 'metric_layer'
   | 'semantic_layer'
   | 'text_to_sql'
@@ -170,6 +171,10 @@ export interface RouteDetail {
   router_source?: string | null;
   metric_id?: string | null;
   metric_name?: string | null;
+  verified_query_id?: string | null;
+  verified_query_title?: string | null;
+  verified_query_confidence?: number | null;
+  verified_query_match_type?: string | null;
   tools_used?: string[];
 }
 
@@ -180,6 +185,10 @@ export interface ToolTraceEntry {
   source?: string | null;
   metric_id?: string | null;
   metric_name?: string | null;
+  verified_query_id?: string | null;
+  verified_query_title?: string | null;
+  confidence?: number | null;
+  match_type?: string | null;
   status?: string | null;
 }
 

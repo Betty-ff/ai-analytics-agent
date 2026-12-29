@@ -4,8 +4,11 @@ from __future__ import annotations
 
 import json
 import re
+from collections.abc import Sequence
 from dataclasses import dataclass
+from typing import Any
 
+from .entity_linking import format_entity_hints_block
 from .sql_guard import SQLGuardError, validate_readonly_sql
 
 
@@ -29,7 +32,12 @@ _FENCED_SQL_RE = re.compile(
 )
 
 
-def build_text_to_sql_prompt(question: str, schema_card: str) -> str:
+def build_text_to_sql_prompt(
+    question: str,
+    schema_card: str,
+    *,
+    entity_hints: Sequence[Any] | None = None,
+) -> str:
     """Build a prompt that asks for exactly one guarded SQL statement."""
     normalized_question = question.strip() if isinstance(question, str) else ""
     normalized_schema = schema_card.strip() if isinstance(schema_card, str) else ""
@@ -40,6 +48,8 @@ def build_text_to_sql_prompt(question: str, schema_card: str) -> str:
         raise ValueError("Schema 不能为空")
 
     question_json = json.dumps(normalized_question, ensure_ascii=False)
+    entity_block = format_entity_hints_block(entity_hints) if entity_hints else ""
+    entity_section = f"\n{entity_block}\n" if entity_block else ""
 
     return f"""你是一个电商数据分析 Text-to-SQL 生成器。
 
@@ -70,7 +80,7 @@ UNANSWERABLE: 简短原因
 ## 数据库 Schema
 
 {normalized_schema}
-
+{entity_section}
 ## 用户问题 JSON
 
 {question_json}

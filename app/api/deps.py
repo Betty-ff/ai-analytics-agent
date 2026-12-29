@@ -21,6 +21,7 @@ from app.services.dataset_service import DatasetService
 from app.services.job_service import JobService
 from app.services.overview_service import OverviewService
 from app.services.report_service import ReportService
+from app.services.verified_query_service import VerifiedQueryService
 
 
 @dataclass
@@ -34,6 +35,7 @@ class AppServices:
     chat_service: ChatService
     report_service: ReportService
     job_service: JobService
+    verified_query_service: VerifiedQueryService
 
 
 def get_services(request: Request) -> AppServices:

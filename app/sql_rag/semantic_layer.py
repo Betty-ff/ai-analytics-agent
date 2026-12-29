@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import re
+import sqlite3
 from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 from typing import Any
@@ -29,16 +30,31 @@ class SemanticLayerError(ValueError):
 # 聚合白名单：full = 全量分组，top1 = 取最高/最大/最多的一项
 VALID_AGGREGATIONS = ("full", "top1")
 
-# 有效订单过滤的 WHERE 子句（表别名约定见 knowledge/dimensions.json 前的方案说明）
+# 有效订单过滤的 WHERE 子句按语义包区分（measure.valid_filter_sql 优先）
 _VALID_ORDER_FILTER = "o.status IN ('completed', 'paid')"
+_VALID_ORDER_FILTER_BY_PACK: dict[str, str] = {
+    "builtin": _VALID_ORDER_FILTER,
+    "olist": "o.order_status = 'delivered'",
+    "custom": "",
+}
 
 
-def _exceeds_semantic_layer(question: str) -> str | None:
+def _resolve_valid_filter_sql(measure: Mapping[str, Any], schema_pack: str = "builtin") -> str:
+    if not measure.get("valid_filter"):
+        return ""
+    explicit = measure.get("valid_filter_sql")
+    if isinstance(explicit, str) and explicit.strip():
+        return explicit.strip()
+    pack = (schema_pack or "builtin").strip().lower()
+    return _VALID_ORDER_FILTER_BY_PACK.get(pack, "")
+
+
+def _exceeds_semantic_layer(question: str, *, has_entity_filter: bool = False) -> str | None:
     """返回超出语义层能力的原因，None 表示可以尝试拆解。
 
     语义层只支持「度量 × 分组维度 × (full|top1)」的固定组合，无法表达：
     1. 时间/数值区间等额外筛选条件；
-    2. 具体维度取值（如「广州」「家居」）——语义层没有参数化过滤；
+    2. 具体维度取值（如「广州」「家居」或实体值链接命中的取值）——语义层没有参数化过滤；
     3. top-N（N≠1）——聚合白名单只有 full 和 top1。
     这三类问题应下放 Text-to-SQL。这里是代码级兜底：提示词里虽已写
     UNSUPPORTED 规则，但 LLM 仍可能忽略（曾把「广州top10商品」拆成
@@ -46,7 +62,7 @@ def _exceeds_semantic_layer(question: str) -> str | None:
     """
     if _has_extra_filter(question):
         return "问题带时间/数值等额外筛选条件"
-    if _has_specific_dimension_value(question):
+    if _has_specific_dimension_value(question) or has_entity_filter:
         return "问题带具体维度取值（如广州/家居）"
     rank_n = _parse_rank_n(question)
     if rank_n is not None and rank_n != 1:
@@ -232,7 +248,7 @@ def validate_semantic_intent(
     }
 
 
-def build_sql(validated: Mapping[str, Any]) -> str:
+def build_sql(validated: Mapping[str, Any], *, schema_pack: str = "builtin") -> str:
     """Assemble a read-only SQL statement from a validated intent.
 
     ``validated`` must be the dict returned by validate_semantic_intent.
@@ -255,8 +271,9 @@ def build_sql(validated: Mapping[str, Any]) -> str:
             join_clause += f" {join}"
 
     where_clause = ""
-    if measure.get("valid_filter"):
-        where_clause = f" WHERE {_VALID_ORDER_FILTER}"
+    valid_filter_sql = _resolve_valid_filter_sql(measure, schema_pack=schema_pack)
+    if valid_filter_sql:
+        where_clause = f" WHERE {valid_filter_sql}"
 
     group_clause = ""
     order_clause = ""
@@ -275,6 +292,224 @@ def build_sql(validated: Mapping[str, Any]) -> str:
     )
 
 
+def build_wide_semantic_catalog(
+    db_path: str | Path,
+    table: str = "sales",
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """Introspect an uploaded wide SQLite table and build dynamic L2 measures/dimensions."""
+    try:
+        path = Path(db_path).expanduser().resolve()
+        if not path.is_file():
+            return [], []
+    except OSError:
+        return [], []
+
+    conn: sqlite3.Connection | None = None
+    try:
+        conn = sqlite3.connect(f"{path.as_uri()}?mode=ro", uri=True, timeout=2.0)
+        conn.execute("PRAGMA query_only = ON")
+        table_names = [
+            str(r[0])
+            for r in conn.execute(
+                "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name"
+            ).fetchall()
+        ]
+        if not table_names:
+            return [], []
+        selected = table if table in table_names else table_names[0]
+        q_table = '"' + selected.replace('"', '""') + '"'
+        cols = {str(r[1]) for r in conn.execute(f"PRAGMA table_info({q_table})").fetchall()}
+    except sqlite3.Error:
+        return [], []
+    finally:
+        if conn is not None:
+            conn.close()
+
+    if not cols:
+        return [], []
+
+    dimensions: list[dict[str, Any]] = []
+    if "category" in cols:
+        dimensions.append(
+            {
+                "id": "category",
+                "name": "品类",
+                "description": f"商品品类（{selected}.category）。",
+                "table": selected,
+                "select_col": "category",
+                "group_by": "category",
+                "order_col": "category",
+                "label": "category",
+                "joins": {selected: []},
+                "keywords": ["品类", "类别", "分类", "各品类"],
+            }
+        )
+    if "region" in cols:
+        dimensions.append(
+            {
+                "id": "region",
+                "name": "地区",
+                "description": f"地区/城市（{selected}.region）。",
+                "table": selected,
+                "select_col": "region",
+                "group_by": "region",
+                "order_col": "region",
+                "label": "region",
+                "joins": {selected: []},
+                "keywords": ["地区", "区域", "各地区", "哪个地区"],
+            }
+        )
+    if "order_date" in cols:
+        dimensions.append(
+            {
+                "id": "month",
+                "name": "月份",
+                "description": f"订单月份（{selected}.order_date 的 YYYY-MM）。",
+                "table": selected,
+                "select_col": "substr(order_date, 1, 7)",
+                "group_by": "substr(order_date, 1, 7)",
+                "order_col": "substr(order_date, 1, 7)",
+                "label": "month",
+                "joins": {selected: []},
+                "keywords": ["月份", "各月", "每月", "月度", "按月"],
+            }
+        )
+    if "product_id" in cols:
+        dimensions.append(
+            {
+                "id": "product",
+                "name": "商品",
+                "description": f"商品标识（{selected}.product_id）。",
+                "table": selected,
+                "select_col": "product_id",
+                "group_by": "product_id",
+                "order_col": "product_id",
+                "label": "product_id",
+                "joins": {selected: []},
+                "keywords": ["商品", "哪个商品", "产品"],
+            }
+        )
+    if "returned" in cols:
+        dimensions.append(
+            {
+                "id": "returned",
+                "name": "退货状态",
+                "description": f"是否退货（{selected}.returned，0/1）。",
+                "table": selected,
+                "select_col": "returned",
+                "group_by": "returned",
+                "order_col": "returned",
+                "label": "returned",
+                "joins": {selected: []},
+                "keywords": ["退货状态", "是否退货"],
+            }
+        )
+
+    dim_ids = [d["id"] for d in dimensions]
+    if not dim_ids:
+        return [], []
+
+    measures: list[dict[str, Any]] = []
+    if "total_amount" in cols:
+        measures.append(
+            {
+                "id": "gmv",
+                "name": "GMV",
+                "description": f"销售总金额（SUM({selected}.total_amount)）。",
+                "unit": "金额",
+                "agg": "ROUND(SUM(total_amount), 2)",
+                "fact": selected,
+                "from": q_table,
+                "valid_filter": False,
+                "allowed_dimensions": list(dim_ids),
+                "keywords": ["GMV", "销售额", "成交额", "销售总额"],
+            }
+        )
+    if "order_id" in cols:
+        measures.append(
+            {
+                "id": "order_count",
+                "name": "订单数",
+                "description": f"去重订单数（COUNT(DISTINCT {selected}.order_id)）。",
+                "unit": "笔",
+                "agg": "COUNT(DISTINCT order_id)",
+                "fact": selected,
+                "from": q_table,
+                "valid_filter": False,
+                "allowed_dimensions": list(dim_ids),
+                "keywords": ["订单数", "订单量", "多少笔订单"],
+            }
+        )
+    if "quantity" in cols:
+        measures.append(
+            {
+                "id": "units_sold",
+                "name": "销量",
+                "description": f"销售总件数（SUM({selected}.quantity)）。",
+                "unit": "件",
+                "agg": "ROUND(SUM(quantity), 0)",
+                "fact": selected,
+                "from": q_table,
+                "valid_filter": False,
+                "allowed_dimensions": list(dim_ids),
+                "keywords": ["销量", "销售件数", "总件数", "卖了多少件"],
+            }
+        )
+    if "customer_id" in cols:
+        measures.append(
+            {
+                "id": "customer_count",
+                "name": "客户数",
+                "description": f"去重客户数（COUNT(DISTINCT {selected}.customer_id)）。",
+                "unit": "人",
+                "agg": "COUNT(DISTINCT customer_id)",
+                "fact": selected,
+                "from": q_table,
+                "valid_filter": False,
+                "allowed_dimensions": list(dim_ids),
+                "keywords": ["客户数", "多少客户", "买家数"],
+            }
+        )
+    if "product_id" in cols:
+        prod_dims = [d for d in dim_ids if d != "product"]
+        if prod_dims:
+            measures.append(
+                {
+                    "id": "product_count",
+                    "name": "商品数",
+                    "description": f"去重商品数（COUNT(DISTINCT {selected}.product_id)）。",
+                    "unit": "种",
+                    "agg": "COUNT(DISTINCT product_id)",
+                    "fact": selected,
+                    "from": q_table,
+                    "valid_filter": False,
+                    "allowed_dimensions": prod_dims,
+                    "keywords": ["商品数", "多少种商品"],
+                }
+            )
+    if "returned" in cols:
+        ret_dims = [d for d in dim_ids if d != "returned"]
+        if ret_dims:
+            measures.append(
+                {
+                    "id": "return_count",
+                    "name": "退货记录数",
+                    "description": f"退货记录总数（SUM({selected}.returned)）。",
+                    "unit": "条",
+                    "agg": "SUM(returned)",
+                    "fact": selected,
+                    "from": q_table,
+                    "valid_filter": False,
+                    "allowed_dimensions": ret_dims,
+                    "keywords": ["退货数", "退货记录数", "退货量"],
+                }
+            )
+
+    if not measures:
+        return [], []
+    return measures, dimensions
+
+
 def run_semantic_query(
     question: str,
     model_callable: Callable[[str], str],
@@ -284,6 +519,8 @@ def run_semantic_query(
     dimensions: Sequence[Mapping[str, Any]] | None = None,
     max_rows: int = 100,
     timeout_seconds: float = 2.0,
+    schema_pack: str = "builtin",
+    has_entity_filter: bool = False,
 ) -> dict[str, Any]:
     """Decompose → allowlist-check → assemble SQL → execute read-only.
 
@@ -296,7 +533,7 @@ def run_semantic_query(
     if dimensions is None:
         dimensions = load_dimensions()
 
-    reason = _exceeds_semantic_layer(question)
+    reason = _exceeds_semantic_layer(question, has_entity_filter=has_entity_filter)
     if reason is not None:
         return {"status": "unsupported", "sql": None, "reason": reason}
 
@@ -312,7 +549,7 @@ def run_semantic_query(
             "reason": str(exc),
         }
 
-    sql = build_sql(validated)
+    sql = build_sql(validated, schema_pack=schema_pack)
     result = run_approved_sql(
         db_path,
         sql,
@@ -460,7 +697,11 @@ def validate_query_plan(
     }
 
 
-def compile_query_plan_sql(validated_plan: Mapping[str, Any]) -> tuple[str, list[Any]]:
+def compile_query_plan_sql(
+    validated_plan: Mapping[str, Any],
+    *,
+    schema_pack: str = "builtin",
+) -> tuple[str, list[Any]]:
     """将白名单校验后的 Query Plan DSL 编译为参数化只读 SQL 与绑定参数列表。"""
     measures = validated_plan["measures"]
     dims = validated_plan["dimensions"]
@@ -495,8 +736,10 @@ def compile_query_plan_sql(validated_plan: Mapping[str, Any]) -> tuple[str, list
 
     where_parts: list[str] = []
     params: list[Any] = []
-    if any(m.get("valid_filter") for m in measures):
-        where_parts.append(_VALID_ORDER_FILTER)
+    for m in measures:
+        vf = _resolve_valid_filter_sql(m, schema_pack=schema_pack)
+        if vf and vf not in where_parts:
+            where_parts.append(vf)
 
     op_map = {"eq": "=", "ne": "!=", "gt": ">", "gte": ">=", "lt": "<", "lte": "<="}
     for flt in filters:

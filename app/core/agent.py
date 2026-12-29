@@ -557,6 +557,9 @@ def create_my_agent(
     metrics_path: str | Path | None = None,
     schema_pack: str = "builtin",
     version_key: str = "",
+    workspace_id: str = "",
+    dataset_id: str | None = None,
+    verified_query_resolver=None,
 ):
     """创建 Agent 实例（传入 db_path/artifacts_dir/is_dynamic 时走租户隔离工具集）。"""
     from app.core.tools import build_tools_for_dataset
@@ -566,7 +569,12 @@ def create_my_agent(
         max_tokens=4096,
     )
 
-    use_scoped = db_path is not None or artifacts_dir is not None or is_dynamic is not None
+    use_scoped = (
+        db_path is not None
+        or artifacts_dir is not None
+        or is_dynamic is not None
+        or verified_query_resolver is not None
+    )
     if use_scoped:
         scoped_dynamic = bool(is_dynamic)
         scoped_db = str(db_path or config.get_active_db_path())
@@ -578,6 +586,9 @@ def create_my_agent(
             metrics_path=metrics_path,
             schema_pack=schema_pack,
             version_key=version_key,
+            workspace_id=workspace_id,
+            dataset_id=dataset_id,
+            verified_query_resolver=verified_query_resolver,
         )
         system_prompt = (
             DYNAMIC_SYSTEM_PROMPT_TEMPLATE.replace("{schema}", build_schema_context(scoped_db, "sales"))
@@ -809,6 +820,14 @@ def _extract_tool_trace(messages) -> tuple[str | None, list[dict]]:
                     entry["metric_name"] = parsed.get("metric_name")
                 if "status" in parsed:
                     entry["status"] = parsed.get("status")
+                if parsed.get("verified_query_id") is not None:
+                    entry["verified_query_id"] = parsed.get("verified_query_id")
+                if parsed.get("verified_query_title") is not None:
+                    entry["verified_query_title"] = parsed.get("verified_query_title")
+                if parsed.get("confidence") is not None:
+                    entry["confidence"] = parsed.get("confidence")
+                if parsed.get("match_type") is not None:
+                    entry["match_type"] = parsed.get("match_type")
         except Exception:
             if "SELECT " in text.upper():
                 m = re.search(r"(SELECT\s+.+?)(?:;|\n\n|$)", text, flags=re.IGNORECASE | re.DOTALL)
@@ -819,7 +838,7 @@ def _extract_tool_trace(messages) -> tuple[str | None, list[dict]]:
     return sql_used, trace
 
 
-_DB_ROUTE_SOURCES = frozenset({"metric_layer", "semantic_layer", "text_to_sql"})
+_DB_ROUTE_SOURCES = frozenset({"verified_query", "metric_layer", "semantic_layer", "text_to_sql"})
 _DIAGNOSIS_TOOLS = frozenset({"diagnose_gmv", "diagnose_returns"})
 _ML_TOOLS = frozenset(
     {"predict_sales", "customer_segmentation", "return_prediction", "feature_importance"}
@@ -872,6 +891,7 @@ def _resolve_route_summary(
     tools_used = list(dict.fromkeys(str(e["tool"]) for e in entries if e.get("tool")))
     matched_metric_id: str | None = None
     matched_metric_name: str | None = None
+    chosen_db_entry: dict[str, Any] | None = None
 
     if short_circuited:
         route_layer = "rag_insufficient"
@@ -887,6 +907,7 @@ def _resolve_route_summary(
                 e for e in db_source_entries if e.get("status") != "error"
             ]
             chosen = non_error_entries[-1] if non_error_entries else db_source_entries[-1]
+            chosen_db_entry = chosen
             route_layer = str(chosen["source"])
             raw_metric_id = chosen.get("metric_id")
             raw_metric_name = chosen.get("metric_name")
@@ -909,6 +930,13 @@ def _resolve_route_summary(
         "metric_name": matched_metric_name,
         "tools_used": tools_used,
     }
+    if route_layer == "verified_query" and chosen_db_entry is not None:
+        raw_vq_id = chosen_db_entry.get("verified_query_id")
+        raw_vq_title = chosen_db_entry.get("verified_query_title")
+        route_detail["verified_query_id"] = str(raw_vq_id) if raw_vq_id not in (None, "") else None
+        route_detail["verified_query_title"] = str(raw_vq_title) if raw_vq_title not in (None, "") else None
+        route_detail["verified_query_confidence"] = chosen_db_entry.get("confidence")
+        route_detail["verified_query_match_type"] = chosen_db_entry.get("match_type")
     return route_layer, route_detail
 
 
@@ -925,6 +953,9 @@ def run_agent_question(
     metrics_path: str | Path | None = None,
     schema_pack: str = "builtin",
     version_key: str = "",
+    workspace_id: str = "",
+    dataset_id: str | None = None,
+    verified_query_resolver=None,
 ) -> dict:
     """Run one question through prefetch routing and the Agent.
 
@@ -988,6 +1019,9 @@ def run_agent_question(
         metrics_path=metrics_path,
         schema_pack=schema_pack,
         version_key=version_key,
+        workspace_id=workspace_id,
+        dataset_id=dataset_id,
+        verified_query_resolver=verified_query_resolver,
     )
     history_messages = _prepare_history(history)
     result = active_agent.invoke(
